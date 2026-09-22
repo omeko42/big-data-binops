@@ -1,0 +1,10 @@
+BEGIN
+ id | jenis | nama | tanggal_dibentuk | tanggal_mulai | tanggal_selesai | is_aktif | deskripsi | created_at | updated_at 
+----+-------+------+------------------+---------------+-----------------+----------+-----------+------------+------------
+(0 rows)
+
+ id | jenis | nama | jumlah_lp | tgl_min_text | tgl_max_text 
+----+-------+------+-----------+--------------+--------------
+(0 rows)
+
+ROLLBACK

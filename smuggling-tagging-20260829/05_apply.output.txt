@@ -1,0 +1,15 @@
+BEGIN
+SET
+SET
+DO
+CREATE TABLE
+DO
+INSERT 0 229
+DO
+ applied_count 
+---------------
+           229
+(1 row)
+
+DO
+COMMIT

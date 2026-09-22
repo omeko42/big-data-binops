@@ -1,0 +1,46 @@
+{
+  "rows": 13866,
+  "effective_function_counts": {
+    "(KOSONG)": 5692,
+    "INTERNAL_RESERSE": 6037,
+    "EKSTERNAL_RESERSE": 2137
+  },
+  "kinerja_counts": {
+    "f": 7829,
+    "t": 6037
+  },
+  "kinerja_changed": 6756,
+  "operational_role_counts": {
+    "(KOSONG)": 5692,
+    "DITRES": 161,
+    "SATRES": 5876,
+    "SATLANTAS": 540,
+    "SATPOLAIR": 486,
+    "SATSAMAPTA": 1063,
+    "DITPOLAIR": 39,
+    "DENSUS88": 9
+  },
+  "existing_role_counts": {
+    "SATRES": 340,
+    "DITPOLAIR": 16,
+    "SATLANTAS": 174,
+    "DITRES": 63,
+    "SATSAMAPTA": 30,
+    "SATPOLAIR": 13,
+    "DENSUS88": 1
+  },
+  "injected_role_counts": {
+    "DITRES": 98,
+    "SATRES": 5536,
+    "SATLANTAS": 366,
+    "SATPOLAIR": 473,
+    "SATSAMAPTA": 1033,
+    "DITPOLAIR": 23,
+    "DENSUS88": 8
+  },
+  "operational_role_injected": 7537,
+  "unmatched_count": 0,
+  "unmatched_examples": [],
+  "existing_pattern_conflict_count": 0,
+  "existing_pattern_conflict_examples": []
+}

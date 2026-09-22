@@ -1,0 +1,14 @@
+BEGIN
+ pid | usename | application_name | client_addr | state | backend_start | query_start | wait_event_type | wait_event | query 
+-----+---------+------------------+-------------+-------+---------------+-------------+-----------------+------------+-------
+(0 rows)
+
+ extname | extversion 
+---------+------------
+(0 rows)
+
+ schemaname | tablename 
+------------+-----------
+(0 rows)
+
+ROLLBACK

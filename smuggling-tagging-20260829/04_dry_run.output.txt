@@ -1,0 +1,15 @@
+BEGIN
+SET
+SET
+DO
+ dry_run_updated 
+-----------------
+             229
+(1 row)
+
+ dry_run_tagged 
+----------------
+            229
+(1 row)
+
+ROLLBACK

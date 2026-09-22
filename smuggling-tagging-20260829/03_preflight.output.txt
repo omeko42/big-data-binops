@@ -1,0 +1,16 @@
+BEGIN
+ expected_count | found_count | operational_count | in_date_scope_count | untagged_count | timestamp_match_count 
+----------------+-------------+-------------------+---------------------+----------------+-----------------------
+            229 |         229 |               229 |                 229 |            229 |                   229
+(1 row)
+
+ id |     nama      | jenis  | tanggal_mulai | tanggal_selesai | is_aktif |         jenis_kategori         |    satker_penyelenggara    
+----+---------------+--------+---------------+-----------------+----------+--------------------------------+----------------------------
+  8 | SATGAS LUNDUP | SATGAS | 2026-04-15    |                 | t        | Gakkum Kejahatan Penyelundupan | PIDEKSUS, PIDTER / KRIMSUS
+(1 row)
+
+ id | anomaly | no_laporan | tgl_laporan | updated_at | expected_updated_at 
+----+---------+------------+-------------+------------+---------------------
+(0 rows)
+
+ROLLBACK

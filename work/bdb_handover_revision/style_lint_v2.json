@@ -1,0 +1,170 @@
+{
+  "input": "D:\\Prototype CAS\\EDIT MASTER MASAL\\outputs\\Dokumen_Handover_Penghitungan_BDB_Lengkap_Revisi_v2.docx",
+  "fonts_by_char_count": {
+    "Arial": 23108
+  },
+  "direct_run_formatting_runs": 1769,
+  "direct_paragraph_formatting_paragraphs": 1622,
+  "heading_like_paragraphs_not_heading_style": [
+    {
+      "para_index": 5,
+      "text": "DOKUMEN HANDOVER\nPENGHITUNGAN DATA PERKARA BDB",
+      "style": "Normal"
+    },
+    {
+      "para_index": 6,
+      "text": "CT, CP, CC, Aktual/Tunggakan, CR, dan Indeks Penegakan Hukum",
+      "style": "Normal"
+    },
+    {
+      "para_index": 216,
+      "text": "Metadata",
+      "style": "Normal"
+    },
+    {
+      "para_index": 217,
+      "text": "Nilai",
+      "style": "Normal"
+    },
+    {
+      "para_index": 218,
+      "text": "Versi",
+      "style": "Normal"
+    },
+    {
+      "para_index": 220,
+      "text": "Baseline aturan",
+      "style": "Normal"
+    },
+    {
+      "para_index": 222,
+      "text": "Rumus indeks",
+      "style": "Normal"
+    },
+    {
+      "para_index": 224,
+      "text": "Contoh data",
+      "style": "Normal"
+    },
+    {
+      "para_index": 226,
+      "text": "Audiens",
+      "style": "Normal"
+    },
+    {
+      "para_index": 228,
+      "text": "Label",
+      "style": "Normal"
+    },
+    {
+      "para_index": 229,
+      "text": "Makna",
+      "style": "Normal"
+    },
+    {
+      "para_index": 230,
+      "text": "ATURAN SUMBER",
+      "style": "Normal"
+    },
+    {
+      "para_index": 232,
+      "text": "PEDOMAN IMPLEMENTASI",
+      "style": "Normal"
+    },
+    {
+      "para_index": 234,
+      "text": "KEPUTUSAN DIPERLUKAN",
+      "style": "Normal"
+    },
+    {
+      "para_index": 236,
+      "text": "CONTOH",
+      "style": "Normal"
+    },
+    {
+      "para_index": 238,
+      "text": "Bagian",
+      "style": "Normal"
+    },
+    {
+      "para_index": 239,
+      "text": "Kegunaan utama",
+      "style": "Normal"
+    },
+    {
+      "para_index": 252,
+      "text": "Ukuran",
+      "style": "Normal"
+    },
+    {
+      "para_index": 253,
+      "text": "Jenis pengukuran",
+      "style": "Normal"
+    },
+    {
+      "para_index": 254,
+      "text": "Pertanyaan yang dijawab",
+      "style": "Normal"
+    }
+  ],
+  "examples": {
+    "direct_paragraph_formatting": [
+      {
+        "para_index": 5,
+        "text": "DOKUMEN HANDOVER\nPENGHITUNGAN DATA PERKARA BDB",
+        "style": "Normal"
+      },
+      {
+        "para_index": 6,
+        "text": "CT, CP, CC, Aktual/Tunggakan, CR, dan Indeks Penegakan Hukum",
+        "style": "Normal"
+      },
+      {
+        "para_index": 7,
+        "text": "Tujuan. Menjadi pegangan bersama bagi programmer, analis, QA, dan pemilik proses bisnis agar backend, API, rekap, serta ",
+        "style": "Normal"
+      },
+      {
+        "para_index": 8,
+        "text": "",
+        "style": "Normal"
+      },
+      {
+        "para_index": 13,
+        "text": "",
+        "style": "Normal"
+      }
+    ],
+    "direct_run_formatting": [
+      {
+        "para_index": 5,
+        "run_text": "DOKUMEN HANDOVER\nPENGHITUNGAN DATA PERKARA BDB",
+        "style": "Normal"
+      },
+      {
+        "para_index": 6,
+        "run_text": "CT, CP, CC, Aktual/Tunggakan, CR, dan Indeks Penegakan Hukum",
+        "style": "Normal"
+      },
+      {
+        "para_index": 7,
+        "run_text": "Tujuan. ",
+        "style": "Normal"
+      },
+      {
+        "para_index": 9,
+        "run_text": "Dokumen kerja internal - setiap perubahan formula harus melalui persetujuan pemi",
+        "style": "Normal"
+      },
+      {
+        "para_index": 23,
+        "run_text": "Prinsip inti. ",
+        "style": "Normal"
+      }
+    ]
+  },
+  "notes": [
+    "Direct formatting is not always wrong, but it often causes inconsistent output when templates change.",
+    "Heading-like paragraphs not using Heading styles can break TOC and accessibility."
+  ]
+}

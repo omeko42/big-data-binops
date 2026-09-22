@@ -1,0 +1,10 @@
+ backup_count | tagged_count | timestamp_match_count | deleted_after_apply_count 
+--------------+--------------+-----------------------+---------------------------
+           49 |           49 |                    49 |                         0
+(1 row)
+
+ total_lp_urc 
+--------------
+           49
+(1 row)
+

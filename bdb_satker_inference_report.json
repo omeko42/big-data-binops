@@ -1,0 +1,48 @@
+{
+  "rows": 13866,
+  "membership_injected": 13852,
+  "function_injected": 8162,
+  "function_effective_counts": {
+    "(KOSONG)": 5692,
+    "INTERNAL_RESERSE": 6037,
+    "EKSTERNAL_RESERSE": 2137
+  },
+  "function_confidence_counts": {
+    "TIDAK_BERLAKU": 5692,
+    "TINGGI": 7521,
+    "SANGAT_TINGGI": 641,
+    "EXISTING": 12
+  },
+  "function_reason_counts": {
+    "Node induk POLDA/POLRES/POLSEK memuat fungsi Reserse dan non-Reserse; fungsi tidak ditempelkan pada node induk": 5691,
+    "Pola nama: ^UNIT RESKRIM\\b": 4847,
+    "Pola nama: ^SAT TAHTI\\b": 484,
+    "Pola nama: ^SAT SABHARA\\b": 479,
+    "Pola nama: ^SAT POL AIR\\b": 470,
+    "Pemetaan langsung sub_domain=INTERNAL RESERSE": 407,
+    "Pola nama: ^SAT NARKOBA\\b": 341,
+    "Pola nama: ^SAT RESKRIM\\b": 335,
+    "Pola nama: ^SAT LANTAS\\b": 331,
+    "Pemetaan langsung sub_domain=EKSTERNAL RESERSE": 234,
+    "Pola nama: ^DIT LANTAS\\b": 34,
+    "Pola nama: ^DIT TAHTI\\b": 34,
+    "Pola nama: ^DIT SABHARA\\b": 34,
+    "Pola nama: ^DIT RES\\b": 31,
+    "Pola nama: ^DIT KRIMSUS\\b": 21,
+    "Pola nama: ^DIT POLAIRUD\\b": 21,
+    "Pola nama: ^DIT NARKOBA\\b": 20,
+    "Pola nama: ^DIT KRIMUM\\b": 20,
+    "Nilai fungsi sudah ada pada master": 12,
+    "Turunan DENSUS 88; contoh existing DENSUS88 berlabel EKSTERNAL RESERSE": 8,
+    "Pola nama: \\bBARESKRIM\\b": 5,
+    "Pola nama: ^SAT POLAIR\\b": 2,
+    "Root POLRI hanya memuat keanggotaan; klasifikasi fungsi Reserse tidak berlaku": 1,
+    "Pola nama: ^SAT RES PPA\\b": 1,
+    "Pola nama: ^KORTAS TIPIDKOR\\b": 1,
+    "Pola nama: ^DIT POLAIR\\b": 1,
+    "Pola nama: ^KORPOLAIR\\b": 1
+  },
+  "function_still_blank": 5692,
+  "function_not_applicable": 5692,
+  "function_requires_confirmation": 0
+}

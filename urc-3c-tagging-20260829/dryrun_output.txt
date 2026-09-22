@@ -1,0 +1,15 @@
+BEGIN
+SET
+SET
+CREATE TABLE
+INSERT 0 49
+DO
+SELECT 49
+UPDATE 49
+DO
+ dry_run_updated |         simulated_at          
+-----------------+-------------------------------
+              49 | 2026-08-29 09:39:45.441749+00
+(1 row)
+
+ROLLBACK

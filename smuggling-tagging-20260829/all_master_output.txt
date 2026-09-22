@@ -1,0 +1,8 @@
+ id |          nama           |  jenis  | is_aktif | tanggal_mulai | tanggal_selesai |                jenis_kategori                |                                               deskripsi                                               |    satker_penyelenggara     
+----+-------------------------+---------+----------+---------------+-----------------+----------------------------------------------+-------------------------------------------------------------------------------------------------------+-----------------------------
+  4 | OPS LIBAS LODAYA 2026   | OPERASI | t        | 2026-08-17    | 2026-08-26      | Operasi Penangkapan                          | Penangkapan TO Ops Libas Lodaya 2026                                                                  | POLRES SUMEDANG POLDA JABAR
+  8 | SATGAS LUNDUP           | SATGAS  | t        | 2026-04-15    |                 | Gakkum Kejahatan Penyelundupan               | Data terkait LP kejahatan Penyelundupan barang ilegal                                                 | PIDEKSUS, PIDTER / KRIMSUS
+  9 | UNIT REAKSI CEPAT (URC) | OPERASI | t        | 2026-05-14    |                 | Gakkum Kejahatan 3C (Curat, Curas, Curanmor) | Data terkait kejahatan street crime 3C (Curat, Curas, Curanmor) karena marak dan viralnya kasus Begal | PIDUM, RESMOB, JATANTRAS
+ 10 | KARHUTLA                | OPERASI | t        | 2026-06-02    |                 | Gakkum Karhutla                              | Data gakkum terhadap kejahatan Karhutla dari sejak status siaga ditetapkan oleh BNPB pada 1 Juni 2026 | 
+(4 rows)
+

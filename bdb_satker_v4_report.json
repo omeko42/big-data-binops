@@ -1,0 +1,81 @@
+{
+  "rows": 13866,
+  "subdomain_counts_v4": {
+    "(KOSONG)": 1896,
+    "INTERNAL RESERSE": 9833,
+    "EKSTERNAL RESERSE": 2137
+  },
+  "subdomain_injected_counts": {
+    "INTERNAL RESERSE": 5630,
+    "EKSTERNAL RESERSE": 1903
+  },
+  "subdomain_injected_total": 7533,
+  "subdomain_conflicts_with_existing": 0,
+  "subdomain_conflict_examples": [],
+  "pbd_canonical_target_counts": {
+    "POLRESTA SORONG KOTA": 21,
+    "POLRES MAYBRAT": 3,
+    "POLRES TAMBRAUW": 3,
+    "POLRES RAJA AMPAT": 14,
+    "POLRES SORONG": 15,
+    "POLRES SORONG SELATAN": 14
+  },
+  "pbd_canonical_changed_counts": {
+    "POLRES MAYBRAT": 3,
+    "POLRES TAMBRAUW": 3,
+    "POLRES RAJA AMPAT": 14,
+    "POLRESTA SORONG KOTA": 12,
+    "POLRES SORONG": 15,
+    "POLRES SORONG SELATAN": 14
+  },
+  "pbd_canonical_changed_total": 61,
+  "canonical_duplicate_count": 0,
+  "canonical_duplicate_examples": [],
+  "pbd_code_rules": [
+    {
+      "unit": "POLRESTA SORONG KOTA",
+      "new_prefix": "060.01.36.101",
+      "old_prefixes": [
+        "060.01.36.101",
+        "060.01.33.06"
+      ]
+    },
+    {
+      "unit": "POLRES SORONG",
+      "new_prefix": "060.01.36.102",
+      "old_prefixes": [
+        "060.01.33.07"
+      ]
+    },
+    {
+      "unit": "POLRES SORONG SELATAN",
+      "new_prefix": "060.01.36.103",
+      "old_prefixes": [
+        "060.01.33.08"
+      ]
+    },
+    {
+      "unit": "POLRES RAJA AMPAT",
+      "new_prefix": "060.01.36.104",
+      "old_prefixes": [
+        "060.01.33.09"
+      ]
+    },
+    {
+      "unit": "POLRES MAYBRAT",
+      "new_prefix": "060.01.36.105",
+      "old_prefixes": [
+        "060.01.36.27",
+        "060.01.36.01"
+      ]
+    },
+    {
+      "unit": "POLRES TAMBRAUW",
+      "new_prefix": "060.01.36.106",
+      "old_prefixes": [
+        "060.01.36.28",
+        "060.01.36.06"
+      ]
+    }
+  ]
+}

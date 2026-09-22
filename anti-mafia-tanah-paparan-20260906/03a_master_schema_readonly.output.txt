@@ -1,0 +1,23 @@
+BEGIN
+ ordinal_position |     column_name      |        data_type         
+------------------+----------------------+--------------------------
+                1 | id                   | bigint
+                2 | jenis                | text
+                3 | nama                 | text
+                4 | nomor_dasar          | text
+                5 | tanggal_dibentuk     | date
+                6 | tanggal_mulai        | date
+                7 | tanggal_selesai      | date
+                8 | satker_penyelenggara | text
+                9 | pimpinan             | text
+               10 | deskripsi            | text
+               11 | is_aktif             | boolean
+               12 | created_by           | bigint
+               13 | updated_by           | bigint
+               14 | created_at           | timestamp with time zone
+               15 | updated_at           | timestamp with time zone
+               16 | deleted_at           | timestamp with time zone
+               17 | jenis_kategori       | text
+(17 rows)
+
+ROLLBACK

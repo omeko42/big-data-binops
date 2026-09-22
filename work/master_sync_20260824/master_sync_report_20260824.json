@@ -1,0 +1,213 @@
+{
+  "source_rows": 14166,
+  "daftar_rows": 14166,
+  "master_rows": 6360,
+  "category_counts": {
+    "DIT": 159,
+    "POLRES_FALLBACK": 33,
+    "SAT": 1051,
+    "UNIT": 5117
+  },
+  "fallbacks": [
+    {
+      "code": "060.01.03.37",
+      "name": "POLRES PELABUHAN BELAWAN",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRES PELABUHAN BELAWAN POLDA SUMATERA UTARA"
+    },
+    {
+      "code": "060.01.03.38",
+      "name": "POLRES TOBA",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRES TOBA POLDA SUMATERA UTARA"
+    },
+    {
+      "code": "060.01.03.39",
+      "name": "POLRES PAKPAK BHARAT",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRES PAKPAK BHARAT POLDA SUMATERA UTARA"
+    },
+    {
+      "code": "060.01.03.40",
+      "name": "POLRES PADANG SIDIMPUAN",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRES PADANG SIDIMPUAN POLDA SUMATERA UTARA"
+    },
+    {
+      "code": "060.01.04.33",
+      "name": "POLRESTA BUKIT TINGGI",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRESTA BUKIT TINGGI POLDA SUMATERA BARAT"
+    },
+    {
+      "code": "060.01.04.34",
+      "name": "POLRES KEP MENTAWAI",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRES KEP MENTAWAI POLDA SUMATERA BARAT"
+    },
+    {
+      "code": "060.01.04.35",
+      "name": "POLRES DAMASRAYA",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRES DAMASRAYA POLDA SUMATERA BARAT"
+    },
+    {
+      "code": "060.01.04.36",
+      "name": "POLRES LIMA PULUH KOTA",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRES LIMA PULUH KOTA POLDA SUMATERA BARAT"
+    },
+    {
+      "code": "060.01.06.33",
+      "name": "POLRESTA TANJUNG PINANG",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRESTA TANJUNG PINANG POLDA KEPULAUAN RIAU"
+    },
+    {
+      "code": "060.01.07.34",
+      "name": "POLRES OGAN KOMERING ULU SELATAN",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRES OGAN KOMERING ULU SELATAN POLDA SUMATERA SELATAN"
+    },
+    {
+      "code": "060.01.09.33",
+      "name": "POLRESTA BENGKULU",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRESTA BENGKULU POLDA BENGKULU"
+    },
+    {
+      "code": "060.01.12.31",
+      "name": "POLRESTA BANDARA SUKARNO HATTA",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRESTA BANDARA SUKARNO HATTA POLDA METRO JAYA"
+    },
+    {
+      "code": "060.01.12.38",
+      "name": "POLRES METRO JAKUT",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRES METRO JAKUT POLDA METRO JAYA"
+    },
+    {
+      "code": "060.01.12.39",
+      "name": "POLRES METRO JAKSEL",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRES METRO JAKSEL POLDA METRO JAYA"
+    },
+    {
+      "code": "060.01.12.40",
+      "name": "POLRES METRO JAKBAR",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRES METRO JAKBAR POLDA METRO JAYA"
+    },
+    {
+      "code": "060.01.12.41",
+      "name": "POLRES METRO JAKTIM",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRES METRO JAKTIM POLDA METRO JAYA"
+    },
+    {
+      "code": "060.01.13.35",
+      "name": "POLRESTA CIREBON",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRESTA CIREBON POLDA JAWA BARAT"
+    },
+    {
+      "code": "060.01.13.36",
+      "name": "POLRES KOTA BANJAR",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRES KOTA BANJAR POLDA JAWA BARAT"
+    },
+    {
+      "code": "060.01.15.42",
+      "name": "POLRESTA PATI",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRESTA PATI POLDA JAWA TENGAH"
+    },
+    {
+      "code": "060.01.15.43",
+      "name": "POLRESTA CILACAP",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRESTA CILACAP POLDA JAWA TENGAH"
+    },
+    {
+      "code": "060.01.15.44",
+      "name": "POLRESTA MAGELANG",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRESTA MAGELANG POLDA JAWA TENGAH"
+    },
+    {
+      "code": "060.01.23.34",
+      "name": "POLRES BIMA DI PANDA",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRES BIMA DI PANDA POLDA NUSA TENGGARA BARAT"
+    },
+    {
+      "code": "060.01.24.34",
+      "name": "POLRESTA KUPANG KOTA",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRESTA KUPANG KOTA POLDA NUSA TENGGARA TIMUR"
+    },
+    {
+      "code": "060.01.25.34",
+      "name": "POLRES PELABUHAN MAKASAR",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRES PELABUHAN MAKASAR POLDA SULAWESI SELATAN"
+    },
+    {
+      "code": "060.01.26.33",
+      "name": "POLRES KENDARI",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRES KENDARI POLDA SULAWESI TENGGARA"
+    },
+    {
+      "code": "060.01.26.34",
+      "name": "POLRES BUTON DI PASAR WAJO",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRES BUTON DI PASAR WAJO POLDA SULAWESI TENGGARA"
+    },
+    {
+      "code": "060.01.27.35",
+      "name": "POLRESTA PALU",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRESTA PALU POLDA SULAWESI TENGAH"
+    },
+    {
+      "code": "060.01.28.34",
+      "name": "POLRES KEPULAUAN TALAUD",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRES KEPULAUAN TALAUD POLDA SULAWESI UTARA"
+    },
+    {
+      "code": "060.01.30.34",
+      "name": "POLRESTA AMBON",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRESTA AMBON POLDA MALUKU"
+    },
+    {
+      "code": "060.01.33.32",
+      "name": "POLRES PEGAF",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRES PEGAF POLDA PAPUA BARAT"
+    },
+    {
+      "code": "060.01.33.33",
+      "name": "POLRESTA MANOKWARI",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRESTA MANOKWARI POLDA PAPUA BARAT"
+    },
+    {
+      "code": "060.01.34.33",
+      "name": "POLRES POLEWALI MANDAR",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRES POLEWALI MANDAR POLDA SULAWESI BARAT"
+    },
+    {
+      "code": "060.01.35.33",
+      "name": "POLRESTA BULUNGAN",
+      "category": "POLRES_FALLBACK",
+      "label": "POLRESTA BULUNGAN POLDA KALIMANTAN UTARA"
+    }
+  ],
+  "duplicate_canonical_codes": {},
+  "duplicate_labels_after_disambiguation": []
+}

@@ -1,0 +1,222 @@
+{
+  "source_rows": 6360,
+  "output_rows": 6327,
+  "removed_parent_rows": 33,
+  "normalized_ppa_rows": 16,
+  "removed": [
+    {
+      "code": "060.01.23.34",
+      "label": "POLRES BIMA DI PANDA POLDA NUSA TENGGARA BARAT"
+    },
+    {
+      "code": "060.01.26.34",
+      "label": "POLRES BUTON DI PASAR WAJO POLDA SULAWESI TENGGARA"
+    },
+    {
+      "code": "060.01.04.35",
+      "label": "POLRES DAMASRAYA POLDA SUMATERA BARAT"
+    },
+    {
+      "code": "060.01.26.33",
+      "label": "POLRES KENDARI POLDA SULAWESI TENGGARA"
+    },
+    {
+      "code": "060.01.04.34",
+      "label": "POLRES KEP MENTAWAI POLDA SUMATERA BARAT"
+    },
+    {
+      "code": "060.01.28.34",
+      "label": "POLRES KEPULAUAN TALAUD POLDA SULAWESI UTARA"
+    },
+    {
+      "code": "060.01.13.36",
+      "label": "POLRES KOTA BANJAR POLDA JAWA BARAT"
+    },
+    {
+      "code": "060.01.04.36",
+      "label": "POLRES LIMA PULUH KOTA POLDA SUMATERA BARAT"
+    },
+    {
+      "code": "060.01.12.40",
+      "label": "POLRES METRO JAKBAR POLDA METRO JAYA"
+    },
+    {
+      "code": "060.01.12.39",
+      "label": "POLRES METRO JAKSEL POLDA METRO JAYA"
+    },
+    {
+      "code": "060.01.12.41",
+      "label": "POLRES METRO JAKTIM POLDA METRO JAYA"
+    },
+    {
+      "code": "060.01.12.38",
+      "label": "POLRES METRO JAKUT POLDA METRO JAYA"
+    },
+    {
+      "code": "060.01.07.34",
+      "label": "POLRES OGAN KOMERING ULU SELATAN POLDA SUMATERA SELATAN"
+    },
+    {
+      "code": "060.01.03.40",
+      "label": "POLRES PADANG SIDIMPUAN POLDA SUMATERA UTARA"
+    },
+    {
+      "code": "060.01.03.39",
+      "label": "POLRES PAKPAK BHARAT POLDA SUMATERA UTARA"
+    },
+    {
+      "code": "060.01.33.32",
+      "label": "POLRES PEGAF POLDA PAPUA BARAT"
+    },
+    {
+      "code": "060.01.03.37",
+      "label": "POLRES PELABUHAN BELAWAN POLDA SUMATERA UTARA"
+    },
+    {
+      "code": "060.01.25.34",
+      "label": "POLRES PELABUHAN MAKASAR POLDA SULAWESI SELATAN"
+    },
+    {
+      "code": "060.01.34.33",
+      "label": "POLRES POLEWALI MANDAR POLDA SULAWESI BARAT"
+    },
+    {
+      "code": "060.01.03.38",
+      "label": "POLRES TOBA POLDA SUMATERA UTARA"
+    },
+    {
+      "code": "060.01.30.34",
+      "label": "POLRESTA AMBON POLDA MALUKU"
+    },
+    {
+      "code": "060.01.12.31",
+      "label": "POLRESTA BANDARA SUKARNO HATTA POLDA METRO JAYA"
+    },
+    {
+      "code": "060.01.09.33",
+      "label": "POLRESTA BENGKULU POLDA BENGKULU"
+    },
+    {
+      "code": "060.01.04.33",
+      "label": "POLRESTA BUKIT TINGGI POLDA SUMATERA BARAT"
+    },
+    {
+      "code": "060.01.35.33",
+      "label": "POLRESTA BULUNGAN POLDA KALIMANTAN UTARA"
+    },
+    {
+      "code": "060.01.15.43",
+      "label": "POLRESTA CILACAP POLDA JAWA TENGAH"
+    },
+    {
+      "code": "060.01.13.35",
+      "label": "POLRESTA CIREBON POLDA JAWA BARAT"
+    },
+    {
+      "code": "060.01.24.34",
+      "label": "POLRESTA KUPANG KOTA POLDA NUSA TENGGARA TIMUR"
+    },
+    {
+      "code": "060.01.15.44",
+      "label": "POLRESTA MAGELANG POLDA JAWA TENGAH"
+    },
+    {
+      "code": "060.01.33.33",
+      "label": "POLRESTA MANOKWARI POLDA PAPUA BARAT"
+    },
+    {
+      "code": "060.01.27.35",
+      "label": "POLRESTA PALU POLDA SULAWESI TENGAH"
+    },
+    {
+      "code": "060.01.15.42",
+      "label": "POLRESTA PATI POLDA JAWA TENGAH"
+    },
+    {
+      "code": "060.01.06.33",
+      "label": "POLRESTA TANJUNG PINANG POLDA KEPULAUAN RIAU"
+    }
+  ],
+  "renamed": [
+    {
+      "code": "060.01.17.07.21",
+      "before": "SATRESPPADANPPO POLRES BATU POLDA JAWA TIMUR",
+      "after": "SAT RES PPA DAN PPO RES BATU POLDA JAWA TIMUR"
+    },
+    {
+      "code": "060.01.13.02.34",
+      "before": "SATRESPPADANPPO POLRES BOGOR POLDA JAWA BARAT",
+      "after": "SAT RES PPA DAN PPO RES BOGOR POLDA JAWA BARAT"
+    },
+    {
+      "code": "060.01.07.15.20",
+      "before": "SATRESPPADANPPO POLRES LAHAT POLDA SUMATERA SELATAN",
+      "after": "SAT RES PPA DAN PPO RES LAHAT POLDA SUMATERA SELATAN"
+    },
+    {
+      "code": "060.01.17.06.33",
+      "before": "SATRESPPADANPPO POLRES MALANG POLDA JAWA TIMUR",
+      "after": "SAT RES PPA DAN PPO RES MALANG POLDA JAWA TIMUR"
+    },
+    {
+      "code": "060.01.12.07.20",
+      "before": "SATRESPPADANPPO POLRES METRO BEKASI KOTA POLDA METRO JAYA",
+      "after": "SAT RES PPA DAN PPO RES METRO BEKASI KOTA POLDA METRO JAYA"
+    },
+    {
+      "code": "060.01.12.05.PPAPPO",
+      "before": "SATRESPPADANPPO POLRES METRO JAKARTA TIMUR POLDA METRO JAYA",
+      "after": "SAT RES PPA DAN PPO RES METRO JAKARTA TIMUR POLDA METRO JAYA"
+    },
+    {
+      "code": "060.01.07.10.20",
+      "before": "SATRESPPADANPPO POLRES OGAN ILIR POLDA SUMATERA SELATAN",
+      "after": "SAT RES PPA DAN PPO RES OGAN ILIR POLDA SUMATERA SELATAN"
+    },
+    {
+      "code": "060.01.07.12.20",
+      "before": "SATRESPPADANPPO POLRES OGAN KOMERING ULU POLDA SUMATERA SELATAN",
+      "after": "SAT RES PPA DAN PPO RES OGAN KOMERING ULU POLDA SUMATERA SELATAN"
+    },
+    {
+      "code": "060.01.17.08.20",
+      "before": "SATRESPPADANPPO POLRES PROBOLINGGO KOTA POLDA JAWA TIMUR",
+      "after": "SAT RES PPA DAN PPO RES PROBOLINGGO KOTA POLDA JAWA TIMUR"
+    },
+    {
+      "code": "060.01.03.07.20",
+      "before": "SATRESPPADANPPO POLRES TANAH KARO POLDA SUMATERA UTARA",
+      "after": "SAT RES PPA DAN PPO RES TANAH KARO POLDA SUMATERA UTARA"
+    },
+    {
+      "code": "060.01.15.02.30",
+      "before": "SATRESPPADANPPO POLRESTA BANYUMAS POLDA JAWA TENGAH",
+      "after": "SAT RES PPA DAN PPO RESTA BANYUMAS POLDA JAWA TENGAH"
+    },
+    {
+      "code": "060.01.15.03.PPAPPO",
+      "before": "SATRESPPADANPPO POLRESTA CILACAP POLDA JAWA TENGAH",
+      "after": "SAT RES PPA DAN PPO RESTA CILACAP POLDA JAWA TENGAH"
+    },
+    {
+      "code": "060.01.13.07.27",
+      "before": "SATRESPPADANPPO POLRESTA KARAWANG POLDA JAWA BARAT",
+      "after": "SAT RES PPA DAN PPO RESTA KARAWANG POLDA JAWA BARAT"
+    },
+    {
+      "code": "060.01.17.04.23",
+      "before": "SATRESPPADANPPO POLRESTA SIDOARJO POLDA JAWA TIMUR",
+      "after": "SAT RES PPA DAN PPO RESTA SIDOARJO POLDA JAWA TIMUR"
+    },
+    {
+      "code": "060.01.15.19.21",
+      "before": "SATRESPPADANPPO POLRESTA SURAKARTA POLDA JAWA TENGAH",
+      "after": "SAT RES PPA DAN PPO RESTA SURAKARTA POLDA JAWA TENGAH"
+    },
+    {
+      "code": "060.01.17.01.PPAPPO",
+      "before": "SATRESPPADANPPO POLRESTABES SURABAYA POLDA JAWA TIMUR",
+      "after": "SAT RES PPA DAN PPO RESTABES SURABAYA POLDA JAWA TIMUR"
+    }
+  ]
+}

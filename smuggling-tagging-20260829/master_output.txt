@@ -1,0 +1,8 @@
+ master 
+--------
+(0 rows)
+
+ id | nama | jenis | is_aktif | tanggal_mulai | tanggal_selesai | jumlah_lp_tertag 
+----+------+-------+----------+---------------+-----------------+------------------
+(0 rows)
+

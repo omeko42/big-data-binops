@@ -1,0 +1,17 @@
+BEGIN
+ expected_count | found_count | tagged_lundup_count | still_untagged_count | other_tag_count |    earliest_report     |     latest_report      
+----------------+-------------+---------------------+----------------------+-----------------+------------------------+------------------------
+            229 |         229 |                 229 |                    0 |               0 | 2026-04-14 12:27:11+00 | 2026-08-28 13:03:12+00
+(1 row)
+
+ backup_count 
+--------------
+          229
+(1 row)
+
+ id |     nama      | jenis  | tanggal_mulai | is_aktif 
+----+---------------+--------+---------------+----------
+  8 | SATGAS LUNDUP | SATGAS | 2026-04-15    | t
+(1 row)
+
+ROLLBACK

@@ -1,0 +1,23 @@
+                                                                                                                                                                                                                                                                                                                          urc_master                                                                                                                                                                                                                                                                                                                          
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {"id": 9, "nama": "UNIT REAKSI CEPAT (URC)", "jenis": "OPERASI", "is_aktif": true, "pimpinan": "WAKABARESKRIM POLRI", "deskripsi": "Data terkait kejahatan street crime 3C (Curat, Curas, Curanmor) karena marak dan viralnya kasus Begal", "created_at": "2026-08-27T07:02:07.281601+00:00", "created_by": null, "deleted_at": null, "updated_at": "2026-08-27T07:03:14.970329+00:00", "updated_by": null, "nomor_dasar": "PERINTAH LISAN", "tanggal_mulai": "2026-05-14", "jenis_kategori": "Gakkum Kejahatan 3C (Curat, Curas, Curanmor)", "tanggal_selesai": null, "tanggal_dibentuk": "2026-05-14", "satker_penyelenggara": "PIDUM, RESMOB, JATANTRAS"}
+(1 row)
+
+      table_name      |  column_name  |        data_type         
+----------------------+---------------+--------------------------
+ bdb_lp_tindak_pidana | id            | bigint
+ bdb_lp_tindak_pidana | lp_id         | bigint
+ bdb_lp_tindak_pidana | pasal_id      | bigint
+ bdb_lp_tindak_pidana | nomor_pasal   | text
+ bdb_lp_tindak_pidana | nama_kategori | text
+ bdb_lp_tindak_pidana | uu_referensi  | text
+ bdb_lp_tindak_pidana | ayat          | text
+ bdb_lp_tindak_pidana | juncto        | text
+ bdb_lp_tindak_pidana | subsider      | text
+ bdb_lp_tindak_pidana | sumber        | text
+ bdb_lp_tindak_pidana | sumber_ref    | text
+ bdb_lp_tindak_pidana | dokumen_id    | bigint
+ bdb_lp_tindak_pidana | created_at    | timestamp with time zone
+ bdb_lp_tindak_pidana | updated_at    | timestamp with time zone
+(14 rows)
+

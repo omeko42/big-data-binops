@@ -1,0 +1,59 @@
+BEGIN
+ id |            judul             | skala_viral | tanggal_rilis | rilis |                                           keterangan                                           | satker_id | created_by | updated_by |          created_at           |          updated_at           | deleted_at 
+----+------------------------------+-------------+---------------+-------+------------------------------------------------------------------------------------------------+-----------+------------+------------+-------------------------------+-------------------------------+------------
+ 19 | DANA SYARIAH INDONESIA (DSI) | nasional    | 2026-01-15    | t     | DIRILIS DITTIPIDEKSUS BARESKRIM POLRI TERHADAP KASUS GAGAL BAYAR DAN DUGAAN PENIPUAN INVESTASI |           |          1 |          1 | 2026-09-05 17:05:46.892667+00 | 2026-09-05 17:05:54.899928+00 | 
+(1 row)
+
+      column_name      |          data_type          | ordinal_position 
+-----------------------+-----------------------------+------------------
+ id                    | bigint                      |                1
+ dors_lp_id            | bigint                      |                2
+ model_lp              | text                        |                3
+ raw_lp_id             | bigint                      |                4
+ no_laporan            | text                        |                5
+ tgl_laporan           | text                        |                6
+ kategori              | text                        |                7
+ tempat_kejadian       | text                        |                8
+ uraian_singkat        | text                        |                9
+ penanganan_level      | text                        |               10
+ kode_pusiknas         | text                        |               11
+ satker_id             | bigint                      |               12
+ satker_nama           | text                        |               13
+ unit_nama             | text                        |               14
+ unit_level            | text                        |               15
+ data_scope            | text                        |               16
+ status                | text                        |               17
+ payload_json          | jsonb                       |               18
+ synced_at             | timestamp without time zone |               19
+ created_at            | timestamp without time zone |               20
+ updated_at            | timestamp without time zone |               21
+ unit_satker_id        | bigint                      |               22
+ unit_satker_nama      | text                        |               23
+ unit_satker_kode      | text                        |               24
+ status_id             | bigint                      |               25
+ tingkat_kesulitan     | text                        |               26
+ jenis_kejahatan_id    | bigint                      |               27
+ kategori_lokasi_id    | bigint                      |               28
+ motif_kejahatan_id    | bigint                      |               29
+ modus_operandi_id     | bigint                      |               30
+ tkp_provinsi_code     | bigint                      |               31
+ tkp_kabupaten_code    | bigint                      |               32
+ tkp_kecamatan_code    | bigint                      |               33
+ tkp_desa_code         | bigint                      |               34
+ master_data_linked_at | timestamp without time zone |               35
+ sudah_dilimpahkan     | boolean                     |               36
+ sub_dit_penanganan    | text                        |               37
+ deleted_at            | timestamp without time zone |               38
+ deleted_by            | bigint                      |               39
+ delete_reason         | text                        |               40
+ operasi_satgas_id     | bigint                      |               41
+ tanggal_selesai       | date                        |               42
+ dilimpahkan_eksternal | boolean                     |               43
+ golongan_kejahatan_id | bigint                      |               44
+(44 rows)
+
+ kasus_id | judul | relasi_id | lp_id | created_at | no_laporan | tgl_laporan | uraian_singkat | satker_id | unit_satker_id 
+----------+-------+-----------+-------+------------+------------+-------------+----------------+-----------+----------------
+(0 rows)
+
+ROLLBACK

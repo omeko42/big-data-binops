@@ -1,0 +1,16 @@
+BEGIN
+ id  | trigger | from_date  |  to_date   | status | total_fetched | total_upserted | attempt |             error             |                                                                                 stopped_reason                                                                                 |         started_at         |        finished_at        
+-----+---------+------------+------------+--------+---------------+----------------+---------+-------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------+---------------------------
+ 428 | manual  | 2025-10-01 | 2026-11-01 | error  |             0 |              0 |       2 | Terputus oleh restart server. | Proses terhenti (server restart/mati sebelum selesai). Progres sebagian sudah tersimpan (aman, tidak dobel) -- klik "Tarik Sekarang" lagi dgn rentang yg sama utk melanjutkan. | 2026-08-29 08:49:59.064659 | 2026-08-29 15:52:28.06033
+(1 row)
+
+ id | trigger | from_date | to_date | status | total_fetched | total_upserted | attempt | started_at 
+----+---------+-----------+---------+--------+---------------+----------------+---------+------------
+(0 rows)
+
+   pid   | usename | application_name |  client_addr   | state |         backend_start         |          query_start          | wait_event_type | wait_event |                                                                                     query                                                                                      
+---------+---------+------------------+----------------+-------+-------------------------------+-------------------------------+-----------------+------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ 2490121 | bdb_app |                  | 10.200.210.233 | idle  | 2026-08-29 15:52:26.754434+00 | 2026-08-29 15:52:28.216701+00 | Client          | ClientRead | select base_url, client_id, client_header, timeout_ms, sync_enabled, sync_mode, sync_interval_minutes, sync_cron, sync_days_back, data_scope from bdb_dors_config where id = 1
+(1 row)
+
+ROLLBACK

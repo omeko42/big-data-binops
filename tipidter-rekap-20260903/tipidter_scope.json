@@ -1,0 +1,6 @@
+{"satker" : [{"id":22,"kode":"060.01.00.00.00.17.12","deskripsi":"DIT TIPIDTER BARESKRIM","parent_id":13,"parent_name":"BARESKRIM POLRI"}], "status" : [{"id":2,"code":"PENYELIDIKAN","nama":"Lidik","kategori":"CT","urutan":2}, 
+ {"id":7,"code":"SP2_LID","nama":"Henti Lidik / SP2Lid","kategori":"CC","urutan":3}, 
+ {"id":4,"code":"SP3","nama":"Henti Sidik / SP3","kategori":"CC","urutan":6}, 
+ {"id":5,"code":"TAHAP_I","nama":"Tahap I","kategori":"CT","urutan":7}, 
+ {"id":11,"code":"P21","nama":"P21","kategori":"CT","urutan":9}, 
+ {"id":6,"code":"TAHAP_II","nama":"Tahap II","kategori":"CC","urutan":10}]}

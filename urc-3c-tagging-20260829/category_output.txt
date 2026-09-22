@@ -1,0 +1,53 @@
+   id   |  kategori  | tindak_pidana 
+--------+------------+---------------
+    679 | lp_model_b | 
+    691 | lp_model_b | 
+    826 | lp_model_b | 
+ 288967 | lp_model_b | 
+ 296198 | lp_model_b | 
+ 298668 | lp_model_b | 
+ 299884 | lp_model_b | 
+ 302180 | lp_model_b | 
+ 302726 | lp_model_b | 
+ 306777 | lp_model_b | 
+ 310947 | lp_model_b | 
+ 316570 | lp_model_b | 
+ 322159 | lp_model_b | 
+ 322946 | lp_model_b | 
+ 325497 | lp_model_b | 
+ 328753 | lp_model_b | 
+ 329625 | lp_model_b | 
+ 329882 | lp_model_b | 
+ 330915 | lp_model_b | 
+ 342666 | lp_model_b | 
+ 347081 | lp_model_b | 
+ 347289 | lp_model_b | 
+ 347567 | lp_model_b | 
+ 353766 | lp_model_b | 
+ 357023 | lp_model_b | 
+ 357314 | lp_model_b | 
+ 359559 | lp_model_b | 
+ 366296 | lp_model_b | 
+ 367008 | lp_model_b | 
+ 368708 | lp_model_b | 
+ 371294 | lp_model_b | 
+ 377612 | lp_model_b | 
+ 378674 | lp_model_b | 
+ 378953 | lp_model_b | 
+ 381562 | lp_model_b | 
+ 382273 | lp_model_b | 
+ 390232 | lp_model_b | 
+ 394199 | lp_model_b | 
+ 397547 | lp_model_b | 
+ 399743 | lp_model_b | 
+ 399971 | lp_model_b | 
+ 401250 | lp_model_b | 
+ 402299 | lp_model_b | 
+ 408063 | lp_model_b | 
+ 410876 | lp_model_b | 
+ 412873 | lp_model_b | 
+ 423690 | lp_model_b | 
+ 539056 | lp_model_b | 
+ 595157 | lp_model_b | 
+(49 rows)
+

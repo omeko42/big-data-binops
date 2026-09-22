@@ -1,0 +1,2202 @@
+{
+  "source_file": "DATA CC DITTIPIDSIBER THN 2026.xlsx",
+  "source_sha256": "9d1cdbf21c4db68235feb16e4974f53d60c8109cc7d6f5187f5d885d7551af25",
+  "satkers": [
+    {
+      "id": 23,
+      "kode": "060.01.00.00.00.17.13",
+      "deskripsi": "DIT TIPIDSIBER BARESKRIM",
+      "parent_id": 13,
+      "parent_name": "BARESKRIM POLRI"
+    }
+  ],
+  "rows": [
+    {
+      "source_row": 8,
+      "source_no": 1,
+      "lp_number_raw": "LP/B/153/V/2024/SPKT/BARESKRIM POLRI (RJ)",
+      "lp_number": "LP/B/153/V/2024/SPKT/BARESKRIM POLRI",
+      "lp_date": "2024-05-16",
+      "source_year": 2024,
+      "unit": 3,
+      "subdit": "I",
+      "source_status": "SP3",
+      "source_month": "Januari",
+      "document_date": "2026-01-13",
+      "parsed_lp": {
+        "model": "B",
+        "number": 153,
+        "month": 5,
+        "year": 2024
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap",
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 9,
+      "source_no": 2,
+      "lp_number_raw": "LP/B/392/VIII/2025/SPKT/BARESKRIM POLRI",
+      "lp_number": "LP/B/392/VIII/2025/SPKT/BARESKRIM POLRI",
+      "lp_date": "2025-08-14",
+      "source_year": 2025,
+      "unit": 2,
+      "subdit": "II",
+      "source_status": "P-21",
+      "source_month": "Februari",
+      "document_date": "2026-01-30",
+      "parsed_lp": {
+        "model": "B",
+        "number": 392,
+        "month": 8,
+        "year": 2025
+      },
+      "matched_lp": {
+        "id": 715023,
+        "no_laporan": "LP/B/392/VIII/2025/SPKT/BARESKRIM POLRI",
+        "tgl_laporan": "14-08-2025 13:07:22",
+        "effective_satker_id": 23,
+        "status_id": 6,
+        "tanggal_selesai": "2026-02-02",
+        "updated_at": "2026-09-03T08:51:30.983248"
+      },
+      "date_delta_days": 0,
+      "target_code": "P21",
+      "document_type": {
+        "id": 17,
+        "code": "P21",
+        "nama": "Surat Pemberitahuan Berkas Perkara Lengkap (P-21)",
+        "status_prasyarat_id": null,
+        "dokumen_prasyarat_id": null,
+        "status_target_id": 11,
+        "urutan_tahap": 7,
+        "fields": [
+          {
+            "type": "text",
+            "label": "Nomor P-21",
+            "required": true,
+            "field_key": "nomor_dokumen"
+          },
+          {
+            "type": "date",
+            "label": "Tanggal P-21",
+            "required": true,
+            "field_key": "tanggal_dokumen"
+          },
+          {
+            "type": "textarea",
+            "label": "Keterangan",
+            "field_key": "keterangan"
+          },
+          {
+            "type": "file",
+            "label": "Lampiran",
+            "lampiran": true,
+            "field_key": "lampiran_dokumen"
+          }
+        ],
+        "aktif": true,
+        "target_code": "P21",
+        "target_nama": "P21",
+        "target_kategori": "CT",
+        "target_order": 9
+      },
+      "nomor_dokumen": "PRE MEMORY (MENYUSUL)",
+      "decision": "SKIP",
+      "reasons": [
+        "SKIP_EXISTING_P21_DOCUMENT"
+      ]
+    },
+    {
+      "source_row": 10,
+      "source_no": 3,
+      "lp_number_raw": "LP/B/122/V/2023/SPKT/BARESKRIM POLRI",
+      "lp_number": "LP/B/122/V/2023/SPKT/BARESKRIM POLRI",
+      "lp_date": "2023-05-25",
+      "source_year": 2023,
+      "unit": 1,
+      "subdit": "II",
+      "source_status": "P-21",
+      "source_month": "Maret",
+      "document_date": "2026-03-04",
+      "parsed_lp": {
+        "model": "B",
+        "number": 122,
+        "month": 5,
+        "year": 2023
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": "P21",
+      "document_type": {
+        "id": 17,
+        "code": "P21",
+        "nama": "Surat Pemberitahuan Berkas Perkara Lengkap (P-21)",
+        "status_prasyarat_id": null,
+        "dokumen_prasyarat_id": null,
+        "status_target_id": 11,
+        "urutan_tahap": 7,
+        "fields": [
+          {
+            "type": "text",
+            "label": "Nomor P-21",
+            "required": true,
+            "field_key": "nomor_dokumen"
+          },
+          {
+            "type": "date",
+            "label": "Tanggal P-21",
+            "required": true,
+            "field_key": "tanggal_dokumen"
+          },
+          {
+            "type": "textarea",
+            "label": "Keterangan",
+            "field_key": "keterangan"
+          },
+          {
+            "type": "file",
+            "label": "Lampiran",
+            "lampiran": true,
+            "field_key": "lampiran_dokumen"
+          }
+        ],
+        "aktif": true,
+        "target_code": "P21",
+        "target_nama": "P21",
+        "target_kategori": "CT",
+        "target_order": 9
+      },
+      "nomor_dokumen": "PRE MEMORY (MENYUSUL)",
+      "decision": "SKIP",
+      "reasons": [
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 11,
+      "source_no": 4,
+      "lp_number_raw": "LP/A/27/X/2025/SPKT/Bareskrim Polri",
+      "lp_number": "LP/A/27/X/2025/SPKT/Bareskrim Polri",
+      "lp_date": "2025-10-22",
+      "source_year": 2025,
+      "unit": 1,
+      "subdit": "I",
+      "source_status": "P-21",
+      "source_month": "Maret",
+      "document_date": "2026-03-11",
+      "parsed_lp": {
+        "model": "A",
+        "number": 27,
+        "month": 10,
+        "year": 2025
+      },
+      "matched_lp": {
+        "id": 580369,
+        "no_laporan": "LP/A/27/X/2025/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+        "tgl_laporan": "22-10-2025 18:48:06",
+        "effective_satker_id": 23,
+        "status_id": 1,
+        "tanggal_selesai": null,
+        "updated_at": "2026-08-25T11:58:39.918359"
+      },
+      "date_delta_days": 0,
+      "target_code": "P21",
+      "document_type": {
+        "id": 17,
+        "code": "P21",
+        "nama": "Surat Pemberitahuan Berkas Perkara Lengkap (P-21)",
+        "status_prasyarat_id": null,
+        "dokumen_prasyarat_id": null,
+        "status_target_id": 11,
+        "urutan_tahap": 7,
+        "fields": [
+          {
+            "type": "text",
+            "label": "Nomor P-21",
+            "required": true,
+            "field_key": "nomor_dokumen"
+          },
+          {
+            "type": "date",
+            "label": "Tanggal P-21",
+            "required": true,
+            "field_key": "tanggal_dokumen"
+          },
+          {
+            "type": "textarea",
+            "label": "Keterangan",
+            "field_key": "keterangan"
+          },
+          {
+            "type": "file",
+            "label": "Lampiran",
+            "lampiran": true,
+            "field_key": "lampiran_dokumen"
+          }
+        ],
+        "aktif": true,
+        "target_code": "P21",
+        "target_nama": "P21",
+        "target_kategori": "CT",
+        "target_order": 9
+      },
+      "nomor_dokumen": "PRE MEMORY (MENYUSUL)",
+      "decision": "READY",
+      "reasons": []
+    },
+    {
+      "source_row": 12,
+      "source_no": 5,
+      "lp_number_raw": "LP/A/20/VI/2025/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_number": "LP/A/20/VI/2025/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_date": "2025-06-05",
+      "source_year": 2025,
+      "unit": 3,
+      "subdit": "I",
+      "source_status": "P-21",
+      "source_month": "Maret",
+      "document_date": "2026-03-13",
+      "parsed_lp": {
+        "model": "A",
+        "number": 20,
+        "month": 6,
+        "year": 2025
+      },
+      "matched_lp": {
+        "id": 811540,
+        "no_laporan": "LP/A/20/VI/2025/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+        "tgl_laporan": "05-06-2025 21:37:39",
+        "effective_satker_id": 23,
+        "status_id": 1,
+        "tanggal_selesai": null,
+        "updated_at": "2026-08-31T21:18:34.430541"
+      },
+      "date_delta_days": 0,
+      "target_code": "P21",
+      "document_type": {
+        "id": 17,
+        "code": "P21",
+        "nama": "Surat Pemberitahuan Berkas Perkara Lengkap (P-21)",
+        "status_prasyarat_id": null,
+        "dokumen_prasyarat_id": null,
+        "status_target_id": 11,
+        "urutan_tahap": 7,
+        "fields": [
+          {
+            "type": "text",
+            "label": "Nomor P-21",
+            "required": true,
+            "field_key": "nomor_dokumen"
+          },
+          {
+            "type": "date",
+            "label": "Tanggal P-21",
+            "required": true,
+            "field_key": "tanggal_dokumen"
+          },
+          {
+            "type": "textarea",
+            "label": "Keterangan",
+            "field_key": "keterangan"
+          },
+          {
+            "type": "file",
+            "label": "Lampiran",
+            "lampiran": true,
+            "field_key": "lampiran_dokumen"
+          }
+        ],
+        "aktif": true,
+        "target_code": "P21",
+        "target_nama": "P21",
+        "target_kategori": "CT",
+        "target_order": 9
+      },
+      "nomor_dokumen": "PRE MEMORY (MENYUSUL)",
+      "decision": "READY",
+      "reasons": []
+    },
+    {
+      "source_row": 13,
+      "source_no": 6,
+      "lp_number_raw": "LP/B/482/IX/2025/SPKT/BARESKRIM POLRI TANGGAL 30 SEPTEMBER 2025 (RJ)",
+      "lp_number": "LP/B/482/IX/2025/SPKT/BARESKRIM POLRI",
+      "lp_date": "2025-09-30",
+      "source_year": 2025,
+      "unit": 4,
+      "subdit": "I",
+      "source_status": "SP3",
+      "source_month": "Maret",
+      "document_date": "2026-03-25",
+      "parsed_lp": {
+        "model": "B",
+        "number": 482,
+        "month": 9,
+        "year": 2025
+      },
+      "matched_lp": {
+        "id": 650404,
+        "no_laporan": "LP/B/482/IX/2025/SPKT/BARESKRIM POLRI",
+        "tgl_laporan": "30-09-2025 19:25:36",
+        "effective_satker_id": 23,
+        "status_id": 1,
+        "tanggal_selesai": null,
+        "updated_at": "2026-08-26T19:07:33.746765"
+      },
+      "date_delta_days": 0,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap"
+      ]
+    },
+    {
+      "source_row": 14,
+      "source_no": 7,
+      "lp_number_raw": "LP/A/31/XII/2025/SPKT.DITTIPIDSIBER POLRI TANGGAL 2 DESEMBER 2025",
+      "lp_number": "LP/A/31/XII/2025/SPKT.DITTIPIDSIBER POLRI",
+      "lp_date": "2025-12-02",
+      "source_year": 2025,
+      "unit": 2,
+      "subdit": "II",
+      "source_status": "P-21",
+      "source_month": "Maret",
+      "document_date": "2026-03-16",
+      "parsed_lp": {
+        "model": "A",
+        "number": 31,
+        "month": 12,
+        "year": 2025
+      },
+      "matched_lp": {
+        "id": 474905,
+        "no_laporan": "LP/A/31/XII/2025/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+        "tgl_laporan": "02-12-2025 11:35:55",
+        "effective_satker_id": 23,
+        "status_id": 1,
+        "tanggal_selesai": null,
+        "updated_at": "2026-08-23T18:46:31.044395"
+      },
+      "date_delta_days": 0,
+      "target_code": "P21",
+      "document_type": {
+        "id": 17,
+        "code": "P21",
+        "nama": "Surat Pemberitahuan Berkas Perkara Lengkap (P-21)",
+        "status_prasyarat_id": null,
+        "dokumen_prasyarat_id": null,
+        "status_target_id": 11,
+        "urutan_tahap": 7,
+        "fields": [
+          {
+            "type": "text",
+            "label": "Nomor P-21",
+            "required": true,
+            "field_key": "nomor_dokumen"
+          },
+          {
+            "type": "date",
+            "label": "Tanggal P-21",
+            "required": true,
+            "field_key": "tanggal_dokumen"
+          },
+          {
+            "type": "textarea",
+            "label": "Keterangan",
+            "field_key": "keterangan"
+          },
+          {
+            "type": "file",
+            "label": "Lampiran",
+            "lampiran": true,
+            "field_key": "lampiran_dokumen"
+          }
+        ],
+        "aktif": true,
+        "target_code": "P21",
+        "target_nama": "P21",
+        "target_kategori": "CT",
+        "target_order": 9
+      },
+      "nomor_dokumen": "PRE MEMORY (MENYUSUL)",
+      "decision": "READY",
+      "reasons": []
+    },
+    {
+      "source_row": 15,
+      "source_no": 8,
+      "lp_number_raw": "LP/B/442/IX/2025/SPKT/Bareskrim Polri",
+      "lp_number": "LP/B/442/IX/2025/SPKT/Bareskrim Polri",
+      "lp_date": "2025-09-11",
+      "source_year": 2025,
+      "unit": 4,
+      "subdit": "I",
+      "source_status": "P-21",
+      "source_month": "April",
+      "document_date": "2026-04-08",
+      "parsed_lp": {
+        "model": "B",
+        "number": 442,
+        "month": 9,
+        "year": 2025
+      },
+      "matched_lp": {
+        "id": 636418,
+        "no_laporan": "LP/B/442/IX/2025/SPKT/BARESKRIM POLRI",
+        "tgl_laporan": "11-09-2025 18:38:04",
+        "effective_satker_id": 23,
+        "status_id": 1,
+        "tanggal_selesai": null,
+        "updated_at": "2026-08-26T18:46:26.169138"
+      },
+      "date_delta_days": 0,
+      "target_code": "P21",
+      "document_type": {
+        "id": 17,
+        "code": "P21",
+        "nama": "Surat Pemberitahuan Berkas Perkara Lengkap (P-21)",
+        "status_prasyarat_id": null,
+        "dokumen_prasyarat_id": null,
+        "status_target_id": 11,
+        "urutan_tahap": 7,
+        "fields": [
+          {
+            "type": "text",
+            "label": "Nomor P-21",
+            "required": true,
+            "field_key": "nomor_dokumen"
+          },
+          {
+            "type": "date",
+            "label": "Tanggal P-21",
+            "required": true,
+            "field_key": "tanggal_dokumen"
+          },
+          {
+            "type": "textarea",
+            "label": "Keterangan",
+            "field_key": "keterangan"
+          },
+          {
+            "type": "file",
+            "label": "Lampiran",
+            "lampiran": true,
+            "field_key": "lampiran_dokumen"
+          }
+        ],
+        "aktif": true,
+        "target_code": "P21",
+        "target_nama": "P21",
+        "target_kategori": "CT",
+        "target_order": 9
+      },
+      "nomor_dokumen": "PRE MEMORY (MENYUSUL)",
+      "decision": "READY",
+      "reasons": []
+    },
+    {
+      "source_row": 16,
+      "source_no": 9,
+      "lp_number_raw": "LP/A/26/IX/2025/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_number": "LP/A/26/IX/2025/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_date": "2025-09-10",
+      "source_year": 2025,
+      "unit": 3,
+      "subdit": "II",
+      "source_status": "PERMA",
+      "source_month": "April",
+      "document_date": "2026-04-06",
+      "parsed_lp": {
+        "model": "A",
+        "number": 26,
+        "month": 9,
+        "year": 2025
+      },
+      "matched_lp": {
+        "id": 636409,
+        "no_laporan": "LP/A/26/IX/2025/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+        "tgl_laporan": "10-09-2025 16:53:38",
+        "effective_satker_id": 23,
+        "status_id": 1,
+        "tanggal_selesai": null,
+        "updated_at": "2026-08-26T18:46:26.169138"
+      },
+      "date_delta_days": 0,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "PERMA tidak menentukan apakah penutupnya SP2 Lidik atau SP3"
+      ]
+    },
+    {
+      "source_row": 17,
+      "source_no": 10,
+      "lp_number_raw": "LP/B/473/IX/2025/SPKT/BARESKRIM POLRI",
+      "lp_number": "LP/B/473/IX/2025/SPKT/BARESKRIM POLRI",
+      "lp_date": "2025-09-25",
+      "source_year": 2025,
+      "unit": 2,
+      "subdit": "II",
+      "source_status": "P-21",
+      "source_month": "Mei",
+      "document_date": "2026-05-04",
+      "parsed_lp": {
+        "model": "B",
+        "number": 473,
+        "month": 9,
+        "year": 2025
+      },
+      "matched_lp": {
+        "id": 650395,
+        "no_laporan": "LP/B/473/IX/2025/SPKT/BARESKRIM POLRI",
+        "tgl_laporan": "25-09-2025 17:31:56",
+        "effective_satker_id": 23,
+        "status_id": 1,
+        "tanggal_selesai": null,
+        "updated_at": "2026-08-26T19:07:33.746765"
+      },
+      "date_delta_days": 0,
+      "target_code": "P21",
+      "document_type": {
+        "id": 17,
+        "code": "P21",
+        "nama": "Surat Pemberitahuan Berkas Perkara Lengkap (P-21)",
+        "status_prasyarat_id": null,
+        "dokumen_prasyarat_id": null,
+        "status_target_id": 11,
+        "urutan_tahap": 7,
+        "fields": [
+          {
+            "type": "text",
+            "label": "Nomor P-21",
+            "required": true,
+            "field_key": "nomor_dokumen"
+          },
+          {
+            "type": "date",
+            "label": "Tanggal P-21",
+            "required": true,
+            "field_key": "tanggal_dokumen"
+          },
+          {
+            "type": "textarea",
+            "label": "Keterangan",
+            "field_key": "keterangan"
+          },
+          {
+            "type": "file",
+            "label": "Lampiran",
+            "lampiran": true,
+            "field_key": "lampiran_dokumen"
+          }
+        ],
+        "aktif": true,
+        "target_code": "P21",
+        "target_nama": "P21",
+        "target_kategori": "CT",
+        "target_order": 9
+      },
+      "nomor_dokumen": "PRE MEMORY (MENYUSUL)",
+      "decision": "READY",
+      "reasons": []
+    },
+    {
+      "source_row": 18,
+      "source_no": 11,
+      "lp_number_raw": "LP/A/33/XII/2025/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_number": "LP/A/33/XII/2025/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_date": "2025-12-19",
+      "source_year": 2025,
+      "unit": 2,
+      "subdit": "II",
+      "source_status": "P-21",
+      "source_month": "Mei",
+      "document_date": "2026-05-05",
+      "parsed_lp": {
+        "model": "A",
+        "number": 33,
+        "month": 12,
+        "year": 2025
+      },
+      "matched_lp": {
+        "id": 474963,
+        "no_laporan": "LP/A/33/XII/2025/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+        "tgl_laporan": "19-12-2025 18:44:12",
+        "effective_satker_id": 23,
+        "status_id": 1,
+        "tanggal_selesai": null,
+        "updated_at": "2026-08-23T18:46:31.044395"
+      },
+      "date_delta_days": 0,
+      "target_code": "P21",
+      "document_type": {
+        "id": 17,
+        "code": "P21",
+        "nama": "Surat Pemberitahuan Berkas Perkara Lengkap (P-21)",
+        "status_prasyarat_id": null,
+        "dokumen_prasyarat_id": null,
+        "status_target_id": 11,
+        "urutan_tahap": 7,
+        "fields": [
+          {
+            "type": "text",
+            "label": "Nomor P-21",
+            "required": true,
+            "field_key": "nomor_dokumen"
+          },
+          {
+            "type": "date",
+            "label": "Tanggal P-21",
+            "required": true,
+            "field_key": "tanggal_dokumen"
+          },
+          {
+            "type": "textarea",
+            "label": "Keterangan",
+            "field_key": "keterangan"
+          },
+          {
+            "type": "file",
+            "label": "Lampiran",
+            "lampiran": true,
+            "field_key": "lampiran_dokumen"
+          }
+        ],
+        "aktif": true,
+        "target_code": "P21",
+        "target_nama": "P21",
+        "target_kategori": "CT",
+        "target_order": 9
+      },
+      "nomor_dokumen": "PRE MEMORY (MENYUSUL)",
+      "decision": "READY",
+      "reasons": []
+    },
+    {
+      "source_row": 19,
+      "source_no": 12,
+      "lp_number_raw": "LP/B/1691/XII/2025/SPKT/POLRESTA PALU/POLDA SULAWESI TENGAH",
+      "lp_number": "LP/B/1691/XII/2025/SPKT/POLRESTA PALU/POLDA SULAWESI TENGAH",
+      "lp_date": "2025-12-11",
+      "source_year": 2025,
+      "unit": 2,
+      "subdit": "II",
+      "source_status": "P-21",
+      "source_month": "Mei",
+      "document_date": "2026-05-05",
+      "parsed_lp": {
+        "model": "B",
+        "number": 1691,
+        "month": 12,
+        "year": 2025
+      },
+      "matched_lp": {
+        "id": 41167,
+        "no_laporan": "LP/B/1691/XII/2025/SPKT/POLRESTA PALU/POLDA SULAWESI TENGAH ",
+        "tgl_laporan": "11-12-2025 16:18:07",
+        "effective_satker_id": 23,
+        "status_id": 1,
+        "tanggal_selesai": null,
+        "updated_at": "2026-08-03T10:48:21.180127"
+      },
+      "date_delta_days": 0,
+      "target_code": "P21",
+      "document_type": {
+        "id": 17,
+        "code": "P21",
+        "nama": "Surat Pemberitahuan Berkas Perkara Lengkap (P-21)",
+        "status_prasyarat_id": null,
+        "dokumen_prasyarat_id": null,
+        "status_target_id": 11,
+        "urutan_tahap": 7,
+        "fields": [
+          {
+            "type": "text",
+            "label": "Nomor P-21",
+            "required": true,
+            "field_key": "nomor_dokumen"
+          },
+          {
+            "type": "date",
+            "label": "Tanggal P-21",
+            "required": true,
+            "field_key": "tanggal_dokumen"
+          },
+          {
+            "type": "textarea",
+            "label": "Keterangan",
+            "field_key": "keterangan"
+          },
+          {
+            "type": "file",
+            "label": "Lampiran",
+            "lampiran": true,
+            "field_key": "lampiran_dokumen"
+          }
+        ],
+        "aktif": true,
+        "target_code": "P21",
+        "target_nama": "P21",
+        "target_kategori": "CT",
+        "target_order": 9
+      },
+      "nomor_dokumen": "PRE MEMORY (MENYUSUL)",
+      "decision": "READY",
+      "reasons": []
+    },
+    {
+      "source_row": 20,
+      "source_no": 13,
+      "lp_number_raw": "LP/A/4/II/2024/SPKT.DITTIPIDSIBER/BARESKRIM POLRI (RJ)",
+      "lp_number": "LP/A/4/II/2024/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_date": "2024-02-12",
+      "source_year": 2024,
+      "unit": 1,
+      "subdit": "II",
+      "source_status": "SP3",
+      "source_month": "Mei",
+      "document_date": "2026-05-24",
+      "parsed_lp": {
+        "model": "A",
+        "number": 4,
+        "month": 2,
+        "year": 2024
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap",
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 21,
+      "source_no": 14,
+      "lp_number_raw": "LP/A/4/II/2026/SPKT.DITTIPIDSIBER BARESKRIM POLRI",
+      "lp_number": "LP/A/4/II/2026/SPKT.DITTIPIDSIBER BARESKRIM POLRI",
+      "lp_date": "2026-02-18",
+      "source_year": 2026,
+      "unit": 2,
+      "subdit": "II",
+      "source_status": "P-21",
+      "source_month": "Mei",
+      "document_date": "2026-05-19",
+      "parsed_lp": {
+        "model": "A",
+        "number": 4,
+        "month": 2,
+        "year": 2026
+      },
+      "matched_lp": {
+        "id": 64998,
+        "no_laporan": "LP/A/4/II/2026/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+        "tgl_laporan": "18-02-2026 14:38:55",
+        "effective_satker_id": 23,
+        "status_id": 6,
+        "tanggal_selesai": "2026-04-27",
+        "updated_at": "2026-08-24T04:50:30.716878"
+      },
+      "date_delta_days": 0,
+      "target_code": "P21",
+      "document_type": {
+        "id": 17,
+        "code": "P21",
+        "nama": "Surat Pemberitahuan Berkas Perkara Lengkap (P-21)",
+        "status_prasyarat_id": null,
+        "dokumen_prasyarat_id": null,
+        "status_target_id": 11,
+        "urutan_tahap": 7,
+        "fields": [
+          {
+            "type": "text",
+            "label": "Nomor P-21",
+            "required": true,
+            "field_key": "nomor_dokumen"
+          },
+          {
+            "type": "date",
+            "label": "Tanggal P-21",
+            "required": true,
+            "field_key": "tanggal_dokumen"
+          },
+          {
+            "type": "textarea",
+            "label": "Keterangan",
+            "field_key": "keterangan"
+          },
+          {
+            "type": "file",
+            "label": "Lampiran",
+            "lampiran": true,
+            "field_key": "lampiran_dokumen"
+          }
+        ],
+        "aktif": true,
+        "target_code": "P21",
+        "target_nama": "P21",
+        "target_kategori": "CT",
+        "target_order": 9
+      },
+      "nomor_dokumen": "PRE MEMORY (MENYUSUL)",
+      "decision": "SKIP",
+      "reasons": [
+        "SKIP_EXISTING_P21_DOCUMENT"
+      ]
+    },
+    {
+      "source_row": 22,
+      "source_no": 15,
+      "lp_number_raw": "LP/B/342/IX/2024/SPKT/BARESKRIM POLRI (RJ)",
+      "lp_number": "LP/B/342/IX/2024/SPKT/BARESKRIM POLRI",
+      "lp_date": "2024-09-20",
+      "source_year": 2024,
+      "unit": 5,
+      "subdit": "II",
+      "source_status": "SP3",
+      "source_month": "Juni",
+      "document_date": "2026-06-11",
+      "parsed_lp": {
+        "model": "B",
+        "number": 342,
+        "month": 9,
+        "year": 2024
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap",
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 23,
+      "source_no": 16,
+      "lp_number_raw": "LP/A/8/V/2023/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_number": "LP/A/8/V/2023/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_date": "2023-05-10",
+      "source_year": 2023,
+      "unit": 1,
+      "subdit": "II",
+      "source_status": "SP3",
+      "source_month": "Juni",
+      "document_date": "2026-06-18",
+      "parsed_lp": {
+        "model": "A",
+        "number": 8,
+        "month": 5,
+        "year": 2023
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap",
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 24,
+      "source_no": 17,
+      "lp_number_raw": "LP/B/0647/VII/2019/BARESKRIM",
+      "lp_number": "LP/B/0647/VII/2019/BARESKRIM",
+      "lp_date": "2019-07-18",
+      "source_year": 2019,
+      "unit": 3,
+      "subdit": "II",
+      "source_status": "Henti Lidik",
+      "source_month": "Juni",
+      "document_date": "2026-06-22",
+      "parsed_lp": {
+        "model": "B",
+        "number": 647,
+        "month": 7,
+        "year": 2019
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap",
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 25,
+      "source_no": 18,
+      "lp_number_raw": "LP/B/0255/IV/2021/BARESKRIM",
+      "lp_number": "LP/B/0255/IV/2021/BARESKRIM",
+      "lp_date": "2021-04-20",
+      "source_year": 2021,
+      "unit": 3,
+      "subdit": "II",
+      "source_status": "Henti Lidik",
+      "source_month": "Juni",
+      "document_date": "2026-06-22",
+      "parsed_lp": {
+        "model": "B",
+        "number": 255,
+        "month": 4,
+        "year": 2021
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap",
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 26,
+      "source_no": 19,
+      "lp_number_raw": "LP/B/500/X/2025/SPKT/BARESKRIM POLRI (RJ)",
+      "lp_number": "LP/B/500/X/2025/SPKT/BARESKRIM POLRI",
+      "lp_date": "2021-10-10",
+      "source_year": 2025,
+      "unit": 4,
+      "subdit": "I",
+      "source_status": "SP3",
+      "source_month": "Juni",
+      "document_date": "2026-06-26",
+      "parsed_lp": {
+        "model": "B",
+        "number": 500,
+        "month": 10,
+        "year": 2025
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap",
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 27,
+      "source_no": 20,
+      "lp_number_raw": "LP/B/466/XII/2024/SPKT/BARESKRIM POLRI",
+      "lp_number": "LP/B/466/XII/2024/SPKT/BARESKRIM POLRI",
+      "lp_date": "2024-12-23",
+      "source_year": 2025,
+      "unit": 4,
+      "subdit": "I",
+      "source_status": "P-21",
+      "source_month": "Juni",
+      "document_date": "2026-06-29",
+      "parsed_lp": {
+        "model": "B",
+        "number": 466,
+        "month": 12,
+        "year": 2024
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": "P21",
+      "document_type": {
+        "id": 17,
+        "code": "P21",
+        "nama": "Surat Pemberitahuan Berkas Perkara Lengkap (P-21)",
+        "status_prasyarat_id": null,
+        "dokumen_prasyarat_id": null,
+        "status_target_id": 11,
+        "urutan_tahap": 7,
+        "fields": [
+          {
+            "type": "text",
+            "label": "Nomor P-21",
+            "required": true,
+            "field_key": "nomor_dokumen"
+          },
+          {
+            "type": "date",
+            "label": "Tanggal P-21",
+            "required": true,
+            "field_key": "tanggal_dokumen"
+          },
+          {
+            "type": "textarea",
+            "label": "Keterangan",
+            "field_key": "keterangan"
+          },
+          {
+            "type": "file",
+            "label": "Lampiran",
+            "lampiran": true,
+            "field_key": "lampiran_dokumen"
+          }
+        ],
+        "aktif": true,
+        "target_code": "P21",
+        "target_nama": "P21",
+        "target_kategori": "CT",
+        "target_order": 9
+      },
+      "nomor_dokumen": "PRE MEMORY (MENYUSUL)",
+      "decision": "SKIP",
+      "reasons": [
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 28,
+      "source_no": 21,
+      "lp_number_raw": "LP/B/387/VIII/2025/SPKT/BARESKRIM POLRI (RJ)",
+      "lp_number": "LP/B/387/VIII/2025/SPKT/BARESKRIM POLRI",
+      "lp_date": "2025-08-12",
+      "source_year": 2025,
+      "unit": 5,
+      "subdit": "I",
+      "source_status": "SP3",
+      "source_month": "Juni",
+      "document_date": "2026-06-29",
+      "parsed_lp": {
+        "model": "B",
+        "number": 387,
+        "month": 8,
+        "year": 2025
+      },
+      "matched_lp": {
+        "id": 715017,
+        "no_laporan": "LP/B/387/VIII/2025/SPKT/BARESKRIM POLRI",
+        "tgl_laporan": "12-08-2025 17:51:55",
+        "effective_satker_id": 23,
+        "status_id": 4,
+        "tanggal_selesai": "2026-07-02",
+        "updated_at": "2026-09-03T09:25:28.399028"
+      },
+      "date_delta_days": 0,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap"
+      ]
+    },
+    {
+      "source_row": 29,
+      "source_no": 22,
+      "lp_number_raw": "LP/A/5/II/2024/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_number": "LP/A/5/II/2024/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_date": "2024-02-13",
+      "source_year": 2024,
+      "unit": 2,
+      "subdit": "II",
+      "source_status": "SP3",
+      "source_month": "Juni",
+      "document_date": "2026-06-30",
+      "parsed_lp": {
+        "model": "A",
+        "number": 5,
+        "month": 2,
+        "year": 2024
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap",
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 30,
+      "source_no": 23,
+      "lp_number_raw": "LP/B/609/XII/2025/SPKT/BARESKRIM POLRI (RJ)",
+      "lp_number": "LP/B/609/XII/2025/SPKT/BARESKRIM POLRI",
+      "lp_date": "2025-12-11",
+      "source_year": 2025,
+      "unit": 5,
+      "subdit": "II",
+      "source_status": "SP3",
+      "source_month": "Juli",
+      "document_date": "2026-07-10",
+      "parsed_lp": {
+        "model": "B",
+        "number": 609,
+        "month": 12,
+        "year": 2025
+      },
+      "matched_lp": {
+        "id": 474939,
+        "no_laporan": "LP/B/609/XII/2025/SPKT/BARESKRIM POLRI",
+        "tgl_laporan": "11-12-2025 23:35:22",
+        "effective_satker_id": 23,
+        "status_id": 4,
+        "tanggal_selesai": "2026-07-10",
+        "updated_at": "2026-08-26T11:02:57.314065"
+      },
+      "date_delta_days": 0,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap"
+      ]
+    },
+    {
+      "source_row": 31,
+      "source_no": 24,
+      "lp_number_raw": "LP/B/168/V/2024/SPKT/BARESKRIM POLRI",
+      "lp_number": "LP/B/168/V/2024/SPKT/BARESKRIM POLRI",
+      "lp_date": "2024-05-29",
+      "source_year": 2024,
+      "unit": 5,
+      "subdit": "I",
+      "source_status": "SP3",
+      "source_month": "Juli",
+      "document_date": "2026-07-13",
+      "parsed_lp": {
+        "model": "B",
+        "number": 168,
+        "month": 5,
+        "year": 2024
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap",
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 32,
+      "source_no": 25,
+      "lp_number_raw": "LP/B/0753/VIII/2019/Bareskrim",
+      "lp_number": "LP/B/0753/VIII/2019/Bareskrim",
+      "lp_date": "2019-08-28",
+      "source_year": 2019,
+      "unit": 1,
+      "subdit": "II",
+      "source_status": "SP3",
+      "source_month": "Juli",
+      "document_date": "2026-07-13",
+      "parsed_lp": {
+        "model": "B",
+        "number": 753,
+        "month": 8,
+        "year": 2019
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap",
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 33,
+      "source_no": 26,
+      "lp_number_raw": "LP/B/0048/I/2020/Bareskrim",
+      "lp_number": "LP/B/0048/I/2020/Bareskrim",
+      "lp_date": "2026-01-28",
+      "source_year": 2020,
+      "unit": 1,
+      "subdit": "II",
+      "source_status": "SP3",
+      "source_month": "Juli",
+      "document_date": "2026-07-13",
+      "parsed_lp": {
+        "model": "B",
+        "number": 48,
+        "month": 1,
+        "year": 2020
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap",
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 34,
+      "source_no": 27,
+      "lp_number_raw": "LP/B/167/IV/2025/SPKT/BARESKRIM POLRI",
+      "lp_number": "LP/B/167/IV/2025/SPKT/BARESKRIM POLRI",
+      "lp_date": "2025-04-09",
+      "source_year": 2025,
+      "unit": 3,
+      "subdit": "I",
+      "source_status": "P-21",
+      "source_month": "Juli",
+      "document_date": "2026-07-14",
+      "parsed_lp": {
+        "model": "B",
+        "number": 167,
+        "month": 4,
+        "year": 2025
+      },
+      "matched_lp": {
+        "id": 913821,
+        "no_laporan": "LP/B/167/IV/2025/SPKT/BARESKRIM POLRI",
+        "tgl_laporan": "09-04-2025 20:29:27",
+        "effective_satker_id": 23,
+        "status_id": 1,
+        "tanggal_selesai": null,
+        "updated_at": "2026-09-02T13:18:31.769706"
+      },
+      "date_delta_days": 0,
+      "target_code": "P21",
+      "document_type": {
+        "id": 17,
+        "code": "P21",
+        "nama": "Surat Pemberitahuan Berkas Perkara Lengkap (P-21)",
+        "status_prasyarat_id": null,
+        "dokumen_prasyarat_id": null,
+        "status_target_id": 11,
+        "urutan_tahap": 7,
+        "fields": [
+          {
+            "type": "text",
+            "label": "Nomor P-21",
+            "required": true,
+            "field_key": "nomor_dokumen"
+          },
+          {
+            "type": "date",
+            "label": "Tanggal P-21",
+            "required": true,
+            "field_key": "tanggal_dokumen"
+          },
+          {
+            "type": "textarea",
+            "label": "Keterangan",
+            "field_key": "keterangan"
+          },
+          {
+            "type": "file",
+            "label": "Lampiran",
+            "lampiran": true,
+            "field_key": "lampiran_dokumen"
+          }
+        ],
+        "aktif": true,
+        "target_code": "P21",
+        "target_nama": "P21",
+        "target_kategori": "CT",
+        "target_order": 9
+      },
+      "nomor_dokumen": "PRE MEMORY (MENYUSUL)",
+      "decision": "READY",
+      "reasons": []
+    },
+    {
+      "source_row": 35,
+      "source_no": 28,
+      "lp_number_raw": "LP/B/520/X/2025/SPKT/Bareskrim Polri",
+      "lp_number": "LP/B/520/X/2025/SPKT/Bareskrim Polri",
+      "lp_date": "2025-07-22",
+      "source_year": 2025,
+      "unit": 1,
+      "subdit": "I",
+      "source_status": "Henti Lidik",
+      "source_month": "Juli",
+      "document_date": "2026-07-20",
+      "parsed_lp": {
+        "model": "B",
+        "number": 520,
+        "month": 10,
+        "year": 2025
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap",
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 36,
+      "source_no": 29,
+      "lp_number_raw": "LP/A/25/XI/2024/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_number": "LP/A/25/XI/2024/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_date": "2024-11-15",
+      "source_year": 2024,
+      "unit": 2,
+      "subdit": "I",
+      "source_status": "P-21",
+      "source_month": "Juli",
+      "document_date": "2026-07-09",
+      "parsed_lp": {
+        "model": "A",
+        "number": 25,
+        "month": 11,
+        "year": 2024
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": "P21",
+      "document_type": {
+        "id": 17,
+        "code": "P21",
+        "nama": "Surat Pemberitahuan Berkas Perkara Lengkap (P-21)",
+        "status_prasyarat_id": null,
+        "dokumen_prasyarat_id": null,
+        "status_target_id": 11,
+        "urutan_tahap": 7,
+        "fields": [
+          {
+            "type": "text",
+            "label": "Nomor P-21",
+            "required": true,
+            "field_key": "nomor_dokumen"
+          },
+          {
+            "type": "date",
+            "label": "Tanggal P-21",
+            "required": true,
+            "field_key": "tanggal_dokumen"
+          },
+          {
+            "type": "textarea",
+            "label": "Keterangan",
+            "field_key": "keterangan"
+          },
+          {
+            "type": "file",
+            "label": "Lampiran",
+            "lampiran": true,
+            "field_key": "lampiran_dokumen"
+          }
+        ],
+        "aktif": true,
+        "target_code": "P21",
+        "target_nama": "P21",
+        "target_kategori": "CT",
+        "target_order": 9
+      },
+      "nomor_dokumen": "PRE MEMORY (MENYUSUL)",
+      "decision": "SKIP",
+      "reasons": [
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 37,
+      "source_no": 30,
+      "lp_number_raw": "LP/200/II/2016/BARESKRIM",
+      "lp_number": "LP/200/II/2016/BARESKRIM",
+      "lp_date": "2016-02-24",
+      "source_year": 2016,
+      "unit": 1,
+      "subdit": "II",
+      "source_status": "SP3",
+      "source_month": "Juli",
+      "document_date": "2026-07-17",
+      "parsed_lp": {
+        "model": "",
+        "number": 200,
+        "month": 2,
+        "year": 2016
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap",
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 38,
+      "source_no": 31,
+      "lp_number_raw": "LP/424/IV/2016/BARESKRIM",
+      "lp_number": "LP/424/IV/2016/BARESKRIM",
+      "lp_date": "2016-04-21",
+      "source_year": 2016,
+      "unit": 1,
+      "subdit": "II",
+      "source_status": "SP3",
+      "source_month": "Juli",
+      "document_date": "2026-07-17",
+      "parsed_lp": {
+        "model": "",
+        "number": 424,
+        "month": 4,
+        "year": 2016
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap",
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 39,
+      "source_no": 32,
+      "lp_number_raw": "LP/A/10/III/2025/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_number": "LP/A/10/III/2025/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_date": "2025-03-26",
+      "source_year": 2025,
+      "unit": 1,
+      "subdit": "II",
+      "source_status": "PERMA",
+      "source_month": "Juli",
+      "document_date": "2026-07-17",
+      "parsed_lp": {
+        "model": "A",
+        "number": 10,
+        "month": 3,
+        "year": 2025
+      },
+      "matched_lp": {
+        "id": 952936,
+        "no_laporan": "LP/A/10/III/2025/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+        "tgl_laporan": "26-03-2025 18:25:45",
+        "effective_satker_id": 23,
+        "status_id": 1,
+        "tanggal_selesai": null,
+        "updated_at": "2026-09-02T16:29:19.476891"
+      },
+      "date_delta_days": 0,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "PERMA tidak menentukan apakah penutupnya SP2 Lidik atau SP3"
+      ]
+    },
+    {
+      "source_row": 40,
+      "source_no": 33,
+      "lp_number_raw": "LP/A/23/VII/2025/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_number": "LP/A/23/VII/2025/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_date": "2025-07-23",
+      "source_year": 2025,
+      "unit": 1,
+      "subdit": "II",
+      "source_status": "PERMA",
+      "source_month": "Juli",
+      "document_date": "2026-07-17",
+      "parsed_lp": {
+        "model": "A",
+        "number": 23,
+        "month": 7,
+        "year": 2025
+      },
+      "matched_lp": {
+        "id": 764243,
+        "no_laporan": "LP/A/23/VII/2025/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+        "tgl_laporan": "23-07-2025 16:38:16",
+        "effective_satker_id": 23,
+        "status_id": 1,
+        "tanggal_selesai": null,
+        "updated_at": "2026-08-31T19:38:43.139133"
+      },
+      "date_delta_days": 0,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "PERMA tidak menentukan apakah penutupnya SP2 Lidik atau SP3"
+      ]
+    },
+    {
+      "source_row": 41,
+      "source_no": 34,
+      "lp_number_raw": "LP/A/0562/IX/2022/SPKT.DITTIPIDSIBER/BARESKRIM POLR",
+      "lp_number": "LP/A/0562/IX/2022/SPKT.DITTIPIDSIBER/BARESKRIM POLR",
+      "lp_date": "2022-09-27",
+      "source_year": 2022,
+      "unit": 2,
+      "subdit": "II",
+      "source_status": "PERMA",
+      "source_month": "Juli",
+      "document_date": "2026-07-31",
+      "parsed_lp": {
+        "model": "A",
+        "number": 562,
+        "month": 9,
+        "year": 2022
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "PERMA tidak menentukan apakah penutupnya SP2 Lidik atau SP3",
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 42,
+      "source_no": 35,
+      "lp_number_raw": "LP/B/127/V/2023/SPKT/BARESKRIM POLRI",
+      "lp_number": "LP/B/127/V/2023/SPKT/BARESKRIM POLRI",
+      "lp_date": "2023-05-30",
+      "source_year": 2023,
+      "unit": 2,
+      "subdit": "I",
+      "source_status": "Henti Lidik",
+      "source_month": "Agustus",
+      "document_date": "2026-08-01",
+      "parsed_lp": {
+        "model": "B",
+        "number": 127,
+        "month": 5,
+        "year": 2023
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap",
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 43,
+      "source_no": 36,
+      "lp_number_raw": "LP/B/439/XI/2024/SPKT/BARESKRIM POLRI",
+      "lp_number": "LP/B/439/XI/2024/SPKT/BARESKRIM POLRI",
+      "lp_date": "2024-12-09",
+      "source_year": 2024,
+      "unit": 2,
+      "subdit": "I",
+      "source_status": "Henti Lidik",
+      "source_month": "Agustus",
+      "document_date": "2026-08-01",
+      "parsed_lp": {
+        "model": "B",
+        "number": 439,
+        "month": 11,
+        "year": 2024
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap",
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 44,
+      "source_no": 37,
+      "lp_number_raw": "LP/B/542/XI/2025/SPKT/BARESKRIM POLRI TANGGAL 4 NOVEMBER 2025",
+      "lp_number": "LP/B/542/XI/2025/SPKT/BARESKRIM POLRI",
+      "lp_date": "2025-11-04",
+      "source_year": 2025,
+      "unit": 2,
+      "subdit": "I",
+      "source_status": "Henti Lidik",
+      "source_month": "Agustus",
+      "document_date": "2026-08-01",
+      "parsed_lp": {
+        "model": "B",
+        "number": 542,
+        "month": 11,
+        "year": 2025
+      },
+      "matched_lp": {
+        "id": 520704,
+        "no_laporan": "LP/B/542/XI/2025/SPKT/BARESKRIM POLRI",
+        "tgl_laporan": "04-11-2025 13:45:16",
+        "effective_satker_id": 23,
+        "status_id": 7,
+        "tanggal_selesai": "2026-07-31",
+        "updated_at": "2026-08-26T11:40:35.806835"
+      },
+      "date_delta_days": 0,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap"
+      ]
+    },
+    {
+      "source_row": 45,
+      "source_no": 38,
+      "lp_number_raw": "LP/B/97/II/2025/SPKT/BARESKRIM POLRI TANGGAL 20 FEBRUARI 2025",
+      "lp_number": "LP/B/97/II/2025/SPKT/BARESKRIM POLRI",
+      "lp_date": "2025-02-20",
+      "source_year": 2025,
+      "unit": 2,
+      "subdit": "I",
+      "source_status": "Henti Lidik",
+      "source_month": "Agustus",
+      "document_date": "2026-08-01",
+      "parsed_lp": {
+        "model": "B",
+        "number": 97,
+        "month": 2,
+        "year": 2025
+      },
+      "matched_lp": {
+        "id": 1006817,
+        "no_laporan": "LP/B/97/II/2025/SPKT/BARESKRIM POLRI",
+        "tgl_laporan": "20-02-2025 16:34:04",
+        "effective_satker_id": 23,
+        "status_id": 7,
+        "tanggal_selesai": "2026-07-30",
+        "updated_at": "2026-09-03T09:12:13.068935"
+      },
+      "date_delta_days": 0,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap"
+      ]
+    },
+    {
+      "source_row": 46,
+      "source_no": 39,
+      "lp_number_raw": "LP/B/477/IX/2025/SPKT/BARESKRIM POLRI",
+      "lp_number": "LP/B/477/IX/2025/SPKT/BARESKRIM POLRI",
+      "lp_date": "2025-09-26",
+      "source_year": 2025,
+      "unit": 2,
+      "subdit": "I",
+      "source_status": "Henti Lidik",
+      "source_month": "Agustus",
+      "document_date": "2026-08-01",
+      "parsed_lp": {
+        "model": "B",
+        "number": 477,
+        "month": 9,
+        "year": 2025
+      },
+      "matched_lp": {
+        "id": 650399,
+        "no_laporan": "LP/B/477/IX/2025/SPKT/BARESKRIM POLRI",
+        "tgl_laporan": "26-09-2025 17:10:50",
+        "effective_satker_id": 23,
+        "status_id": 1,
+        "tanggal_selesai": null,
+        "updated_at": "2026-08-26T19:07:33.746765"
+      },
+      "date_delta_days": 0,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap"
+      ]
+    },
+    {
+      "source_row": 47,
+      "source_no": 40,
+      "lp_number_raw": "LP/B/244/V/2025/SPKT/Bareskrim Polri tanggal 22 Mei 2025",
+      "lp_number": "LP/B/244/V/2025/SPKT/Bareskrim Polri",
+      "lp_date": "2025-05-22",
+      "source_year": 2025,
+      "unit": 4,
+      "subdit": "II",
+      "source_status": "Henti Lidik",
+      "source_month": "Agustus",
+      "document_date": "2026-07-31",
+      "parsed_lp": {
+        "model": "B",
+        "number": 244,
+        "month": 5,
+        "year": 2025
+      },
+      "matched_lp": {
+        "id": 865765,
+        "no_laporan": "LP/B/244/V/2025/SPKT/BARESKRIM POLRI",
+        "tgl_laporan": "22-05-2025 16:43:21",
+        "effective_satker_id": 23,
+        "status_id": 1,
+        "tanggal_selesai": null,
+        "updated_at": "2026-09-01T16:42:14.32356"
+      },
+      "date_delta_days": 0,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap"
+      ]
+    },
+    {
+      "source_row": 48,
+      "source_no": 41,
+      "lp_number_raw": "LP/A/15/VI/2026/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_number": "LP/A/15/VI/2026/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_date": "2026-06-15",
+      "source_year": 2026,
+      "unit": 5,
+      "subdit": "II",
+      "source_status": "P-21",
+      "source_month": "Agustus",
+      "document_date": "2026-08-11",
+      "parsed_lp": {
+        "model": "A",
+        "number": 15,
+        "month": 6,
+        "year": 2026
+      },
+      "matched_lp": {
+        "id": 257493,
+        "no_laporan": "LP/A/15/VI/2026/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+        "tgl_laporan": "15-06-2026 21:28:20",
+        "effective_satker_id": 23,
+        "status_id": 6,
+        "tanggal_selesai": "2026-08-11",
+        "updated_at": "2026-08-24T06:39:19.70135"
+      },
+      "date_delta_days": 0,
+      "target_code": "P21",
+      "document_type": {
+        "id": 17,
+        "code": "P21",
+        "nama": "Surat Pemberitahuan Berkas Perkara Lengkap (P-21)",
+        "status_prasyarat_id": null,
+        "dokumen_prasyarat_id": null,
+        "status_target_id": 11,
+        "urutan_tahap": 7,
+        "fields": [
+          {
+            "type": "text",
+            "label": "Nomor P-21",
+            "required": true,
+            "field_key": "nomor_dokumen"
+          },
+          {
+            "type": "date",
+            "label": "Tanggal P-21",
+            "required": true,
+            "field_key": "tanggal_dokumen"
+          },
+          {
+            "type": "textarea",
+            "label": "Keterangan",
+            "field_key": "keterangan"
+          },
+          {
+            "type": "file",
+            "label": "Lampiran",
+            "lampiran": true,
+            "field_key": "lampiran_dokumen"
+          }
+        ],
+        "aktif": true,
+        "target_code": "P21",
+        "target_nama": "P21",
+        "target_kategori": "CT",
+        "target_order": 9
+      },
+      "nomor_dokumen": "PRE MEMORY (MENYUSUL)",
+      "decision": "SKIP",
+      "reasons": [
+        "SKIP_EXISTING_P21_DOCUMENT"
+      ]
+    },
+    {
+      "source_row": 49,
+      "source_no": 42,
+      "lp_number_raw": "LP/A/12/V/2026/SPKT.Dittipidsiber/Bareskrim Polri",
+      "lp_number": "LP/A/12/V/2026/SPKT.Dittipidsiber/Bareskrim Polri",
+      "lp_date": "2026-05-13",
+      "source_year": 2026,
+      "unit": 4,
+      "subdit": "I",
+      "source_status": "P-21",
+      "source_month": "Agustus",
+      "document_date": "2026-08-12",
+      "parsed_lp": {
+        "model": "A",
+        "number": 12,
+        "month": 5,
+        "year": 2026
+      },
+      "matched_lp": {
+        "id": 192779,
+        "no_laporan": "LP/A/12/V/2026/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+        "tgl_laporan": "13-05-2026 19:36:33",
+        "effective_satker_id": 23,
+        "status_id": 6,
+        "tanggal_selesai": "2026-08-12",
+        "updated_at": "2026-08-24T05:42:32.496588"
+      },
+      "date_delta_days": 0,
+      "target_code": "P21",
+      "document_type": {
+        "id": 17,
+        "code": "P21",
+        "nama": "Surat Pemberitahuan Berkas Perkara Lengkap (P-21)",
+        "status_prasyarat_id": null,
+        "dokumen_prasyarat_id": null,
+        "status_target_id": 11,
+        "urutan_tahap": 7,
+        "fields": [
+          {
+            "type": "text",
+            "label": "Nomor P-21",
+            "required": true,
+            "field_key": "nomor_dokumen"
+          },
+          {
+            "type": "date",
+            "label": "Tanggal P-21",
+            "required": true,
+            "field_key": "tanggal_dokumen"
+          },
+          {
+            "type": "textarea",
+            "label": "Keterangan",
+            "field_key": "keterangan"
+          },
+          {
+            "type": "file",
+            "label": "Lampiran",
+            "lampiran": true,
+            "field_key": "lampiran_dokumen"
+          }
+        ],
+        "aktif": true,
+        "target_code": "P21",
+        "target_nama": "P21",
+        "target_kategori": "CT",
+        "target_order": 9
+      },
+      "nomor_dokumen": "PRE MEMORY (MENYUSUL)",
+      "decision": "SKIP",
+      "reasons": [
+        "SKIP_EXISTING_P21_DOCUMENT"
+      ]
+    },
+    {
+      "source_row": 50,
+      "source_no": 43,
+      "lp_number_raw": "LP/B/333/VII/2026/SPKT/BARESKRIM",
+      "lp_number": "LP/B/333/VII/2026/SPKT/BARESKRIM",
+      "lp_date": "2026-07-30",
+      "source_year": 2026,
+      "unit": 3,
+      "subdit": "I",
+      "source_status": "SP3",
+      "source_month": "Agustus",
+      "document_date": "2026-08-26",
+      "parsed_lp": {
+        "model": "B",
+        "number": 333,
+        "month": 7,
+        "year": 2026
+      },
+      "matched_lp": {
+        "id": 379806,
+        "no_laporan": "LP/B/333/VII/2026/SPKT/BARESKRIM POLRI",
+        "tgl_laporan": "30-07-2026 18:02:14",
+        "effective_satker_id": 23,
+        "status_id": 4,
+        "tanggal_selesai": "2026-08-26",
+        "updated_at": "2026-08-28T08:58:54.827574"
+      },
+      "date_delta_days": 0,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap"
+      ]
+    },
+    {
+      "source_row": 51,
+      "source_no": 44,
+      "lp_number_raw": "LP/334/III/2018/Bareskrim",
+      "lp_number": "LP/334/III/2018/Bareskrim",
+      "lp_date": "2018-03-09",
+      "source_year": 2018,
+      "unit": 1,
+      "subdit": "II",
+      "source_status": "Henti Lidik",
+      "source_month": "Agustus",
+      "document_date": "2026-08-27",
+      "parsed_lp": {
+        "model": "",
+        "number": 334,
+        "month": 3,
+        "year": 2018
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap",
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 52,
+      "source_no": 45,
+      "lp_number_raw": "LP/ B/0551/IX/2020/BARESKRIM",
+      "lp_number": "LP/ B/0551/IX/2020/BARESKRIM",
+      "lp_date": "2020-09-28",
+      "source_year": 2020,
+      "unit": 1,
+      "subdit": "II",
+      "source_status": "Henti Lidik",
+      "source_month": "Agustus",
+      "document_date": "2026-08-28",
+      "parsed_lp": {
+        "model": "B",
+        "number": 551,
+        "month": 9,
+        "year": 2020
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap",
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 53,
+      "source_no": 46,
+      "lp_number_raw": "LP/B/317/IX/2023/SPKT/BARESKRIM POLRI",
+      "lp_number": "LP/B/317/IX/2023/SPKT/BARESKRIM POLRI",
+      "lp_date": "2023-10-02",
+      "source_year": 2023,
+      "unit": 5,
+      "subdit": "II",
+      "source_status": "SP3",
+      "source_month": "Agustus",
+      "document_date": "2026-08-28",
+      "parsed_lp": {
+        "model": "B",
+        "number": 317,
+        "month": 9,
+        "year": 2023
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": null,
+      "document_type": null,
+      "nomor_dokumen": null,
+      "decision": "SKIP",
+      "reasons": [
+        "Field wajib alasan penghentian tidak tersedia di rekap",
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber"
+      ]
+    },
+    {
+      "source_row": 54,
+      "source_no": 47,
+      "lp_number_raw": "LP/A/17/VII/2026/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_number": "LP/A/17/VII/2026/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+      "lp_date": "2026-07-02",
+      "source_year": 2026,
+      "unit": 5,
+      "subdit": "II",
+      "source_status": "P-21",
+      "source_month": "Agustus",
+      "document_date": "2026-08-28",
+      "parsed_lp": {
+        "model": "A",
+        "number": 17,
+        "month": 7,
+        "year": 2026
+      },
+      "matched_lp": {
+        "id": 257522,
+        "no_laporan": "LP/A/17/VII/2026/SPKT.DITTIPIDSIBER/BARESKRIM POLRI",
+        "tgl_laporan": "02-07-2026 17:30:52",
+        "effective_satker_id": 23,
+        "status_id": 6,
+        "tanggal_selesai": "2026-08-28",
+        "updated_at": "2026-09-03T08:15:12.920568"
+      },
+      "date_delta_days": 0,
+      "target_code": "P21",
+      "document_type": {
+        "id": 17,
+        "code": "P21",
+        "nama": "Surat Pemberitahuan Berkas Perkara Lengkap (P-21)",
+        "status_prasyarat_id": null,
+        "dokumen_prasyarat_id": null,
+        "status_target_id": 11,
+        "urutan_tahap": 7,
+        "fields": [
+          {
+            "type": "text",
+            "label": "Nomor P-21",
+            "required": true,
+            "field_key": "nomor_dokumen"
+          },
+          {
+            "type": "date",
+            "label": "Tanggal P-21",
+            "required": true,
+            "field_key": "tanggal_dokumen"
+          },
+          {
+            "type": "textarea",
+            "label": "Keterangan",
+            "field_key": "keterangan"
+          },
+          {
+            "type": "file",
+            "label": "Lampiran",
+            "lampiran": true,
+            "field_key": "lampiran_dokumen"
+          }
+        ],
+        "aktif": true,
+        "target_code": "P21",
+        "target_nama": "P21",
+        "target_kategori": "CT",
+        "target_order": 9
+      },
+      "nomor_dokumen": "PRE MEMORY (MENYUSUL)",
+      "decision": "SKIP",
+      "reasons": [
+        "SKIP_EXISTING_P21_DOCUMENT"
+      ]
+    },
+    {
+      "source_row": 55,
+      "source_no": 48,
+      "lp_number_raw": "LP/B/3/I/2024/CIPAYUNG/PMJ",
+      "lp_number": "LP/B/3/I/2024/CIPAYUNG/PMJ",
+      "lp_date": null,
+      "source_year": 2024,
+      "unit": 2,
+      "subdit": "II",
+      "source_status": "P-21",
+      "source_month": "Agustus",
+      "document_date": "2026-08-28",
+      "parsed_lp": {
+        "model": "B",
+        "number": 3,
+        "month": 1,
+        "year": 2024
+      },
+      "matched_lp": null,
+      "date_delta_days": null,
+      "target_code": "P21",
+      "document_type": {
+        "id": 17,
+        "code": "P21",
+        "nama": "Surat Pemberitahuan Berkas Perkara Lengkap (P-21)",
+        "status_prasyarat_id": null,
+        "dokumen_prasyarat_id": null,
+        "status_target_id": 11,
+        "urutan_tahap": 7,
+        "fields": [
+          {
+            "type": "text",
+            "label": "Nomor P-21",
+            "required": true,
+            "field_key": "nomor_dokumen"
+          },
+          {
+            "type": "date",
+            "label": "Tanggal P-21",
+            "required": true,
+            "field_key": "tanggal_dokumen"
+          },
+          {
+            "type": "textarea",
+            "label": "Keterangan",
+            "field_key": "keterangan"
+          },
+          {
+            "type": "file",
+            "label": "Lampiran",
+            "lampiran": true,
+            "field_key": "lampiran_dokumen"
+          }
+        ],
+        "aktif": true,
+        "target_code": "P21",
+        "target_nama": "P21",
+        "target_kategori": "CT",
+        "target_order": 9
+      },
+      "nomor_dokumen": "PRE MEMORY (MENYUSUL)",
+      "decision": "SKIP",
+      "reasons": [
+        "Nomor/pola LP dan tanggal ±2 hari tidak cocok tunggal di akun Dittipidsiber",
+        "Tanggal LP tidak tersedia"
+      ]
+    }
+  ]
+}

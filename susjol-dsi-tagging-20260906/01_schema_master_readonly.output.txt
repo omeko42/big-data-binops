@@ -1,0 +1,298 @@
+BEGIN
+ table_schema |                       table_name                       
+--------------+--------------------------------------------------------
+ public       | an_kasus_menonjol
+ public       | bdb_kasus_atensi
+ public       | bdb_kasus_atensi_attachments
+ public       | bdb_kasus_atensi_lp
+ public       | bdb_kasus_menonjol
+ public       | bdb_kasus_menonjol_attachments
+ public       | bdb_kasus_menonjol_lp
+ public       | bdb_laporan_polisi
+ public       | bdb_patch_backup_gedong_tataan_merge_20260830_atensi
+ public       | bdb_patch_backup_gedong_tataan_merge_20260830_menonjol
+ public       | bdb_patch_backup_kortastipidkor_20260830_atensi
+ public       | bdb_patch_backup_kortastipidkor_20260830_menonjol
+ public       | bdb_patch_backup_kuala_parbuluan_20260830_atensi
+ public       | bdb_patch_backup_kuala_parbuluan_20260830_menonjol
+ public       | bdb_patch_backup_palembang_ib2_su1_20260830_atensi
+ public       | bdb_patch_backup_palembang_ib2_su1_20260830_menonjol
+ public       | bdb_patch_backup_sutera_binawidya_20260830_atensi
+ public       | bdb_patch_backup_sutera_binawidya_20260830_menonjol
+ public       | bdb_patch_backup_teluk_kskp_20260830_atensi
+ public       | bdb_patch_backup_teluk_kskp_20260830_menonjol
+(20 rows)
+
+                       table_name                       | ordinal_position |    column_name    |          data_type          
+--------------------------------------------------------+------------------+-------------------+-----------------------------
+ an_kasus_menonjol                                      |                1 | id                | bigint
+ an_kasus_menonjol                                      |                2 | organisasi_path   | character varying
+ an_kasus_menonjol                                      |                3 | judul             | character varying
+ an_kasus_menonjol                                      |                4 | rilis             | boolean
+ an_kasus_menonjol                                      |                5 | tanggal_rilis     | date
+ an_kasus_menonjol                                      |                6 | bdb_lp_master_id  | bigint
+ an_kasus_menonjol                                      |                7 | skala_viral       | USER-DEFINED
+ an_kasus_menonjol                                      |                8 | keterangan        | text
+ an_kasus_menonjol                                      |                9 | dokumen_rilis     | character varying
+ an_kasus_menonjol                                      |               10 | organisasiId      | bigint
+ an_kasus_menonjol                                      |               11 | reportId          | bigint
+ an_kasus_menonjol                                      |               12 | created_by        | bigint
+ an_kasus_menonjol                                      |               13 | updated_by        | bigint
+ an_kasus_menonjol                                      |               14 | deleted_by        | bigint
+ an_kasus_menonjol                                      |               15 | created_at        | timestamp without time zone
+ an_kasus_menonjol                                      |               16 | updated_at        | timestamp without time zone
+ an_kasus_menonjol                                      |               17 | deleted_at        | timestamp without time zone
+ bdb_kasus_atensi                                       |                1 | id                | bigint
+ bdb_kasus_atensi                                       |                2 | judul             | text
+ bdb_kasus_atensi                                       |                3 | sumber_atensi     | text
+ bdb_kasus_atensi                                       |                4 | level_atensi      | text
+ bdb_kasus_atensi                                       |                5 | tanggal_atensi    | date
+ bdb_kasus_atensi                                       |                6 | status_atensi     | text
+ bdb_kasus_atensi                                       |                7 | keterangan        | text
+ bdb_kasus_atensi                                       |                8 | satker_id         | bigint
+ bdb_kasus_atensi                                       |                9 | created_by        | bigint
+ bdb_kasus_atensi                                       |               10 | updated_by        | bigint
+ bdb_kasus_atensi                                       |               11 | created_at        | timestamp with time zone
+ bdb_kasus_atensi                                       |               12 | updated_at        | timestamp with time zone
+ bdb_kasus_atensi                                       |               13 | deleted_at        | timestamp with time zone
+ bdb_kasus_atensi_attachments                           |                1 | id                | bigint
+ bdb_kasus_atensi_attachments                           |                2 | kasus_atensi_id   | bigint
+ bdb_kasus_atensi_attachments                           |                3 | file_name         | text
+ bdb_kasus_atensi_attachments                           |                4 | object_key        | text
+ bdb_kasus_atensi_attachments                           |                5 | content_type      | text
+ bdb_kasus_atensi_attachments                           |                6 | size              | bigint
+ bdb_kasus_atensi_attachments                           |                7 | created_at        | timestamp with time zone
+ bdb_kasus_atensi_lp                                    |                1 | id                | bigint
+ bdb_kasus_atensi_lp                                    |                2 | kasus_atensi_id   | bigint
+ bdb_kasus_atensi_lp                                    |                3 | lp_id             | bigint
+ bdb_kasus_atensi_lp                                    |                4 | created_at        | timestamp with time zone
+ bdb_kasus_menonjol                                     |                1 | id                | bigint
+ bdb_kasus_menonjol                                     |                2 | judul             | text
+ bdb_kasus_menonjol                                     |                3 | skala_viral       | text
+ bdb_kasus_menonjol                                     |                4 | tanggal_rilis     | date
+ bdb_kasus_menonjol                                     |                5 | rilis             | boolean
+ bdb_kasus_menonjol                                     |                6 | keterangan        | text
+ bdb_kasus_menonjol                                     |                7 | satker_id         | bigint
+ bdb_kasus_menonjol                                     |                8 | created_by        | bigint
+ bdb_kasus_menonjol                                     |                9 | updated_by        | bigint
+ bdb_kasus_menonjol                                     |               10 | created_at        | timestamp with time zone
+ bdb_kasus_menonjol                                     |               11 | updated_at        | timestamp with time zone
+ bdb_kasus_menonjol                                     |               12 | deleted_at        | timestamp with time zone
+ bdb_kasus_menonjol_attachments                         |                1 | id                | bigint
+ bdb_kasus_menonjol_attachments                         |                2 | kasus_menonjol_id | bigint
+ bdb_kasus_menonjol_attachments                         |                3 | file_name         | text
+ bdb_kasus_menonjol_attachments                         |                4 | object_key        | text
+ bdb_kasus_menonjol_attachments                         |                5 | content_type      | text
+ bdb_kasus_menonjol_attachments                         |                6 | size              | bigint
+ bdb_kasus_menonjol_attachments                         |                7 | created_at        | timestamp with time zone
+ bdb_kasus_menonjol_lp                                  |                1 | id                | bigint
+ bdb_kasus_menonjol_lp                                  |                2 | kasus_menonjol_id | bigint
+ bdb_kasus_menonjol_lp                                  |                3 | lp_id             | bigint
+ bdb_kasus_menonjol_lp                                  |                4 | created_at        | timestamp with time zone
+ bdb_patch_backup_gedong_tataan_merge_20260830_atensi   |                1 | id                | bigint
+ bdb_patch_backup_gedong_tataan_merge_20260830_atensi   |                2 | judul             | text
+ bdb_patch_backup_gedong_tataan_merge_20260830_atensi   |                3 | sumber_atensi     | text
+ bdb_patch_backup_gedong_tataan_merge_20260830_atensi   |                4 | level_atensi      | text
+ bdb_patch_backup_gedong_tataan_merge_20260830_atensi   |                5 | tanggal_atensi    | date
+ bdb_patch_backup_gedong_tataan_merge_20260830_atensi   |                6 | status_atensi     | text
+ bdb_patch_backup_gedong_tataan_merge_20260830_atensi   |                7 | keterangan        | text
+ bdb_patch_backup_gedong_tataan_merge_20260830_atensi   |                8 | satker_id         | bigint
+ bdb_patch_backup_gedong_tataan_merge_20260830_atensi   |                9 | created_by        | bigint
+ bdb_patch_backup_gedong_tataan_merge_20260830_atensi   |               10 | updated_by        | bigint
+ bdb_patch_backup_gedong_tataan_merge_20260830_atensi   |               11 | created_at        | timestamp with time zone
+ bdb_patch_backup_gedong_tataan_merge_20260830_atensi   |               12 | updated_at        | timestamp with time zone
+ bdb_patch_backup_gedong_tataan_merge_20260830_atensi   |               13 | deleted_at        | timestamp with time zone
+ bdb_patch_backup_gedong_tataan_merge_20260830_menonjol |                1 | id                | bigint
+ bdb_patch_backup_gedong_tataan_merge_20260830_menonjol |                2 | judul             | text
+ bdb_patch_backup_gedong_tataan_merge_20260830_menonjol |                3 | skala_viral       | text
+ bdb_patch_backup_gedong_tataan_merge_20260830_menonjol |                4 | tanggal_rilis     | date
+ bdb_patch_backup_gedong_tataan_merge_20260830_menonjol |                5 | rilis             | boolean
+ bdb_patch_backup_gedong_tataan_merge_20260830_menonjol |                6 | keterangan        | text
+ bdb_patch_backup_gedong_tataan_merge_20260830_menonjol |                7 | satker_id         | bigint
+ bdb_patch_backup_gedong_tataan_merge_20260830_menonjol |                8 | created_by        | bigint
+ bdb_patch_backup_gedong_tataan_merge_20260830_menonjol |                9 | updated_by        | bigint
+ bdb_patch_backup_gedong_tataan_merge_20260830_menonjol |               10 | created_at        | timestamp with time zone
+ bdb_patch_backup_gedong_tataan_merge_20260830_menonjol |               11 | updated_at        | timestamp with time zone
+ bdb_patch_backup_gedong_tataan_merge_20260830_menonjol |               12 | deleted_at        | timestamp with time zone
+ bdb_patch_backup_kortastipidkor_20260830_atensi        |                1 | id                | bigint
+ bdb_patch_backup_kortastipidkor_20260830_atensi        |                2 | judul             | text
+ bdb_patch_backup_kortastipidkor_20260830_atensi        |                3 | sumber_atensi     | text
+ bdb_patch_backup_kortastipidkor_20260830_atensi        |                4 | level_atensi      | text
+ bdb_patch_backup_kortastipidkor_20260830_atensi        |                5 | tanggal_atensi    | date
+ bdb_patch_backup_kortastipidkor_20260830_atensi        |                6 | status_atensi     | text
+ bdb_patch_backup_kortastipidkor_20260830_atensi        |                7 | keterangan        | text
+ bdb_patch_backup_kortastipidkor_20260830_atensi        |                8 | satker_id         | bigint
+ bdb_patch_backup_kortastipidkor_20260830_atensi        |                9 | created_by        | bigint
+ bdb_patch_backup_kortastipidkor_20260830_atensi        |               10 | updated_by        | bigint
+ bdb_patch_backup_kortastipidkor_20260830_atensi        |               11 | created_at        | timestamp with time zone
+ bdb_patch_backup_kortastipidkor_20260830_atensi        |               12 | updated_at        | timestamp with time zone
+ bdb_patch_backup_kortastipidkor_20260830_atensi        |               13 | deleted_at        | timestamp with time zone
+ bdb_patch_backup_kortastipidkor_20260830_menonjol      |                1 | id                | bigint
+ bdb_patch_backup_kortastipidkor_20260830_menonjol      |                2 | judul             | text
+ bdb_patch_backup_kortastipidkor_20260830_menonjol      |                3 | skala_viral       | text
+ bdb_patch_backup_kortastipidkor_20260830_menonjol      |                4 | tanggal_rilis     | date
+ bdb_patch_backup_kortastipidkor_20260830_menonjol      |                5 | rilis             | boolean
+ bdb_patch_backup_kortastipidkor_20260830_menonjol      |                6 | keterangan        | text
+ bdb_patch_backup_kortastipidkor_20260830_menonjol      |                7 | satker_id         | bigint
+ bdb_patch_backup_kortastipidkor_20260830_menonjol      |                8 | created_by        | bigint
+ bdb_patch_backup_kortastipidkor_20260830_menonjol      |                9 | updated_by        | bigint
+ bdb_patch_backup_kortastipidkor_20260830_menonjol      |               10 | created_at        | timestamp with time zone
+ bdb_patch_backup_kortastipidkor_20260830_menonjol      |               11 | updated_at        | timestamp with time zone
+ bdb_patch_backup_kortastipidkor_20260830_menonjol      |               12 | deleted_at        | timestamp with time zone
+ bdb_patch_backup_kuala_parbuluan_20260830_atensi       |                1 | id                | bigint
+ bdb_patch_backup_kuala_parbuluan_20260830_atensi       |                2 | judul             | text
+ bdb_patch_backup_kuala_parbuluan_20260830_atensi       |                3 | sumber_atensi     | text
+ bdb_patch_backup_kuala_parbuluan_20260830_atensi       |                4 | level_atensi      | text
+ bdb_patch_backup_kuala_parbuluan_20260830_atensi       |                5 | tanggal_atensi    | date
+ bdb_patch_backup_kuala_parbuluan_20260830_atensi       |                6 | status_atensi     | text
+ bdb_patch_backup_kuala_parbuluan_20260830_atensi       |                7 | keterangan        | text
+ bdb_patch_backup_kuala_parbuluan_20260830_atensi       |                8 | satker_id         | bigint
+ bdb_patch_backup_kuala_parbuluan_20260830_atensi       |                9 | created_by        | bigint
+ bdb_patch_backup_kuala_parbuluan_20260830_atensi       |               10 | updated_by        | bigint
+ bdb_patch_backup_kuala_parbuluan_20260830_atensi       |               11 | created_at        | timestamp with time zone
+ bdb_patch_backup_kuala_parbuluan_20260830_atensi       |               12 | updated_at        | timestamp with time zone
+ bdb_patch_backup_kuala_parbuluan_20260830_atensi       |               13 | deleted_at        | timestamp with time zone
+ bdb_patch_backup_kuala_parbuluan_20260830_menonjol     |                1 | id                | bigint
+ bdb_patch_backup_kuala_parbuluan_20260830_menonjol     |                2 | judul             | text
+ bdb_patch_backup_kuala_parbuluan_20260830_menonjol     |                3 | skala_viral       | text
+ bdb_patch_backup_kuala_parbuluan_20260830_menonjol     |                4 | tanggal_rilis     | date
+ bdb_patch_backup_kuala_parbuluan_20260830_menonjol     |                5 | rilis             | boolean
+ bdb_patch_backup_kuala_parbuluan_20260830_menonjol     |                6 | keterangan        | text
+ bdb_patch_backup_kuala_parbuluan_20260830_menonjol     |                7 | satker_id         | bigint
+ bdb_patch_backup_kuala_parbuluan_20260830_menonjol     |                8 | created_by        | bigint
+ bdb_patch_backup_kuala_parbuluan_20260830_menonjol     |                9 | updated_by        | bigint
+ bdb_patch_backup_kuala_parbuluan_20260830_menonjol     |               10 | created_at        | timestamp with time zone
+ bdb_patch_backup_kuala_parbuluan_20260830_menonjol     |               11 | updated_at        | timestamp with time zone
+ bdb_patch_backup_kuala_parbuluan_20260830_menonjol     |               12 | deleted_at        | timestamp with time zone
+ bdb_patch_backup_palembang_ib2_su1_20260830_atensi     |                1 | id                | bigint
+ bdb_patch_backup_palembang_ib2_su1_20260830_atensi     |                2 | judul             | text
+ bdb_patch_backup_palembang_ib2_su1_20260830_atensi     |                3 | sumber_atensi     | text
+ bdb_patch_backup_palembang_ib2_su1_20260830_atensi     |                4 | level_atensi      | text
+ bdb_patch_backup_palembang_ib2_su1_20260830_atensi     |                5 | tanggal_atensi    | date
+ bdb_patch_backup_palembang_ib2_su1_20260830_atensi     |                6 | status_atensi     | text
+ bdb_patch_backup_palembang_ib2_su1_20260830_atensi     |                7 | keterangan        | text
+ bdb_patch_backup_palembang_ib2_su1_20260830_atensi     |                8 | satker_id         | bigint
+ bdb_patch_backup_palembang_ib2_su1_20260830_atensi     |                9 | created_by        | bigint
+ bdb_patch_backup_palembang_ib2_su1_20260830_atensi     |               10 | updated_by        | bigint
+ bdb_patch_backup_palembang_ib2_su1_20260830_atensi     |               11 | created_at        | timestamp with time zone
+ bdb_patch_backup_palembang_ib2_su1_20260830_atensi     |               12 | updated_at        | timestamp with time zone
+ bdb_patch_backup_palembang_ib2_su1_20260830_atensi     |               13 | deleted_at        | timestamp with time zone
+ bdb_patch_backup_palembang_ib2_su1_20260830_menonjol   |                1 | id                | bigint
+ bdb_patch_backup_palembang_ib2_su1_20260830_menonjol   |                2 | judul             | text
+ bdb_patch_backup_palembang_ib2_su1_20260830_menonjol   |                3 | skala_viral       | text
+ bdb_patch_backup_palembang_ib2_su1_20260830_menonjol   |                4 | tanggal_rilis     | date
+ bdb_patch_backup_palembang_ib2_su1_20260830_menonjol   |                5 | rilis             | boolean
+ bdb_patch_backup_palembang_ib2_su1_20260830_menonjol   |                6 | keterangan        | text
+ bdb_patch_backup_palembang_ib2_su1_20260830_menonjol   |                7 | satker_id         | bigint
+ bdb_patch_backup_palembang_ib2_su1_20260830_menonjol   |                8 | created_by        | bigint
+ bdb_patch_backup_palembang_ib2_su1_20260830_menonjol   |                9 | updated_by        | bigint
+ bdb_patch_backup_palembang_ib2_su1_20260830_menonjol   |               10 | created_at        | timestamp with time zone
+ bdb_patch_backup_palembang_ib2_su1_20260830_menonjol   |               11 | updated_at        | timestamp with time zone
+ bdb_patch_backup_palembang_ib2_su1_20260830_menonjol   |               12 | deleted_at        | timestamp with time zone
+ bdb_patch_backup_sutera_binawidya_20260830_atensi      |                1 | id                | bigint
+ bdb_patch_backup_sutera_binawidya_20260830_atensi      |                2 | judul             | text
+ bdb_patch_backup_sutera_binawidya_20260830_atensi      |                3 | sumber_atensi     | text
+ bdb_patch_backup_sutera_binawidya_20260830_atensi      |                4 | level_atensi      | text
+ bdb_patch_backup_sutera_binawidya_20260830_atensi      |                5 | tanggal_atensi    | date
+ bdb_patch_backup_sutera_binawidya_20260830_atensi      |                6 | status_atensi     | text
+ bdb_patch_backup_sutera_binawidya_20260830_atensi      |                7 | keterangan        | text
+ bdb_patch_backup_sutera_binawidya_20260830_atensi      |                8 | satker_id         | bigint
+ bdb_patch_backup_sutera_binawidya_20260830_atensi      |                9 | created_by        | bigint
+ bdb_patch_backup_sutera_binawidya_20260830_atensi      |               10 | updated_by        | bigint
+ bdb_patch_backup_sutera_binawidya_20260830_atensi      |               11 | created_at        | timestamp with time zone
+ bdb_patch_backup_sutera_binawidya_20260830_atensi      |               12 | updated_at        | timestamp with time zone
+ bdb_patch_backup_sutera_binawidya_20260830_atensi      |               13 | deleted_at        | timestamp with time zone
+ bdb_patch_backup_sutera_binawidya_20260830_menonjol    |                1 | id                | bigint
+ bdb_patch_backup_sutera_binawidya_20260830_menonjol    |                2 | judul             | text
+ bdb_patch_backup_sutera_binawidya_20260830_menonjol    |                3 | skala_viral       | text
+ bdb_patch_backup_sutera_binawidya_20260830_menonjol    |                4 | tanggal_rilis     | date
+ bdb_patch_backup_sutera_binawidya_20260830_menonjol    |                5 | rilis             | boolean
+ bdb_patch_backup_sutera_binawidya_20260830_menonjol    |                6 | keterangan        | text
+ bdb_patch_backup_sutera_binawidya_20260830_menonjol    |                7 | satker_id         | bigint
+ bdb_patch_backup_sutera_binawidya_20260830_menonjol    |                8 | created_by        | bigint
+ bdb_patch_backup_sutera_binawidya_20260830_menonjol    |                9 | updated_by        | bigint
+ bdb_patch_backup_sutera_binawidya_20260830_menonjol    |               10 | created_at        | timestamp with time zone
+ bdb_patch_backup_sutera_binawidya_20260830_menonjol    |               11 | updated_at        | timestamp with time zone
+ bdb_patch_backup_sutera_binawidya_20260830_menonjol    |               12 | deleted_at        | timestamp with time zone
+ bdb_patch_backup_teluk_kskp_20260830_atensi            |                1 | id                | bigint
+ bdb_patch_backup_teluk_kskp_20260830_atensi            |                2 | judul             | text
+ bdb_patch_backup_teluk_kskp_20260830_atensi            |                3 | sumber_atensi     | text
+ bdb_patch_backup_teluk_kskp_20260830_atensi            |                4 | level_atensi      | text
+ bdb_patch_backup_teluk_kskp_20260830_atensi            |                5 | tanggal_atensi    | date
+ bdb_patch_backup_teluk_kskp_20260830_atensi            |                6 | status_atensi     | text
+ bdb_patch_backup_teluk_kskp_20260830_atensi            |                7 | keterangan        | text
+ bdb_patch_backup_teluk_kskp_20260830_atensi            |                8 | satker_id         | bigint
+ bdb_patch_backup_teluk_kskp_20260830_atensi            |                9 | created_by        | bigint
+ bdb_patch_backup_teluk_kskp_20260830_atensi            |               10 | updated_by        | bigint
+ bdb_patch_backup_teluk_kskp_20260830_atensi            |               11 | created_at        | timestamp with time zone
+ bdb_patch_backup_teluk_kskp_20260830_atensi            |               12 | updated_at        | timestamp with time zone
+ bdb_patch_backup_teluk_kskp_20260830_atensi            |               13 | deleted_at        | timestamp with time zone
+ bdb_patch_backup_teluk_kskp_20260830_menonjol          |                1 | id                | bigint
+ bdb_patch_backup_teluk_kskp_20260830_menonjol          |                2 | judul             | text
+ bdb_patch_backup_teluk_kskp_20260830_menonjol          |                3 | skala_viral       | text
+ bdb_patch_backup_teluk_kskp_20260830_menonjol          |                4 | tanggal_rilis     | date
+ bdb_patch_backup_teluk_kskp_20260830_menonjol          |                5 | rilis             | boolean
+ bdb_patch_backup_teluk_kskp_20260830_menonjol          |                6 | keterangan        | text
+ bdb_patch_backup_teluk_kskp_20260830_menonjol          |                7 | satker_id         | bigint
+ bdb_patch_backup_teluk_kskp_20260830_menonjol          |                8 | created_by        | bigint
+ bdb_patch_backup_teluk_kskp_20260830_menonjol          |                9 | updated_by        | bigint
+ bdb_patch_backup_teluk_kskp_20260830_menonjol          |               10 | created_at        | timestamp with time zone
+ bdb_patch_backup_teluk_kskp_20260830_menonjol          |               11 | updated_at        | timestamp with time zone
+ bdb_patch_backup_teluk_kskp_20260830_menonjol          |               12 | deleted_at        | timestamp with time zone
+(214 rows)
+
+           table_name           |                    constraint_name                    | constraint_type 
+--------------------------------+-------------------------------------------------------+-----------------
+ an_kasus_menonjol              | 2200_16566_15_not_null                                | CHECK
+ an_kasus_menonjol              | 2200_16566_16_not_null                                | CHECK
+ an_kasus_menonjol              | 2200_16566_1_not_null                                 | CHECK
+ an_kasus_menonjol              | 2200_16566_2_not_null                                 | CHECK
+ an_kasus_menonjol              | 2200_16566_3_not_null                                 | CHECK
+ an_kasus_menonjol              | 2200_16566_4_not_null                                 | CHECK
+ an_kasus_menonjol              | FK_4f81310b7d661137fa79d36f7a2                        | FOREIGN KEY
+ an_kasus_menonjol              | FK_526a6be73e16e3f3e454a3f18dc                        | FOREIGN KEY
+ an_kasus_menonjol              | PK_174ac22ebd109934c0d35c7b7db                        | PRIMARY KEY
+ bdb_kasus_atensi               | 2200_22165_11_not_null                                | CHECK
+ bdb_kasus_atensi               | 2200_22165_12_not_null                                | CHECK
+ bdb_kasus_atensi               | 2200_22165_1_not_null                                 | CHECK
+ bdb_kasus_atensi               | 2200_22165_2_not_null                                 | CHECK
+ bdb_kasus_atensi               | 2200_22165_6_not_null                                 | CHECK
+ bdb_kasus_atensi               | bdb_kasus_atensi_pkey                                 | PRIMARY KEY
+ bdb_kasus_atensi_attachments   | 2200_22187_1_not_null                                 | CHECK
+ bdb_kasus_atensi_attachments   | 2200_22187_2_not_null                                 | CHECK
+ bdb_kasus_atensi_attachments   | 2200_22187_3_not_null                                 | CHECK
+ bdb_kasus_atensi_attachments   | 2200_22187_4_not_null                                 | CHECK
+ bdb_kasus_atensi_attachments   | 2200_22187_7_not_null                                 | CHECK
+ bdb_kasus_atensi_attachments   | bdb_kasus_atensi_attachments_pkey                     | PRIMARY KEY
+ bdb_kasus_atensi_lp            | 2200_22177_1_not_null                                 | CHECK
+ bdb_kasus_atensi_lp            | 2200_22177_2_not_null                                 | CHECK
+ bdb_kasus_atensi_lp            | 2200_22177_3_not_null                                 | CHECK
+ bdb_kasus_atensi_lp            | 2200_22177_4_not_null                                 | CHECK
+ bdb_kasus_atensi_lp            | bdb_kasus_atensi_lp_kasus_atensi_id_lp_id_key         | UNIQUE
+ bdb_kasus_atensi_lp            | bdb_kasus_atensi_lp_pkey                              | PRIMARY KEY
+ bdb_kasus_menonjol             | 2200_21976_10_not_null                                | CHECK
+ bdb_kasus_menonjol             | 2200_21976_11_not_null                                | CHECK
+ bdb_kasus_menonjol             | 2200_21976_1_not_null                                 | CHECK
+ bdb_kasus_menonjol             | 2200_21976_2_not_null                                 | CHECK
+ bdb_kasus_menonjol             | 2200_21976_5_not_null                                 | CHECK
+ bdb_kasus_menonjol             | bdb_kasus_menonjol_created_by_fkey                    | FOREIGN KEY
+ bdb_kasus_menonjol             | bdb_kasus_menonjol_pkey                               | PRIMARY KEY
+ bdb_kasus_menonjol             | bdb_kasus_menonjol_updated_by_fkey                    | FOREIGN KEY
+ bdb_kasus_menonjol_attachments | 2200_22022_1_not_null                                 | CHECK
+ bdb_kasus_menonjol_attachments | 2200_22022_2_not_null                                 | CHECK
+ bdb_kasus_menonjol_attachments | 2200_22022_3_not_null                                 | CHECK
+ bdb_kasus_menonjol_attachments | 2200_22022_4_not_null                                 | CHECK
+ bdb_kasus_menonjol_attachments | 2200_22022_7_not_null                                 | CHECK
+ bdb_kasus_menonjol_attachments | bdb_kasus_menonjol_attachments_kasus_menonjol_id_fkey | FOREIGN KEY
+ bdb_kasus_menonjol_attachments | bdb_kasus_menonjol_attachments_pkey                   | PRIMARY KEY
+ bdb_kasus_menonjol_lp          | 2200_22000_1_not_null                                 | CHECK
+ bdb_kasus_menonjol_lp          | 2200_22000_2_not_null                                 | CHECK
+ bdb_kasus_menonjol_lp          | 2200_22000_3_not_null                                 | CHECK
+ bdb_kasus_menonjol_lp          | 2200_22000_4_not_null                                 | CHECK
+ bdb_kasus_menonjol_lp          | bdb_kasus_menonjol_lp_kasus_menonjol_id_fkey          | FOREIGN KEY
+ bdb_kasus_menonjol_lp          | bdb_kasus_menonjol_lp_kasus_menonjol_id_lp_id_key     | UNIQUE
+ bdb_kasus_menonjol_lp          | bdb_kasus_menonjol_lp_lp_id_fkey                      | FOREIGN KEY
+ bdb_kasus_menonjol_lp          | bdb_kasus_menonjol_lp_pkey                            | PRIMARY KEY
+(50 rows)
+
+ROLLBACK

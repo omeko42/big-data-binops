@@ -1,0 +1,7 @@
+BEGIN
+ compared | updated_at_changed | non_tag_field_changed 
+----------+--------------------+-----------------------
+      229 |                  0 |                     0
+(1 row)
+
+ROLLBACK

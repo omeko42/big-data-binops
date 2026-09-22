@@ -1,0 +1,25 @@
+BEGIN
+SET
+SET
+                  indexname                   |                                                            indexdef                                                            
+----------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------
+ bdb_laporan_polisi_deleted_idx               | CREATE INDEX bdb_laporan_polisi_deleted_idx ON public.bdb_laporan_polisi USING btree (deleted_at)
+ bdb_laporan_polisi_dilimpahkan_eksternal_idx | CREATE INDEX bdb_laporan_polisi_dilimpahkan_eksternal_idx ON public.bdb_laporan_polisi USING btree (dilimpahkan_eksternal)
+ bdb_laporan_polisi_dilimpahkan_idx           | CREATE INDEX bdb_laporan_polisi_dilimpahkan_idx ON public.bdb_laporan_polisi USING btree (sudah_dilimpahkan)
+ bdb_laporan_polisi_dors_lp_id_model_lp_key   | CREATE UNIQUE INDEX bdb_laporan_polisi_dors_lp_id_model_lp_key ON public.bdb_laporan_polisi USING btree (dors_lp_id, model_lp)
+ bdb_laporan_polisi_golongan_kejahatan_idx    | CREATE INDEX bdb_laporan_polisi_golongan_kejahatan_idx ON public.bdb_laporan_polisi USING btree (golongan_kejahatan_id)
+ bdb_laporan_polisi_jk_idx                    | CREATE INDEX bdb_laporan_polisi_jk_idx ON public.bdb_laporan_polisi USING btree (jenis_kejahatan_id)
+ bdb_laporan_polisi_level_idx                 | CREATE INDEX bdb_laporan_polisi_level_idx ON public.bdb_laporan_polisi USING btree (penanganan_level)
+ bdb_laporan_polisi_lokasi_idx                | CREATE INDEX bdb_laporan_polisi_lokasi_idx ON public.bdb_laporan_polisi USING btree (kategori_lokasi_id)
+ bdb_laporan_polisi_nolap_idx                 | CREATE INDEX bdb_laporan_polisi_nolap_idx ON public.bdb_laporan_polisi USING btree (lower(no_laporan))
+ bdb_laporan_polisi_pkey                      | CREATE UNIQUE INDEX bdb_laporan_polisi_pkey ON public.bdb_laporan_polisi USING btree (id)
+ bdb_laporan_polisi_satker_idx                | CREATE INDEX bdb_laporan_polisi_satker_idx ON public.bdb_laporan_polisi USING btree (satker_id)
+ bdb_laporan_polisi_unitsatker_idx            | CREATE INDEX bdb_laporan_polisi_unitsatker_idx ON public.bdb_laporan_polisi USING btree (unit_satker_id)
+ idx_lp_kode_pusiknas                         | CREATE INDEX idx_lp_kode_pusiknas ON public.bdb_laporan_polisi USING btree (kode_pusiknas)
+ idx_lp_operasi_satgas                        | CREATE INDEX idx_lp_operasi_satgas ON public.bdb_laporan_polisi USING btree (operasi_satgas_id)
+ idx_lp_satker_status                         | CREATE INDEX idx_lp_satker_status ON public.bdb_laporan_polisi USING btree (satker_id, status_id)
+ idx_lp_status                                | CREATE INDEX idx_lp_status ON public.bdb_laporan_polisi USING btree (status_id)
+ idx_lp_synced_at                             | CREATE INDEX idx_lp_synced_at ON public.bdb_laporan_polisi USING btree (synced_at DESC)
+ idx_lp_tanggal_selesai                       | CREATE INDEX idx_lp_tanggal_selesai ON public.bdb_laporan_polisi USING btree (tanggal_selesai)
+(18 rows)
+

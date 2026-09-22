@@ -1,0 +1,210 @@
+{"kind":"deck","id":"pr/s24f27","name":"Deck"}
+{"kind":"layout","layoutId":"29fa8393-9d59-4bc2-80a6-74341f6c72b2","name":"Master","type":"master"}
+{"kind":"layout","layoutId":"e954841c-5b14-49a1-b4b7-653ddf50bc53","name":"Title Slide","type":"title"}
+{"kind":"slide","id":"sl/t07zpt","slide":1,"title":"BIG DATA BINOPS · CAS","textShapes":6}
+{"kind":"shape","id":"sh/hkfip8n2","slide":1,"bbox":[0,0,1280,10]}
+{"kind":"textbox","id":"sh/uxozutor","slide":1,"text":"BIG DATA BINOPS · CAS","textPreview":"BIG DATA BINOPS · CAS","textChars":21,"textLines":1,"bbox":[46,42,560,32]}
+{"kind":"textbox","id":"sh/fyx0ny5c","slide":1,"text":"Paparan Teknis CAS","textPreview":"Paparan Teknis CAS","textChars":18,"textLines":1,"bbox":[46,186,1000,90]}
+{"kind":"textbox","id":"sh/4nq1036t","slide":1,"text":"Sinkronisasi patch produksi, kandidat stabilitas backend, dan Kinerja Perkara","textPreview":"Sinkronisasi patch produksi, kandidat stabilitas backend, dan Kinerja Perkara","textChars":77,"textLines":1,"bbox":[48,294,1000,96]}
+{"kind":"shape","id":"sh/pozit8ne","slide":1,"bbox":[48,466,620,4]}
+{"kind":"textbox","id":"sh/2lozyton","slide":1,"text":"Paparan untuk programmer - detail teknis tetap pada handover v1.4","textPreview":"Paparan untuk programmer - detail teknis tetap pada handover v1.4","textChars":65,"textLines":1,"bbox":[48,492,920,40]}
+{"kind":"textbox","id":"sh/3mx0ry58","slide":1,"text":"12 Agustus 2026","textPreview":"12 Agustus 2026","textChars":15,"textLines":1,"bbox":[48,624,360,28]}
+{"kind":"textbox","id":"sh/crq14n6p","slide":1,"text":"01","textPreview":"01","textChars":2,"textLines":1,"bbox":[1174,652,62,22]}
+{"kind":"notes","id":"nt/t07zpt","slide":1,"text":"Opening: deck ini merangkum keputusan dan visualisasi. Detail perintah, SQL, checksum, dan rollback dibaca dari handover.\n[Sources]\n- Handover Teknis CAS v1.4 (local versioned artifact): Handover_Teknis_CAS_Programmer_v1.4_20260812_GoogleDocsReady.docx\n- Production evidence and requirements supplied directly by the CAS operator, 11-12 August 2026.\n[/Sources]"}
+{"kind":"slide","id":"sl/gvcwuy","slide":2,"title":"PAPARAN TEKNIS CAS","textShapes":14}
+{"kind":"shape","id":"sh/18vetsjq","slide":2,"bbox":[0,0,1280,8]}
+{"kind":"textbox","id":"sh/elkfydkz","slide":2,"text":"PAPARAN TEKNIS CAS","textPreview":"PAPARAN TEKNIS CAS","textChars":18,"textLines":1,"bbox":[42,30,360,24]}
+{"kind":"textbox","id":"sh/zmdwri1k","slide":2,"text":"Empat patch aktif; satu kandidat backend siap diuji","textPreview":"Empat patch aktif; satu kandidat backend siap diuji","textChars":51,"textLines":1,"bbox":[42,64,1160,64]}
+{"kind":"shape","id":"sh/cj2xwn29","slide":2,"bbox":[42,656,1196,1]}
+{"kind":"textbox","id":"sh/dkbepsju","slide":2,"text":"CAS · Big Data Binops · 12 Agustus 2026","textPreview":"CAS · Big Data Binops · 12 Agustus 2026","textChars":39,"textLines":1,"bbox":[42,669,520,20]}
+{"kind":"textbox","id":"sh/qhkfudk3","slide":2,"text":"02","textPreview":"02","textChars":2,"textLines":1,"bbox":[1175,669,63,20]}
+{"kind":"textbox","id":"sh/ritwni1o","slide":2,"text":"4+1","textPreview":"4+1","textChars":3,"textLines":1,"bbox":[58,166,190,120]}
+{"kind":"textbox","id":"sh/4f2xs32x","slide":2,"text":"patch aktif +\nkandidat backend","textPreview":"patch aktif + | kandidat backend","textChars":30,"textLines":2,"bbox":[248,176,360,92]}
+{"kind":"textbox","id":"sh/pgbel8ji","slide":2,"text":"DATABASE","textPreview":"DATABASE","textChars":8,"textLines":1,"bbox":[64,318,180,34]}
+{"kind":"textbox","id":"sh/tcz6t8fm","slide":2,"text":"Mapping Papua Tengah + koreksi LP salah arah","textPreview":"Mapping Papua Tengah + koreksi LP salah arah","textChars":44,"textLines":1,"bbox":[252,318,920,42]}
+{"kind":"shape","id":"sh/sbq5k3e1","slide":2,"bbox":[64,366,1104,1]}
+{"kind":"textbox","id":"sh/7qhoryxg","slide":2,"text":"BACKEND","textPreview":"BACKEND","textChars":7,"textLines":1,"bbox":[64,390,180,34]}
+{"kind":"textbox","id":"sh/6p8nitwv","slide":2,"text":"Penempatan satker aktif; kandidat guard DDL V2 lulus build","textPreview":"Penempatan satker aktif; kandidat guard DDL V2 lulus build","textChars":58,"textLines":1,"bbox":[252,390,920,42]}
+{"kind":"shape","id":"sh/5of6pofa","slide":2,"bbox":[64,438,1104,1]}
+{"kind":"textbox","id":"sh/kn65gjep","slide":2,"text":"FRONTEND LP","textPreview":"FRONTEND LP","textChars":11,"textLines":1,"bbox":[64,462,180,34]}
+{"kind":"textbox","id":"sh/jmxonex4","slide":2,"text":"Label Satker Penanganan memakai nama unit hasil mapping","textPreview":"Label Satker Penanganan memakai nama unit hasil mapping","textChars":55,"textLines":1,"bbox":[252,462,920,42]}
+{"kind":"shape","id":"sh/ilonetgz","slide":2,"bbox":[64,510,1104,1]}
+{"kind":"textbox","id":"sh/xkf6lofe","slide":2,"text":"FRONTEND USER","textPreview":"FRONTEND USER","textChars":13,"textLines":1,"bbox":[64,534,180,34]}
+{"kind":"textbox","id":"sh/wj65cjyt","slide":2,"text":"Satker melekat terbawa saat modal Edit Pengguna dibuka","textPreview":"Satker melekat terbawa saat modal Edit Pengguna dibuka","textChars":54,"textLines":1,"bbox":[252,534,920,42]}
+{"kind":"shape","id":"sh/o3a5sj6p","slide":2,"bbox":[64,582,1104,1]}
+{"kind":"notes","id":"nt/gvcwuy","slide":2,"text":"[Sources]\n- Handover Teknis CAS v1.4 (local versioned artifact): Handover_Teknis_CAS_Programmer_v1.4_20260812_GoogleDocsReady.docx\n- Production evidence and requirements supplied directly by the CAS operator, 11-12 August 2026.\n[/Sources]"}
+{"kind":"slide","id":"sl/dmaev4","slide":3,"title":"PAPARAN TEKNIS CAS","textShapes":14}
+{"kind":"shape","id":"sh/ruhkripg","slide":3,"bbox":[0,0,1280,8]}
+{"kind":"textbox","id":"sh/cvqlk3q1","slide":3,"text":"PAPARAN TEKNIS CAS","textPreview":"PAPARAN TEKNIS CAS","textChars":18,"textLines":1,"bbox":[42,30,360,24]}
+{"kind":"textbox","id":"sh/dwzmt87m","slide":3,"text":"Papua Tengah diperbaiki dengan urutan: hentikan sumber, lalu koreksi LP","textPreview":"Papua Tengah diperbaiki dengan urutan: hentikan sumber, lalu koreksi LP","textChars":71,"textLines":1,"bbox":[42,64,1160,64]}
+{"kind":"shape","id":"sh/2po3et8z","slide":3,"bbox":[42,656,1196,1]}
+{"kind":"textbox","id":"sh/3qhknypk","slide":3,"text":"CAS · Big Data Binops · 12 Agustus 2026","textPreview":"CAS · Big Data Binops · 12 Agustus 2026","textChars":39,"textLines":1,"bbox":[42,669,520,20]}
+{"kind":"textbox","id":"sh/4rqlg3q5","slide":3,"text":"03","textPreview":"03","textChars":2,"textLines":1,"bbox":[1175,669,63,20]}
+{"kind":"shape","id":"sh/psz2p87a","slide":3,"bbox":[62,218,322,230]}
+{"kind":"shape","id":"sh/u1o3at8n","slide":3,"bbox":[446,218,322,230]}
+{"kind":"shape","id":"sh/f2xkjep8","slide":3,"bbox":[830,218,322,230]}
+{"kind":"shape","id":"sh/nmh0zyl8","slide":3,"bbox":[384,333,62,0]}
+{"kind":"shape","id":"sh/218zqtkn","slide":3,"bbox":[768,333,62,0]}
+{"kind":"textbox","id":"sh/pozi183e","slide":3,"text":"1","textPreview":"1","textChars":1,"textLines":1,"bbox":[86,238,52,52]}
+{"kind":"textbox","id":"sh/onqhs32t","slide":3,"text":"Temukan sumber salah arah","textPreview":"Temukan sumber salah arah","textChars":25,"textLines":1,"bbox":[86,306,274,50]}
+{"kind":"textbox","id":"sh/bqh03i14","slide":3,"text":"Kode DORS 060.37 belum mempunyai mapping lengkap.","textPreview":"Kode DORS 060.37 belum mempunyai mapping lengkap.","textChars":49,"textLines":1,"bbox":[86,368,274,68]}
+{"kind":"textbox","id":"sh/ap8zudkj","slide":3,"text":"2","textPreview":"2","textChars":1,"textLines":1,"bbox":[470,238,52,52]}
+{"kind":"textbox","id":"sh/xsji58ja","slide":3,"text":"Perbaiki master mapping","textPreview":"Perbaiki master mapping","textChars":23,"textLines":1,"bbox":[470,306,274,50]}
+{"kind":"textbox","id":"sh/crqhwn2p","slide":3,"text":"Polda dan empat unit fungsi Papua Tengah diaktifkan.","textPreview":"Polda dan empat unit fungsi Papua Tengah diaktifkan.","textChars":52,"textLines":1,"bbox":[470,368,274,68]}
+{"kind":"textbox","id":"sh/ruxgrel0","slide":3,"text":"3","textPreview":"3","textChars":1,"textLines":1,"bbox":[854,238,52,52]}
+{"kind":"textbox","id":"sh/6tozi9kf","slide":3,"text":"Koreksi data terdampak","textPreview":"Koreksi data terdampak","textChars":22,"textLines":1,"bbox":[854,306,274,50]}
+{"kind":"textbox","id":"sh/u1wbml8f","slide":3,"text":"69 LP massal + 1 LP outlier dipindahkan dengan backup.","textPreview":"69 LP massal + 1 LP outlier dipindahkan dengan backup.","textChars":54,"textLines":1,"bbox":[854,368,274,68]}
+{"kind":"textbox","id":"sh/v25cfqpk","slide":3,"text":"Prinsip yang dipertahankan: mapping baru harus benar sebelum LP lama diremap.","textPreview":"Prinsip yang dipertahankan: mapping baru harus benar sebelum LP lama diremap.","textChars":77,"textLines":1,"bbox":[62,492,1090,76]}
+{"kind":"notes","id":"nt/dmaev4","slide":3,"text":"[Sources]\n- Handover Teknis CAS v1.4 (local versioned artifact): Handover_Teknis_CAS_Programmer_v1.4_20260812_GoogleDocsReady.docx\n- Production evidence and requirements supplied directly by the CAS operator, 11-12 August 2026.\n[/Sources]"}
+{"kind":"slide","id":"sl/2yajsm","slide":4,"title":"PAPARAN TEKNIS CAS","textShapes":16}
+{"kind":"shape","id":"sh/8jqdo36p","slide":4,"bbox":[0,0,1280,8]}
+{"kind":"textbox","id":"sh/7ihcvyp4","slide":4,"text":"PAPARAN TEKNIS CAS","textPreview":"PAPARAN TEKNIS CAS","textChars":18,"textLines":1,"bbox":[42,30,360,24]}
+{"kind":"textbox","id":"sh/mxovmtoj","slide":4,"text":"Yang dipatch: ringkasannya saja; implementasi rinci ada di handover","textPreview":"Yang dipatch: ringkasannya saja; implementasi rinci ada di handover","textChars":67,"textLines":1,"bbox":[42,64,1160,64]}
+{"kind":"shape","id":"sh/lwfuto7e","slide":4,"bbox":[42,656,1196,1]}
+{"kind":"textbox","id":"sh/kv6dkj6t","slide":4,"text":"CAS · Big Data Binops · 12 Agustus 2026","textPreview":"CAS · Big Data Binops · 12 Agustus 2026","textChars":39,"textLines":1,"bbox":[42,669,520,20]}
+{"kind":"textbox","id":"sh/zuxcrep8","slide":4,"text":"04","textPreview":"04","textChars":2,"textLines":1,"bbox":[1175,669,63,20]}
+{"kind":"textbox","id":"sh/ytovi9on","slide":4,"text":"DB","textPreview":"DB","textChars":2,"textLines":1,"bbox":[60,168,70,56]}
+{"kind":"textbox","id":"sh/5sje587i","slide":4,"text":"Master Papua Tengah","textPreview":"Master Papua Tengah","textChars":19,"textLines":1,"bbox":[154,158,338,42]}
+{"kind":"textbox","id":"sh/4radwn6x","slide":4,"text":"Kode DORS sekarang mengarah ke satker yang benar","textPreview":"Kode DORS sekarang mengarah ke satker yang benar","textChars":48,"textLines":1,"bbox":[520,158,660,62]}
+{"kind":"shape","id":"sh/mtknal07","slide":4,"bbox":[154,234,1026,1]}
+{"kind":"textbox","id":"sh/nutojqhs","slide":4,"text":"BE","textPreview":"BE","textChars":2,"textLines":1,"bbox":[60,280,70,56]}
+{"kind":"textbox","id":"sh/8vm5cvid","slide":4,"text":"Penempatan + stabilitas","textPreview":"Penempatan + stabilitas","textChars":23,"textLines":1,"bbox":[154,270,338,42]}
+{"kind":"textbox","id":"sh/9gv6l0zy","slide":4,"text":"Penempatan aktif; kandidat guard DDL V2 siap diuji terisolasi","textPreview":"Penempatan aktif; kandidat guard DDL V2 siap diuji terisolasi","textChars":61,"textLines":1,"bbox":[520,270,660,62]}
+{"kind":"shape","id":"sh/ypkn6l0b","slide":4,"bbox":[154,346,1026,1]}
+{"kind":"textbox","id":"sh/zqtofqhw","slide":4,"text":"FE","textPreview":"FE","textChars":2,"textLines":1,"bbox":[60,392,70,56]}
+{"kind":"textbox","id":"sh/0r258vih","slide":4,"text":"Label daftar LP","textPreview":"Label daftar LP","textChars":15,"textLines":1,"bbox":[154,382,338,42]}
+{"kind":"textbox","id":"sh/lsb6h0zm","slide":4,"text":"Nama unit hasil mapping menjadi label utama","textPreview":"Nama unit hasil mapping menjadi label utama","textChars":43,"textLines":1,"bbox":[520,382,660,62]}
+{"kind":"shape","id":"sh/il47i50f","slide":4,"bbox":[154,458,1026,1]}
+{"kind":"textbox","id":"sh/jmdorah0","slide":4,"text":"FE","textPreview":"FE","textChars":2,"textLines":1,"bbox":[60,504,70,56]}
+{"kind":"textbox","id":"sh/fu5cnitg","slide":4,"text":"Edit Pengguna","textPreview":"Edit Pengguna","textChars":13,"textLines":1,"bbox":[154,494,338,42]}
+{"kind":"textbox","id":"sh/utwbudcv","slide":4,"text":"Pilihan satker lama ter-hydrate saat modal dibuka","textPreview":"Pilihan satker lama ter-hydrate saat modal dibuka","textChars":49,"textLines":1,"bbox":[520,494,660,62]}
+{"kind":"shape","id":"sh/hgnupsb6","slide":4,"bbox":[154,570,1026,1]}
+{"kind":"notes","id":"nt/2yajsm","slide":4,"text":"Do not read commands or implementation detail on this slide; refer to handover v1.4 for exact files, tests, and rollback.\n[Sources]\n- Handover Teknis CAS v1.4 (local versioned artifact): Handover_Teknis_CAS_Programmer_v1.4_20260812_GoogleDocsReady.docx\n- Production evidence and requirements supplied directly by the CAS operator, 11-12 August 2026.\n[/Sources]"}
+{"kind":"slide","id":"sl/aftdnm","slide":5,"title":"PAPARAN TEKNIS CAS","textShapes":8}
+{"kind":"shape","id":"sh/8nylsbq9","slide":5,"bbox":[0,0,1280,8]}
+{"kind":"textbox","id":"sh/7mp4z6po","slide":5,"text":"PAPARAN TEKNIS CAS","textPreview":"PAPARAN TEKNIS CAS","textChars":18,"textLines":1,"bbox":[42,30,360,24]}
+{"kind":"textbox","id":"sh/mlg3q18j","slide":5,"text":"Patch terlihat pada label LP dan modal Edit Pengguna","textPreview":"Patch terlihat pada label LP dan modal Edit Pengguna","textChars":52,"textLines":1,"bbox":[42,64,1160,64]}
+{"kind":"shape","id":"sh/lknmxw7y","slide":5,"bbox":[42,656,1196,1]}
+{"kind":"textbox","id":"sh/kjelorqd","slide":5,"text":"CAS · Big Data Binops · 12 Agustus 2026","textPreview":"CAS · Big Data Binops · 12 Agustus 2026","textChars":39,"textLines":1,"bbox":[42,669,520,20]}
+{"kind":"textbox","id":"sh/zi54v6ps","slide":5,"text":"05","textPreview":"05","textChars":2,"textLines":1,"bbox":[1175,669,63,20]}
+{"kind":"shape","id":"sh/yhw3m187","slide":5,"bbox":[50,164,574,326]}
+{"kind":"shape","id":"sh/cfelkrq1","slide":5,"bbox":[656,164,574,326]}
+{"kind":"textbox","id":"sh/jq5k7e1c","slide":5,"text":"Daftar LP","textPreview":"Daftar LP","textChars":9,"textLines":1,"bbox":[54,510,220,34]}
+{"kind":"textbox","id":"sh/kre10j2x","slide":5,"text":"Satker Penanganan menampilkan unit hasil mapping.","textPreview":"Satker Penanganan menampilkan unit hasil mapping.","textChars":49,"textLines":1,"bbox":[54,548,566,58]}
+{"kind":"textbox","id":"sh/5sn29oji","slide":5,"text":"Edit Pengguna","textPreview":"Edit Pengguna","textChars":13,"textLines":1,"bbox":[660,510,240,34]}
+{"kind":"textbox","id":"sh/alcju9kv","slide":5,"text":"Satker melekat muncul otomatis saat data valid dibuka.","textPreview":"Satker melekat muncul otomatis saat data valid dibuka.","textChars":54,"textLines":1,"bbox":[660,548,566,58]}
+{"kind":"image","id":"im/oji58va9","slide":5,"name":"","geometry":"roundRect","alt":"Corrected LP list showing Papua Tengah unit labels","bbox":[54,168,566,318]}
+{"kind":"image","id":"im/lsfqxgna","slide":5,"name":"","geometry":"roundRect","alt":"Edit Pengguna modal with hierarchical Satker Melekat hydrated","bbox":[660,168,566,318]}
+{"kind":"notes","id":"nt/aftdnm","slide":5,"text":"Visual evidence uses production screenshots supplied by the operator.\n[Sources]\n- Handover Teknis CAS v1.4 (local versioned artifact): Handover_Teknis_CAS_Programmer_v1.4_20260812_GoogleDocsReady.docx\n- Production evidence and requirements supplied directly by the CAS operator, 11-12 August 2026.\n[/Sources]"}
+{"kind":"slide","id":"sl/zu9qkr","slide":6,"title":"PAPARAN TEKNIS CAS","textShapes":14}
+{"kind":"shape","id":"sh/of25svel","slide":6,"bbox":[0,0,1280,8]}
+{"kind":"textbox","id":"sh/3et4jqd0","slide":6,"text":"PAPARAN TEKNIS CAS","textPreview":"PAPARAN TEKNIS CAS","textChars":18,"textLines":1,"bbox":[42,30,360,24]}
+{"kind":"textbox","id":"sh/2d0nqlwv","slide":6,"text":"Hotfix backend mencegah DDL LP saling bertabrakan","textPreview":"Hotfix backend mencegah DDL LP saling bertabrakan","textChars":49,"textLines":1,"bbox":[42,64,1160,64]}
+{"kind":"shape","id":"sh/dkb6pkvi","slide":6,"bbox":[42,656,1196,1]}
+{"kind":"textbox","id":"sh/cj25wfux","slide":6,"text":"CAS · Big Data Binops · 12 Agustus 2026","textPreview":"CAS · Big Data Binops · 12 Agustus 2026","textChars":39,"textLines":1,"bbox":[42,669,520,20]}
+{"kind":"textbox","id":"sh/bit4nadc","slide":6,"text":"06","textPreview":"06","textChars":2,"textLines":1,"bbox":[1175,669,63,20]}
+{"kind":"textbox","id":"sh/qhknu5wr","slide":6,"text":"SEBELUM","textPreview":"SEBELUM","textChars":7,"textLines":1,"bbox":[76,142,500,34]}
+{"kind":"textbox","id":"sh/lov6tkve","slide":6,"text":"KANDIDAT V2","textPreview":"KANDIDAT V2","textChars":11,"textLines":1,"bbox":[704,142,500,34]}
+{"kind":"textbox","id":"sh/0nm50fut","slide":6,"text":"LIST / STATS / CRON","textPreview":"LIST / STATS / CRON","textChars":19,"textLines":1,"bbox":[112,194,424,70]}
+{"kind":"textbox","id":"sh/e9wn690n","slide":6,"text":"ensureTable() berjalan bersamaan\nDDL menyentuh objek yang sama","textPreview":"ensureTable() berjalan bersamaan | DDL menyentuh objek yang sama","textChars":62,"textLines":2,"bbox":[112,318,424,108]}
+{"kind":"shape","id":"sh/fu54zehs","slide":6,"bbox":[324,264,0,54]}
+{"kind":"textbox","id":"sh/0ve58jid","slide":6,"text":"PostgreSQL: tuple concurrently updated","textPreview":"PostgreSQL: tuple concurrently updated","textChars":38,"textLines":1,"bbox":[112,454,424,66]}
+{"kind":"textbox","id":"sh/1w7m14zy","slide":6,"text":"KOORDINASI DDL YANG AMAN","textPreview":"KOORDINASI DDL YANG AMAN","textChars":24,"textLines":1,"bbox":[742,194,424,70]}
+{"kind":"textbox","id":"sh/2xgna90j","slide":6,"text":"Satu proses\nsingle-flight Promise","textPreview":"Satu proses | single-flight Promise","textChars":33,"textLines":2,"bbox":[704,318,232,108]}
+{"kind":"textbox","id":"sh/nyp43eh4","slide":6,"text":"Lintas proses\npg_advisory_xact_lock","textPreview":"Lintas proses | pg_advisory_xact_lock","textChars":35,"textLines":2,"bbox":[958,318,246,108]}
+{"kind":"shape","id":"sh/ozy5cjip","slide":6,"bbox":[820,264,134,54]}
+{"kind":"shape","id":"sh/p0765oza","slide":6,"bbox":[954,264,127,54]}
+{"kind":"textbox","id":"sh/i1cnyp0f","slide":6,"text":"Satu QueryRunner + transaksi","textPreview":"Satu QueryRunner + transaksi","textChars":28,"textLines":1,"bbox":[742,454,424,66]}
+{"kind":"textbox","id":"sh/32l4ruhk","slide":6,"text":"Error handler aman menjaga akar error terlihat. Kandidat V2 lulus test/build dan belum dideploy.","textPreview":"Error handler aman menjaga akar error terlihat. Kandidat V2 lulus test/build dan belum dideploy.","textChars":96,"textLines":1,"bbox":[102,552,1076,62]}
+{"kind":"notes","id":"nt/zu9qkr","slide":6,"text":"The V2 archive passed the satker placement unit test and full application build. It is a deployment candidate only; the active production container was not changed by this build.\n[Sources]\n- Handover Teknis CAS v1.4 (local versioned artifact): Handover_Teknis_CAS_Programmer_v1.4_20260812_GoogleDocsReady.docx\n- Production evidence and requirements supplied directly by the CAS operator, 11-12 August 2026.\n[/Sources]"}
+{"kind":"slide","id":"sl/d062st","slide":7,"title":"PAPARAN TEKNIS CAS","textShapes":21}
+{"kind":"shape","id":"sh/3i1wnmxw","slide":7,"bbox":[0,0,1280,8]}
+{"kind":"textbox","id":"sh/o3axwryh","slide":7,"text":"PAPARAN TEKNIS CAS","textPreview":"PAPARAN TEKNIS CAS","textChars":18,"textLines":1,"bbox":[42,30,360,24]}
+{"kind":"textbox","id":"sh/p4jepcf2","slide":7,"text":"Deploy kandidat harus berlapis dan tetap bisa di-rollback","textPreview":"Deploy kandidat harus berlapis dan tetap bisa di-rollback","textChars":57,"textLines":1,"bbox":[42,64,1160,64]}
+{"kind":"shape","id":"sh/ed8vqxgf","slide":7,"bbox":[42,656,1196,1]}
+{"kind":"textbox","id":"sh/fehwj2x0","slide":7,"text":"CAS · Big Data Binops · 12 Agustus 2026","textPreview":"CAS · Big Data Binops · 12 Agustus 2026","textChars":39,"textLines":1,"bbox":[42,669,520,20]}
+{"kind":"textbox","id":"sh/gfqds7yl","slide":7,"text":"07","textPreview":"07","textChars":2,"textLines":1,"bbox":[1175,669,63,20]}
+{"kind":"shape","id":"sh/1gzelcfq","slide":7,"bbox":[50,206,210,196]}
+{"kind":"textbox","id":"sh/69ovmxg3","slide":7,"text":"1","textPreview":"1","textChars":1,"textLines":1,"bbox":[68,224,42,42]}
+{"kind":"textbox","id":"sh/7ahwf2ho","slide":7,"text":"Snapshot aktif","textPreview":"Snapshot aktif","textChars":14,"textLines":1,"bbox":[68,282,174,44]}
+{"kind":"textbox","id":"sh/32pof218","slide":7,"text":"Inspect container, tag rollback, dan salinan dist","textPreview":"Inspect container, tag rollback, dan salinan dist","textChars":49,"textLines":1,"bbox":[68,334,174,54]}
+{"kind":"shape","id":"sh/21g76xkn","slide":7,"bbox":[296,206,210,196]}
+{"kind":"textbox","id":"sh/p47qhcje","slide":7,"text":"2","textPreview":"2","textChars":1,"textLines":1,"bbox":[314,224,42,42]}
+{"kind":"textbox","id":"sh/o3yp872t","slide":7,"text":"Verifikasi kandidat","textPreview":"Verifikasi kandidat","textChars":19,"textLines":1,"bbox":[314,282,174,44]}
+{"kind":"textbox","id":"sh/b6p8j21k","slide":7,"text":"Cocokkan checksum dan bandingkan source/dist","textPreview":"Cocokkan checksum dan bandingkan source/dist","textChars":44,"textLines":1,"bbox":[314,334,174,54]}
+{"kind":"shape","id":"sh/q5g7axkz","slide":7,"bbox":[542,206,210,196]}
+{"kind":"textbox","id":"sh/d8rqlcja","slide":7,"text":"3","textPreview":"3","textChars":1,"textLines":1,"bbox":[560,224,42,42]}
+{"kind":"textbox","id":"sh/c7ipc72p","slide":7,"text":"Smoke terisolasi","textPreview":"Smoke terisolasi","textChars":16,"textLines":1,"bbox":[560,282,174,44]}
+{"kind":"textbox","id":"sh/ra5o7il0","slide":7,"text":"Ping, list, stats, dan request paralel","textPreview":"Ping, list, stats, dan request paralel","textChars":38,"textLines":1,"bbox":[560,334,174,54]}
+{"kind":"shape","id":"sh/69w7ydkf","slide":7,"bbox":[788,206,210,196]}
+{"kind":"textbox","id":"sh/u5krml43","slide":7,"text":"4","textPreview":"4","textChars":1,"textLines":1,"bbox":[806,224,42,42]}
+{"kind":"textbox","id":"sh/v6tsfqlo","slide":7,"text":"Deploy tag baru","textPreview":"Deploy tag baru","textChars":15,"textLines":1,"bbox":[806,282,174,44]}
+{"kind":"textbox","id":"sh/wrmtovm9","slide":7,"text":"Jangan timpa tag operasional lebih dulu","textPreview":"Jangan timpa tag operasional lebih dulu","textChars":39,"textLines":1,"bbox":[806,334,174,54]}
+{"kind":"shape","id":"sh/hsvah03u","slide":7,"bbox":[1034,206,210,196]}
+{"kind":"textbox","id":"sh/m1kri147","slide":7,"text":"5","textPreview":"5","textChars":1,"textLines":1,"bbox":[1052,224,42,42]}
+{"kind":"textbox","id":"sh/72tsb6ls","slide":7,"text":"Pantau log","textPreview":"Pantau log","textChars":10,"textLines":1,"bbox":[1052,282,174,44]}
+{"kind":"textbox","id":"sh/8329kbmd","slide":7,"text":"Backend dan PostgreSQL harus tetap bersih","textPreview":"Backend dan PostgreSQL harus tetap bersih","textChars":41,"textLines":1,"bbox":[1052,334,174,54]}
+{"kind":"shape","id":"sh/94badg3i","slide":7,"bbox":[260,304,36,0]}
+{"kind":"shape","id":"sh/yx0re14v","slide":7,"bbox":[506,304,36,0]}
+{"kind":"shape","id":"sh/zy9s765g","slide":7,"bbox":[752,304,36,0]}
+{"kind":"shape","id":"sh/1szud4ny","slide":7,"bbox":[998,304,36,0]}
+{"kind":"textbox","id":"sh/grqdkz6d","slide":7,"text":"Kriteria lulus: ping/list/stats normal dan uji paralel tidak memunculkan tuple concurrently updated.","textPreview":"Kriteria lulus: ping/list/stats normal dan uji paralel tidak memunculkan tuple concurrently updated.","textChars":100,"textLines":1,"bbox":[76,458,1128,68]}
+{"kind":"textbox","id":"sh/fqhcbu58","slide":7,"text":"Retag sebagai operasional hanya setelah validasi; rollback memakai snapshot container aktif.","textPreview":"Retag sebagai operasional hanya setelah validasi; rollback memakai snapshot container aktif.","textChars":92,"textLines":1,"bbox":[118,550,1044,58]}
+{"kind":"notes","id":"nt/d062st","slide":7,"text":"The deployment sequence is intentionally conservative because the target is production. The candidate must be tested in isolation before the active container is changed.\n[Sources]\n- Handover Teknis CAS v1.4 (local versioned artifact): Handover_Teknis_CAS_Programmer_v1.4_20260812_GoogleDocsReady.docx\n- Production evidence and requirements supplied directly by the CAS operator, 11-12 August 2026.\n[/Sources]"}
+{"kind":"slide","id":"sl/kke7yp","slide":8,"title":"PAPARAN TEKNIS CAS","textShapes":12}
+{"kind":"shape","id":"sh/n2lwryp8","slide":8,"bbox":[0,0,1280,8]}
+{"kind":"textbox","id":"sh/83ud03qt","slide":8,"text":"PAPARAN TEKNIS CAS","textPreview":"PAPARAN TEKNIS CAS","textChars":18,"textLines":1,"bbox":[42,30,360,24]}
+{"kind":"textbox","id":"sh/943et87e","slide":8,"text":"Kinerja Perkara perlu menunjukkan selisih yang belum diupdate","textPreview":"Kinerja Perkara perlu menunjukkan selisih yang belum diupdate","textChars":61,"textLines":1,"bbox":[42,64,1160,64]}
+{"kind":"shape","id":"sh/edsvut8r","slide":8,"bbox":[42,656,1196,1]}
+{"kind":"textbox","id":"sh/ze1wnypw","slide":8,"text":"CAS · Big Data Binops · 12 Agustus 2026","textPreview":"CAS · Big Data Binops · 12 Agustus 2026","textChars":39,"textLines":1,"bbox":[42,669,520,20]}
+{"kind":"textbox","id":"sh/0fadwjqh","slide":8,"text":"08","textPreview":"08","textChars":2,"textLines":1,"bbox":[1175,669,63,20]}
+{"kind":"textbox","id":"sh/lg3epo72","slide":8,"text":"BELUM UPDATE","textPreview":"BELUM UPDATE","textChars":12,"textLines":1,"bbox":[62,172,520,60]}
+{"kind":"textbox","id":"sh/q9svq98f","slide":8,"text":"= Total − jumlah status terisi","textPreview":"= Total − jumlah status terisi","textChars":30,"textLines":1,"bbox":[62,244,540,46]}
+{"kind":"textbox","id":"sh/ra1cje90","slide":8,"text":"Tujuannya bukan mengganti mekanisme indexing, tetapi membuat rekonsiliasi jumlah langsung terbaca.","textPreview":"Tujuannya bukan mengganti mekanisme indexing, tetapi membuat rekonsiliasi jumlah langsung terbaca.","textChars":98,"textLines":1,"bbox":[62,316,520,110]}
+{"kind":"textbox","id":"sh/nyhwvy5s","slide":8,"text":"CP Aktual\nTotal → Belum Update → tahapan CP","textPreview":"CP Aktual | Total → Belum Update → tahapan CP","textChars":43,"textLines":2,"bbox":[650,172,248,142]}
+{"kind":"textbox","id":"sh/mx8vmto7","slide":8,"text":"CP Tunggakan\nTotal → Belum Update → tahapan CP","textPreview":"CP Tunggakan | Total → Belum Update → tahapan CP","textChars":46,"textLines":2,"bbox":[928,172,248,142]}
+{"kind":"textbox","id":"sh/90zex8ni","slide":8,"text":"CC Aktual\nTotal → Belum Update → SP2 Lid → SP3 → Tahap II","textPreview":"CC Aktual | Total → Belum Update → SP2 Lid → SP3 → Tahap II","textChars":57,"textLines":2,"bbox":[650,360,248,142]}
+{"kind":"textbox","id":"sh/8zqxo36x","slide":8,"text":"CC Tunggakan\nTotal → Belum Update → SP2 Lid → SP3 → Tahap II","textPreview":"CC Tunggakan | Total → Belum Update → SP2 Lid → SP3 → Tahap II","textChars":60,"textLines":2,"bbox":[928,360,248,142]}
+{"kind":"textbox","id":"sh/v2hwzy5o","slide":8,"text":"Invariant: Total = Belum Update + seluruh status","textPreview":"Invariant: Total = Belum Update + seluruh status","textChars":48,"textLines":1,"bbox":[62,492,520,82]}
+{"kind":"notes","id":"nt/kke7yp","slide":8,"text":"[Sources]\n- Handover Teknis CAS v1.4 (local versioned artifact): Handover_Teknis_CAS_Programmer_v1.4_20260812_GoogleDocsReady.docx\n- Production evidence and requirements supplied directly by the CAS operator, 11-12 August 2026.\n[/Sources]"}
+{"kind":"slide","id":"sl/cim4o7","slide":9,"title":"PAPARAN TEKNIS CAS","textShapes":6}
+{"kind":"shape","id":"sh/nixgj2ho","slide":9,"bbox":[0,0,1280,8]}
+{"kind":"textbox","id":"sh/8j6hc7it","slide":9,"text":"PAPARAN TEKNIS CAS","textPreview":"PAPARAN TEKNIS CAS","textChars":18,"textLines":1,"bbox":[42,30,360,24]}
+{"kind":"textbox","id":"sh/9kfilcze","slide":9,"text":"Mockup CP: “Belum Update” tepat setelah kolom Total","textPreview":"Mockup CP: “Belum Update” tepat setelah kolom Total","textChars":51,"textLines":1,"bbox":[42,64,1160,64]}
+{"kind":"shape","id":"sh/alozeh0z","slide":9,"bbox":[42,656,1196,1]}
+{"kind":"textbox","id":"sh/vmx0nmhk","slide":9,"text":"CAS · Big Data Binops · 12 Agustus 2026","textPreview":"CAS · Big Data Binops · 12 Agustus 2026","textChars":39,"textLines":1,"bbox":[42,669,520,20]}
+{"kind":"textbox","id":"sh/w7qhgry5","slide":9,"text":"09","textPreview":"09","textChars":2,"textLines":1,"bbox":[1175,669,63,20]}
+{"kind":"textbox","id":"sh/x8zipwzq","slide":9,"text":"Tahapan CP tetap: LIDIK, SIDIK, KIRIM SPDP, THP-1, P-19, dan P-21.","textPreview":"Tahapan CP tetap: LIDIK, SIDIK, KIRIM SPDP, THP-1, P-19, dan P-21.","textChars":66,"textLines":1,"bbox":[42,126,900,26]}
+{"kind":"textbox","id":"sh/ri1c76xw","slide":9,"text":"Contoh baris pertama: 57.249 − (55 + 14 + 12 + 2) = 57.166 Belum Update.","textPreview":"Contoh baris pertama: 57.249 − (55 + 14 + 12 + 2) = 57.166 Belum Update.","textChars":72,"textLines":1,"bbox":[42,612,980,26]}
+{"kind":"table","id":"tb/r6d8fy9o","slide":9,"name":"","rows":4,"cols":8,"preview":"CP Aktual","bbox":[42,164,1196,190]}
+{"kind":"table","id":"tb/q547mt83","slide":9,"name":"","rows":4,"cols":8,"preview":"CP Tunggakan","bbox":[42,408,1196,190]}
+{"kind":"notes","id":"nt/cim4o7","slide":9,"text":"The CP Aktual first-row example mirrors the supplied screenshot. The Belum Update value is a visual formula result: 57,249 - (55 + 14 + 12 + 2) = 57,166; it is not a fresh database query.\n[Sources]\n- Handover Teknis CAS v1.4 (local versioned artifact): Handover_Teknis_CAS_Programmer_v1.4_20260812_GoogleDocsReady.docx\n- Production evidence and requirements supplied directly by the CAS operator, 11-12 August 2026.\n[/Sources]"}
+{"kind":"slide","id":"sl/fcdif7","slide":10,"title":"PAPARAN TEKNIS CAS","textShapes":6}
+{"kind":"shape","id":"sh/jihsj2p8","slide":10,"bbox":[0,0,1280,8]}
+{"kind":"textbox","id":"sh/kjq9s76t","slide":10,"text":"PAPARAN TEKNIS CAS","textPreview":"PAPARAN TEKNIS CAS","textChars":18,"textLines":1,"bbox":[42,30,360,24]}
+{"kind":"textbox","id":"sh/lkzalc7y","slide":10,"text":"Mockup CC: kolom inti tetap SP2 Lid, SP3, dan Tahap II","textPreview":"Mockup CC: kolom inti tetap SP2 Lid, SP3, dan Tahap II","textChars":54,"textLines":1,"bbox":[42,64,1160,64]}
+{"kind":"shape","id":"sh/atormxob","slide":10,"bbox":[42,656,1196,1]}
+{"kind":"textbox","id":"sh/bexsf2pw","slide":10,"text":"CAS · Big Data Binops · 12 Agustus 2026","textPreview":"CAS · Big Data Binops · 12 Agustus 2026","textChars":39,"textLines":1,"bbox":[42,669,520,20]}
+{"kind":"textbox","id":"sh/wf69o76h","slide":10,"text":"10","textPreview":"10","textChars":2,"textLines":1,"bbox":[1175,669,63,20]}
+{"kind":"textbox","id":"sh/xgfahc72","slide":10,"text":"Belum Update tetap disisipkan setelah Total; tidak ada kolom LIDIK/SIDIK CP pada tabel CC.","textPreview":"Belum Update tetap disisipkan setelah Total; tidak ada kolom LIDIK/SIDIK CP pada tabel CC.","textChars":90,"textLines":1,"bbox":[42,126,1000,26]}
+{"kind":"textbox","id":"sh/z2tkrahs","slide":10,"text":"Angka CC hanya ilustrasi struktur; aturan jumlah tetap Total = Belum Update + SP2 Lid + SP3 + Tahap II.","textPreview":"Angka CC hanya ilustrasi struktur; aturan jumlah tetap Total = Belum Update + SP2 Lid + SP3 + Tahap II.","textChars":103,"textLines":1,"bbox":[90,612,1080,26]}
+{"kind":"table","id":"tb/falcz21g","slide":10,"name":"","rows":4,"cols":5,"preview":"CC Aktual","bbox":[90,170,1100,184]}
+{"kind":"table","id":"tb/u9cv6x0v","slide":10,"name":"","rows":4,"cols":5,"preview":"CC Tunggakan","bbox":[90,410,1100,184]}
+{"kind":"notes","id":"nt/fcdif7","slide":10,"text":"All CC values are illustrative mockup values. The requested visible structure is Total, Belum Update, SP2 Lid, SP3, and Tahap II.\n[Sources]\n- Handover Teknis CAS v1.4 (local versioned artifact): Handover_Teknis_CAS_Programmer_v1.4_20260812_GoogleDocsReady.docx\n- Production evidence and requirements supplied directly by the CAS operator, 11-12 August 2026.\n[/Sources]"}
+{"kind":"slide","id":"sl/6m3gpf","slide":11,"title":"PAPARAN TEKNIS CAS","textShapes":13}
+{"kind":"shape","id":"sh/tcva98fq","slide":11,"bbox":[0,0,1280,8]}
+{"kind":"textbox","id":"sh/694bydgf","slide":11,"text":"PAPARAN TEKNIS CAS","textPreview":"PAPARAN TEKNIS CAS","textChars":18,"textLines":1,"bbox":[42,30,360,24]}
+{"kind":"textbox","id":"sh/rads7yxk","slide":11,"text":"Programmer cukup membawa empat keputusan ini ke source resmi","textPreview":"Programmer cukup membawa empat keputusan ini ke source resmi","textChars":60,"textLines":1,"bbox":[42,64,1160,64]}
+{"kind":"shape","id":"sh/472tw3y9","slide":11,"bbox":[42,656,1196,1]}
+{"kind":"textbox","id":"sh/58va58fu","slide":11,"text":"CAS · Big Data Binops · 12 Agustus 2026","textPreview":"CAS · Big Data Binops · 12 Agustus 2026","textChars":39,"textLines":1,"bbox":[42,669,520,20]}
+{"kind":"textbox","id":"sh/i5kbutg3","slide":11,"text":"11","textPreview":"11","textChars":2,"textLines":1,"bbox":[1175,669,63,20]}
+{"kind":"textbox","id":"sh/j6ts3yxo","slide":11,"text":"1","textPreview":"1","textChars":1,"textLines":1,"bbox":[64,170,48,48]}
+{"kind":"textbox","id":"sh/w32tsjyx","slide":11,"text":"Integrasikan empat patch produksi ke repository resmi dan tambahkan regression test.","textPreview":"Integrasikan empat patch produksi ke repository resmi dan tambahkan regression test.","textChars":84,"textLines":1,"bbox":[140,168,1030,58]}
+{"kind":"textbox","id":"sh/h4ba1ofi","slide":11,"text":"2","textPreview":"2","textChars":1,"textLines":1,"bbox":[64,262,48,48]}
+{"kind":"textbox","id":"sh/p07qx032","slide":11,"text":"Integrasikan guard konkurensi DDL dan error handler aman dari kandidat V2.","textPreview":"Integrasikan guard konkurensi DDL dan error handler aman dari kandidat V2.","textChars":74,"textLines":1,"bbox":[140,260,1030,58]}
+{"kind":"textbox","id":"sh/ozypov2h","slide":11,"text":"3","textPreview":"3","textChars":1,"textLines":1,"bbox":[64,354,48,48]}
+{"kind":"textbox","id":"sh/nyp8valw","slide":11,"text":"Tambahkan kolom Belum Update pada CP/CC aktual dan tunggakan dengan invariant jumlah.","textPreview":"Tambahkan kolom Belum Update pada CP/CC aktual dan tunggakan dengan invariant jumlah.","textChars":85,"textLines":1,"bbox":[140,352,1030,58]}
+{"kind":"textbox","id":"sh/2xg7m5kb","slide":11,"text":"4","textPreview":"4","textChars":1,"textLines":1,"bbox":[64,446,48,48]}
+{"kind":"textbox","id":"sh/1w7qt03q","slide":11,"text":"Uji kandidat terisolasi, siapkan snapshot/rollback, lalu deploy memakai tag baru.","textPreview":"Uji kandidat terisolasi, siapkan snapshot/rollback, lalu deploy memakai tag baru.","textChars":81,"textLines":1,"bbox":[140,444,1030,58]}
+{"kind":"textbox","id":"sh/0bypkv25","slide":11,"text":"Detail SQL, file, checksum, backup, pengujian, dan rollback: Handover Teknis CAS v1.4","textPreview":"Detail SQL, file, checksum, backup, pengujian, dan rollback: Handover Teknis CAS v1.4","textChars":85,"textLines":1,"bbox":[64,552,1106,70]}
+{"kind":"notes","id":"nt/6m3gpf","slide":11,"text":"Close by confirming that the versioned handover document remains the technical source of truth.\n[Sources]\n- Handover Teknis CAS v1.4 (local versioned artifact): Handover_Teknis_CAS_Programmer_v1.4_20260812_GoogleDocsReady.docx\n- Production evidence and requirements supplied directly by the CAS operator, 11-12 August 2026.\n[/Sources]"}
