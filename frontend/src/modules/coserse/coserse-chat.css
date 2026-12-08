@@ -3227,7 +3227,6 @@ html[data-theme="dark"] .cs-canvas-drawer {
   max-width: 760px !important;
   margin: auto !important;
   align-self: center !important;
-  display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
@@ -3357,4 +3356,17 @@ html[data-theme="dark"] .cs-code-block {
 html[data-theme="dark"] .cs-inline-code {
   background: #1b1d24 !important;
   color: #fca5a5 !important;
+}
+
+/* Scroll-to-bottom Obsidian polish */
+html[data-theme="dark"] .cs-scroll-bottom-btn {
+  background: #181a20 !important;
+  color: #e4e4e7 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45) !important;
+}
+html[data-theme="dark"] .cs-scroll-bottom-btn:hover {
+  background: #22252e !important;
+  border-color: rgba(220, 38, 38, 0.5) !important;
+  color: #ffffff !important;
 }
