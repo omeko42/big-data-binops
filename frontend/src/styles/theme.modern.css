@@ -12361,3 +12361,11 @@ code, pre, kbd, .cas-mono {
     gap: 0.65rem;
   }
 }
+
+.cas-exec-footer-office {
+  font-size: 0.72rem;
+  line-height: 1.55;
+  color: #71717a;
+  margin-top: 0.25rem;
+  max-width: 260px;
+}

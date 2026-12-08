@@ -3958,7 +3958,8 @@ function CasExecutiveFooter({sections:secs,pathname:curPath}){
   };
   const en=lang==="en";
   const canCoserse=allowedSet.has("/cms/dashboard/coserse");
-  const canIntegrasi=allowedSet.has("/cms/integrasi/masuk-penarikan");
+  const repoUrl="https://github.com/omeko42/big-data-binops";
+  const officeAddr="Gd. Bareskrim Lt. 11, Jl. Trunojoyo No. 3, Selong, Kebayoran Baru, Jakarta Selatan, DKI Jakarta (12110)";
   return (0,a.jsxs)(a.Fragment,{children:[
     (0,a.jsx)("footer",{className:"cas-exec-footer","aria-label":"Footer CAS Big Data Binops",children:
       (0,a.jsxs)("div",{className:"cas-exec-footer-inner",children:[
@@ -3972,8 +3973,8 @@ function CasExecutiveFooter({sections:secs,pathname:curPath}){
               ]})
             ]}),
             (0,a.jsx)("p",{className:"cas-exec-footer-desc",children:en?"Criminal analytics, police reports, case performance, and operational data intelligence for Bareskrim Polri.":"Sistem analitik kriminal, laporan polisi, kinerja perkara, dan intelijen data operasional Bareskrim Polri."}),
-            (0,a.jsxs)("button",{type:"button",className:"cas-exec-footer-cta",onClick:()=>go("/cms/pusat-bantuan"),children:[
-              (0,a.jsx)("span",{children:en?"Help Center":"Pusat Bantuan"}),
+            (0,a.jsxs)("a",{href:repoUrl,target:"_blank",rel:"noopener noreferrer",className:"cas-exec-footer-cta",children:[
+              (0,a.jsx)("span",{children:"Contribute"}),
               (0,a.jsx)("span",{children:"↗"})
             ]})
           ]}),
@@ -3989,26 +3990,27 @@ function CasExecutiveFooter({sections:secs,pathname:curPath}){
           (0,a.jsxs)("div",{children:[
             (0,a.jsx)("h4",{className:"cas-exec-footer-col-title",children:en?"COLLABORATION":"KOLABORASI"}),
             (0,a.jsxs)("ul",{className:"cas-exec-footer-list",children:[
+              (0,a.jsx)("li",{children:(0,a.jsxs)("a",{href:repoUrl,target:"_blank",rel:"noopener noreferrer",className:"cas-exec-footer-link",children:["Contribute",(0,a.jsx)("span",{className:"arr",children:"↗"})]})}),
               canCoserse
                 ? (0,a.jsx)("li",{children:(0,a.jsxs)("button",{type:"button",className:"cas-exec-footer-link",onClick:()=>go("/cms/dashboard/coserse"),children:["Coserse AI",(0,a.jsx)("span",{className:"arr",children:"↗"})]})})
                 : (0,a.jsx)("li",{children:(0,a.jsx)("button",{type:"button",className:"cas-exec-footer-link",onClick:()=>go("/cms/sharese-koneksi"),children:en?"Connections":"Koneksi"})}),
               (0,a.jsx)("li",{children:(0,a.jsx)("button",{type:"button",className:"cas-exec-footer-link",onClick:()=>go("/cms/sharese-feed"),children:"Sharese Feed"})}),
-              (0,a.jsx)("li",{children:(0,a.jsx)("button",{type:"button",className:"cas-exec-footer-link",onClick:()=>go("/cms/sharese-obrolan"),children:en?"Tactical Chat":"Obrolan Taktis"})}),
-              (0,a.jsx)("li",{children:(0,a.jsxs)("button",{type:"button",className:"cas-exec-footer-link",onClick:()=>go(canIntegrasi?"/cms/integrasi/masuk-penarikan":"/cms/bug-report"),children:[canIntegrasi?(en?"Integration Portal":"Portal Integrasi"):(en?"Report a Bug":"Laporkan Bug"),(0,a.jsx)("span",{className:"arr",children:"↗"})]})})
+              (0,a.jsx)("li",{children:(0,a.jsxs)("button",{type:"button",className:"cas-exec-footer-link",onClick:()=>go("/cms/bug-report"),children:[en?"Report a Bug":"Laporkan Bug",(0,a.jsx)("span",{className:"arr",children:"↗"})]})})
             ]})
           ]}),
           (0,a.jsxs)("div",{children:[
             (0,a.jsx)("h4",{className:"cas-exec-footer-col-title",children:en?"SUPPORT":"DUKUNGAN"}),
             (0,a.jsxs)("ul",{className:"cas-exec-footer-list",children:[
-              (0,a.jsx)("li",{children:(0,a.jsx)("a",{href:"mailto:robinopsnal@polri.go.id",className:"cas-exec-footer-link",children:"robinopsnal@polri.go.id"})}),
+              (0,a.jsx)("li",{children:(0,a.jsx)("a",{href:"https://cas.bareskrim.polri.go.id",target:"_blank",rel:"noopener noreferrer",className:"cas-exec-footer-link",children:"cas.bareskrim.polri.go.id"})}),
               (0,a.jsx)("li",{children:(0,a.jsxs)("button",{type:"button",className:"cas-exec-footer-link",onClick:()=>go("/cms/panduan"),children:[en?"User Guide":"Panduan Pengguna",(0,a.jsx)("span",{className:"arr",children:"↗"})]})}),
-              (0,a.jsx)("li",{children:(0,a.jsx)("button",{type:"button",className:"cas-exec-footer-link",onClick:()=>go("/cms/profile-keamanan"),children:en?"Account Security":"Keamanan Akun"})}),
+              (0,a.jsx)("li",{children:(0,a.jsx)("button",{type:"button",className:"cas-exec-footer-link",onClick:()=>go("/cms/pusat-bantuan"),children:en?"Help Center":"Pusat Bantuan"})}),
+              (0,a.jsx)("li",{className:"cas-exec-footer-office",children:officeAddr}),
               (0,a.jsx)("li",{className:"cas-exec-footer-meta",children:"Indonesia · WIB"})
             ]})
           ]})
         ]}),
         (0,a.jsxs)("div",{className:"cas-exec-footer-bottom",children:[
-          (0,a.jsx)("div",{children:"© 2026 CAS — Big Data Binops Bareskrim Polri. All rights reserved."}),
+          (0,a.jsx)("div",{children:"© 2026 cas.bareskrim.polri.go.id — Big Data Binops Bareskrim Polri. All rights reserved."}),
           (0,a.jsxs)("div",{className:"cas-exec-footer-legal",children:[
             (0,a.jsx)("button",{type:"button",className:"cas-exec-footer-legal-btn",onClick:()=>setLegalDoc("privacy"),children:en?"Privacy Policy":"Kebijakan Privasi"}),
             (0,a.jsx)("button",{type:"button",className:"cas-exec-footer-legal-btn",onClick:()=>setLegalDoc("terms"),children:en?"Terms & Conditions":"Syarat & Ketentuan"}),
@@ -4030,7 +4032,7 @@ function CasExecutiveFooter({sections:secs,pathname:curPath}){
             ]})
           : (0,a.jsxs)("div",{className:"cas-legal-body",children:[
               (0,a.jsx)("p",{children:en?"Access to CAS is strictly restricted to verified Polri personnel. Account credentials, session tokens, and extracted reports must not be shared with unauthorized parties.":"Akses aplikasi CAS hanya diperuntukkan bagi personel Polri yang telah diverifikasi. Kredensial akun, sesi aktif, serta data perkara dilarang dibagikan kepada pihak yang tidak berwenang."}),
-              (0,a.jsx)("p",{children:en?"For credential resets, anomaly reporting, or official technical support, contact Biro Operasional (Robinopsnal) Bareskrim Polri via Help Center or robinopsnal@polri.go.id.":"Untuk permintaan bantuan teknis, reset kredensial, atau pelaporan kendala sistem, hubungi Biro Operasional (Robinopsnal) Bareskrim Polri melalui Pusat Bantuan atau robinopsnal@polri.go.id."})
+              (0,a.jsx)("p",{children:en?"Official Office: Gd. Bareskrim Lt. 11, Jl. Trunojoyo No. 3, Selong, Kebayoran Baru, Jakarta Selatan, DKI Jakarta 12110 — Portal: cas.bareskrim.polri.go.id.":"Kantor Resmi: Gd. Bareskrim Lt. 11, Jl. Trunojoyo No. 3, Selong, Kebayoran Baru, Jakarta Selatan, DKI Jakarta 12110 — Portal: cas.bareskrim.polri.go.id."})
             ]})
       ]})
     })
