@@ -970,7 +970,7 @@ e.s(["default", 0, function() {
                                                                                 // Info Banner
                                                                                 (0, t.jsx)("div", {
                                                                                     className: "kp-modal-tip",
-                                                                                    style: { fontSize: "0.75rem", color: "#2563eb", background: "rgba(37, 99, 235, 0.1)", border: "1px solid rgba(37, 99, 235, 0.3)", borderRadius: "8px", padding: "0.65rem 0.85rem", lineHeight: 1.4 },
+                                                                                    style: { fontSize: "0.75rem", color: "#2563eb", background: "rgba(37, 99, 235, 0.1)", border: "1px solid rgba(185, 28, 28, 0.28)", borderRadius: "8px", padding: "0.65rem 0.85rem", lineHeight: 1.4 },
                                                                                     children: "\u26A1 Periode menentukan rentang tanggal pelaporan atau kejadian perkara yang akan dievaluasi kinerjanya."
                                                                                 })
                                                                             ]
@@ -1265,7 +1265,7 @@ e.s(["default", 0, function() {
                                     color: "#ffffff"
                                 },
                                 children: [
-                                    (0, t.jsx)("i", { className: "pi pi-spin pi-spinner", style: { fontSize: "2.5rem", marginBottom: "1rem", color: "#38bdf8" } }),
+                                    (0, t.jsx)("i", { className: "pi pi-spin pi-spinner", style: { fontSize: "2.5rem", marginBottom: "1rem", color: "#eab308" } }),
                                     (0, t.jsx)("span", { style: { fontSize: "1.1rem", fontWeight: 700 }, children: "Memuat Dokumen & Mesin ONLYOFFICE..." }),
                                     (0, t.jsx)("span", { style: { fontSize: "0.85rem", color: "#94a3b8", marginTop: "0.3rem" }, children: "Menyinkronkan format Perkap Polri, tata letak A4, dan toolbar interaktif." })
                                 ]

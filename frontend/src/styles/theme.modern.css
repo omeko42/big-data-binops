@@ -10834,6 +10834,97 @@ code, pre, kbd, .cas-mono {
   }
 }
 
+/* ==========================================================================
+   WAVES 3–6 GLOBAL UNIFORMITY: TREETABLE, COSERSE, SHARESE & INLINE RESCUE
+   - Replaces Legacy Cold Navy (#16324f / #0f172a / #111a2e) Across All Modules
+   - Harmonizes TreeTables, Coserse AI Workspace, Sharese & Register Tables
+   ========================================================================== */
+
+/* 1. TreeTable & Register Sticky Headers: Obsidian Charcoal Reserse (Replaces #16324f Cold Blue) */
+.kp-tt .p-treetable-thead > tr:first-child > th,
+.anev-tt .p-treetable-thead > tr:first-child > th,
+.cas-pt-register-table .p-datatable-thead > tr > th,
+.cms-card .p-datatable .p-datatable-thead > tr > th[style*="#16324f"],
+.cms-card .p-datatable .p-datatable-thead > tr > th[style*="16324f"],
+.p-datatable .p-datatable-thead > tr > th.cas-freeze-col-1,
+.p-datatable .p-datatable-thead > tr > th.cas-freeze-col-2,
+.p-treetable .p-treetable-thead > tr > th.cas-freeze-col-1,
+.p-treetable .p-treetable-thead > tr > th.cas-freeze-col-2 {
+  background-color: #141519 !important;
+  background: #141519 !important;
+  color: #f4f4f5 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.kp-tt .p-treetable-thead > tr:nth-child(2) > th {
+  background-color: #f4f4f6 !important;
+  color: #18181b !important;
+  border-color: #e4e4e7 !important;
+}
+
+:root[data-theme="dark"] .kp-tt .p-treetable-thead > tr:nth-child(2) > th,
+[data-theme="dark"] .kp-tt .p-treetable-thead > tr:nth-child(2) > th {
+  background-color: #1c1e24 !important;
+  color: #e4e4e7 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+:root[data-theme="dark"] .p-treetable .p-treetable-tbody > tr,
+[data-theme="dark"] .p-treetable .p-treetable-tbody > tr {
+  background: #121316 !important;
+  color: #e4e4e7 !important;
+}
+
+:root[data-theme="dark"] .p-treetable .p-treetable-tbody > tr > td,
+[data-theme="dark"] .p-treetable .p-treetable-tbody > tr > td {
+  border-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+:root[data-theme="dark"] .p-treetable .p-treetable-tbody > tr:hover,
+[data-theme="dark"] .p-treetable .p-treetable-tbody > tr:hover {
+  background: #1a1c22 !important;
+}
+
+/* 2. Universal Dark Mode Inline Cold-Navy Rescue (Ensures Zero Blue-Navy Leak in Any of 34 Routes) */
+:root[data-theme="dark"] .cms-content [style*="background: rgb(15, 23, 42)"],
+:root[data-theme="dark"] .cms-content [style*="background-color: rgb(15, 23, 42)"],
+:root[data-theme="dark"] .cms-content [style*="background: rgb(17, 26, 46)"],
+:root[data-theme="dark"] .cms-content [style*="background: rgb(11, 18, 32)"],
+:root[data-theme="dark"] .p-dialog [style*="background: rgb(15, 23, 42)"],
+:root[data-theme="dark"] .p-dialog [style*="background: rgb(17, 26, 46)"] {
+  background: #121316 !important;
+  background-color: #121316 !important;
+}
+
+:root[data-theme="dark"] .cms-content [style*="background: rgb(30, 41, 59)"],
+:root[data-theme="dark"] .cms-content [style*="background-color: rgb(30, 41, 59)"],
+:root[data-theme="dark"] .p-dialog [style*="background: rgb(30, 41, 59)"] {
+  background: #191b20 !important;
+  background-color: #191b20 !important;
+}
+
+/* 3. Clean Primary PrimeReact Buttons (Flat-Crisp Reserse Crimson, Zero Neon Blue/Glow) */
+.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-secondary):not(.p-button-success):not(.p-button-warning):not(.p-button-info):not(.p-button-help) {
+  box-shadow: none !important;
+}
+
+.p-button:focus {
+  box-shadow: 0 0 0 2px var(--cas-bg-surface, #fff), 0 0 0 4px rgba(185, 28, 28, 0.35) !important;
+}
+
+/* 4. TabView & SelectButton Clean Reserse Styling */
+.p-tabview .p-tabview-nav li.p-highlight .p-tabview-nav-link {
+  border-color: var(--cas-primary, #b91c1c) !important;
+  color: var(--cas-primary, #b91c1c) !important;
+}
+
+.p-selectbutton .p-button.p-highlight {
+  background: #b91c1c !important;
+  border-color: #991b1b !important;
+  color: #ffffff !important;
+}
+
+
 
 
 

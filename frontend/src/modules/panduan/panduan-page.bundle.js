@@ -214,16 +214,16 @@ function CasSecureVideoPlayer({src:videoSrc,title:videoTitle,watermarkText,maxHe
     onContextMenu:e=>e.preventDefault(),
     style:expanded?{
       position:"fixed",inset:0,top:0,left:0,width:"100vw",height:"100vh",zIndex:3500,
-      background:"#020617",display:"flex",flexDirection:"column",userSelect:"none"
+      background:"#09090b",display:"flex",flexDirection:"column",userSelect:"none"
     }:{
-      position:"relative",width:"100%",background:"#020617",borderRadius:12,overflow:"hidden",
-      border:"1px solid rgba(56,189,248,0.28)",boxShadow:"0 20px 50px rgba(0,0,0,0.45)",userSelect:"none"
+      position:"relative",width:"100%",background:"#09090b",borderRadius:12,overflow:"hidden",
+      border:"1px solid rgba(202, 138, 4, 0.3)",boxShadow:"0 20px 50px rgba(0,0,0,0.45)",userSelect:"none"
     },
     children:[
       (0,t.jsxs)("div",{
-        style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem",padding:"0.55rem 0.95rem",background:"linear-gradient(90deg,#0f172a 0%,#1e293b 100%)",borderBottom:"1px solid rgba(148,163,184,0.16)",fontSize:"0.74rem",color:"#cbd5e1",flexWrap:"wrap"},
+        style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem",padding:"0.55rem 0.95rem",background:"linear-gradient(90deg,#0f172a 0%,#191b20 100%)",borderBottom:"1px solid rgba(148,163,184,0.16)",fontSize:"0.74rem",color:"#cbd5e1",flexWrap:"wrap"},
         children:[
-          (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.5rem",fontWeight:700,color:"#38bdf8"},children:[
+          (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.5rem",fontWeight:700,color:"#eab308"},children:[
             (0,t.jsx)("i",{className:"pi pi-play-circle",style:{fontSize:"0.92rem",color:"#ef4444"}}),
             (0,t.jsx)("span",{children:"CAS THEATER STREAM PLAYER"}),
             (0,t.jsx)("span",{style:{color:"#64748b"},children:"|"}),
@@ -270,11 +270,11 @@ function CasSecureVideoPlayer({src:videoSrc,title:videoTitle,watermarkText,maxHe
           }),
           watermarkText&&(0,t.jsxs)("div",{
             style:{position:"absolute",...curWmStyle,pointerEvents:"none",zIndex:4,padding:"0.28rem 0.65rem",borderRadius:6,background:"rgba(15,23,42,0.62)",border:"1px solid rgba(255,255,255,0.16)",color:"rgba(248,250,252,0.78)",fontSize:"0.68rem",fontWeight:700,fontFamily:"monospace",letterSpacing:"0.03em",backdropFilter:"blur(3px)",transition:"all 0.6s ease",display:"inline-flex",alignItems:"center",gap:"0.35rem"},
-            children:[(0,t.jsx)("i",{className:"pi pi-shield",style:{fontSize:"0.68rem",color:"#38bdf8"}}),"INTERNAL POLRI - ",watermarkText]
+            children:[(0,t.jsx)("i",{className:"pi pi-shield",style:{fontSize:"0.68rem",color:"#eab308"}}),"INTERNAL POLRI - ",watermarkText]
           }),
           loading&&!vErr&&(0,t.jsx)("div",{
             style:{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",background:"rgba(2,6,23,0.45)",pointerEvents:"none",zIndex:3},
-            children:(0,t.jsxs)("div",{style:{display:"inline-flex",alignItems:"center",gap:"0.45rem",padding:"0.6rem 1.1rem",borderRadius:8,background:"rgba(15,23,42,0.88)",border:"1px solid rgba(56,189,248,0.4)",color:"#38bdf8",fontSize:"0.8rem",fontWeight:700},children:[
+            children:(0,t.jsxs)("div",{style:{display:"inline-flex",alignItems:"center",gap:"0.45rem",padding:"0.6rem 1.1rem",borderRadius:8,background:"rgba(15,23,42,0.88)",border:"1px solid rgba(202, 138, 4, 0.3)",color:"#eab308",fontSize:"0.8rem",fontWeight:700},children:[
               (0,t.jsx)("i",{className:"pi pi-spin pi-spinner",style:{fontSize:"0.85rem"}}),
               "Memuat aliran stream video..."
             ]})
@@ -293,7 +293,7 @@ function CasSecureVideoPlayer({src:videoSrc,title:videoTitle,watermarkText,maxHe
               (0,t.jsxs)("button",{
                 type:"button",
                 onClick:()=>{let v=videoRef.current;if(v){setVErr("");setLoading(!0);v.load();v.play().catch(()=>{})}},
-                style:{display:"inline-flex",alignItems:"center",gap:"0.4rem",padding:"0.45rem 1rem",borderRadius:8,border:"1px solid #38bdf8",background:"#0284c7",color:"#fff",fontSize:"0.78rem",fontWeight:700,cursor:"pointer"},
+                style:{display:"inline-flex",alignItems:"center",gap:"0.4rem",padding:"0.45rem 1rem",borderRadius:8,border:"1px solid #eab308",background:"#0284c7",color:"#fff",fontSize:"0.78rem",fontWeight:700,cursor:"pointer"},
                 children:[(0,t.jsx)("i",{className:"pi pi-refresh",style:{fontSize:"0.78rem"}}),"Muat Ulang Stream"]
               })
             ]
@@ -301,13 +301,13 @@ function CasSecureVideoPlayer({src:videoSrc,title:videoTitle,watermarkText,maxHe
         ]
       }),
       (0,t.jsxs)("div",{
-        style:{padding:"0.65rem 0.95rem 0.8rem",background:"linear-gradient(180deg,#0f172a 0%,#020617 100%)",borderTop:"1px solid rgba(148,163,184,0.16)",display:"grid",gap:"0.6rem"},
+        style:{padding:"0.65rem 0.95rem 0.8rem",background:"linear-gradient(180deg,#0f172a 0%,#09090b 100%)",borderTop:"1px solid rgba(148,163,184,0.16)",display:"grid",gap:"0.6rem"},
         children:[
           (0,t.jsxs)("div",{
-            style:{position:"relative",height:"8px",borderRadius:6,background:"#1e293b",overflow:"hidden",display:"flex",alignItems:"center"},
+            style:{position:"relative",height:"8px",borderRadius:6,background:"#191b20",overflow:"hidden",display:"flex",alignItems:"center"},
             children:[
               (0,t.jsx)("div",{style:{position:"absolute",left:0,top:0,bottom:0,width:`${bufPct}%`,background:"rgba(148,163,184,0.35)",borderRadius:6}}),
-              (0,t.jsx)("div",{style:{position:"absolute",left:0,top:0,bottom:0,width:`${playedPct}%`,background:"linear-gradient(90deg,#ef4444,#38bdf8)",borderRadius:6}}),
+              (0,t.jsx)("div",{style:{position:"absolute",left:0,top:0,bottom:0,width:`${playedPct}%`,background:"linear-gradient(90deg,#ef4444,#eab308)",borderRadius:6}}),
               (0,t.jsx)("input",{type:"range",min:0,max:dur||100,step:0.1,value:curTime,onChange:handleSeek,"aria-label":"Posisi waktu video",style:{position:"absolute",inset:0,width:"100%",height:"100%",opacity:0,cursor:"pointer",margin:0}})
             ]
           }),
@@ -315,28 +315,28 @@ function CasSecureVideoPlayer({src:videoSrc,title:videoTitle,watermarkText,maxHe
             style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.6rem",flexWrap:"wrap"},
             children:[
               (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.4rem",flexWrap:"wrap"},children:[
-                (0,t.jsxs)("button",{type:"button",onClick:togglePlay,style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.34rem 0.8rem",borderRadius:6,border:"1px solid rgba(56,189,248,0.45)",background:playing?"#1e293b":"#dc2626",color:"#fff",fontWeight:700,fontSize:"0.76rem",cursor:"pointer"},children:[
+                (0,t.jsxs)("button",{type:"button",onClick:togglePlay,style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.34rem 0.8rem",borderRadius:6,border:"1px solid rgba(202, 138, 4, 0.3)",background:playing?"#191b20":"#dc2626",color:"#fff",fontWeight:700,fontSize:"0.76rem",cursor:"pointer"},children:[
                   (0,t.jsx)("i",{className:playing?"pi pi-pause":"pi pi-play",style:{fontSize:"0.74rem"}}),
                   playing?"Jeda":"Putar"
                 ]}),
-                (0,t.jsxs)("button",{type:"button",onClick:()=>skipBy(-10),title:"Mundur 10 detik",style:{display:"inline-flex",alignItems:"center",gap:"0.28rem",padding:"0.32rem 0.58rem",borderRadius:6,border:"1px solid #334155",background:"#0f172a",color:"#cbd5e1",fontWeight:700,fontSize:"0.72rem",cursor:"pointer"},children:[
+                (0,t.jsxs)("button",{type:"button",onClick:()=>skipBy(-10),title:"Mundur 10 detik",style:{display:"inline-flex",alignItems:"center",gap:"0.28rem",padding:"0.32rem 0.58rem",borderRadius:6,border:"1px solid #334155",background:"#121316",color:"#cbd5e1",fontWeight:700,fontSize:"0.72rem",cursor:"pointer"},children:[
                   (0,t.jsx)("i",{className:"pi pi-step-backward",style:{fontSize:"0.68rem"}}),"-10d"
                 ]}),
-                (0,t.jsxs)("button",{type:"button",onClick:()=>skipBy(10),title:"Maju 10 detik",style:{display:"inline-flex",alignItems:"center",gap:"0.28rem",padding:"0.32rem 0.58rem",borderRadius:6,border:"1px solid #334155",background:"#0f172a",color:"#cbd5e1",fontWeight:700,fontSize:"0.72rem",cursor:"pointer"},children:[
+                (0,t.jsxs)("button",{type:"button",onClick:()=>skipBy(10),title:"Maju 10 detik",style:{display:"inline-flex",alignItems:"center",gap:"0.28rem",padding:"0.32rem 0.58rem",borderRadius:6,border:"1px solid #334155",background:"#121316",color:"#cbd5e1",fontWeight:700,fontSize:"0.72rem",cursor:"pointer"},children:[
                   "+10d",(0,t.jsx)("i",{className:"pi pi-step-forward",style:{fontSize:"0.68rem"}})
                 ]}),
-                (0,t.jsxs)("div",{style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.18rem 0.5rem",borderRadius:6,background:"#0f172a",border:"1px solid #1e293b"},children:[
+                (0,t.jsxs)("div",{style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.18rem 0.5rem",borderRadius:6,background:"#121316",border:"1px solid #191b20"},children:[
                   (0,t.jsx)("button",{type:"button",onClick:toggleMute,style:{border:"none",background:"transparent",color:"#cbd5e1",cursor:"pointer",fontSize:"0.82rem",padding:0,display:"inline-flex",alignItems:"center"},children:(0,t.jsx)("i",{className:muted||0===vol?"pi pi-volume-off":"pi pi-volume-up",style:{fontSize:"0.82rem"}})}),
-                  (0,t.jsx)("input",{type:"range",min:0,max:1,step:0.05,value:muted?0:vol,onChange:handleVol,"aria-label":"Volume",style:{width:"60px",cursor:"pointer",accentColor:"#38bdf8"}})
+                  (0,t.jsx)("input",{type:"range",min:0,max:1,step:0.05,value:muted?0:vol,onChange:handleVol,"aria-label":"Volume",style:{width:"60px",cursor:"pointer",accentColor:"#eab308"}})
                 ]}),
                 (0,t.jsxs)("span",{style:{fontFamily:"monospace",fontSize:"0.75rem",color:"#94a3b8",fontWeight:700,marginLeft:"0.2rem"},children:[fmtVideoTime(curTime)," / ",fmtVideoTime(dur)]})
               ]}),
               (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.35rem",flexWrap:"wrap"},children:[
-                [0.75,1,1.25,1.5,2].map(sp=>(0,t.jsxs)("button",{type:"button",onClick:()=>changeSpeed(sp),style:{padding:"0.26rem 0.48rem",borderRadius:5,border:speed===sp?"1px solid #38bdf8":"1px solid #334155",background:speed===sp?"rgba(2,132,199,0.28)":"#0f172a",color:speed===sp?"#38bdf8":"#94a3b8",fontSize:"0.68rem",fontWeight:700,cursor:"pointer"},children:[sp,"x"]},sp)),
-                (0,t.jsxs)("button",{type:"button",onClick:togglePiP,title:"Picture-in-Picture",style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",padding:"0.28rem 0.58rem",borderRadius:6,border:"1px solid #334155",background:"#0f172a",color:"#cbd5e1",fontSize:"0.72rem",fontWeight:700,cursor:"pointer"},children:[
+                [0.75,1,1.25,1.5,2].map(sp=>(0,t.jsxs)("button",{type:"button",onClick:()=>changeSpeed(sp),style:{padding:"0.26rem 0.48rem",borderRadius:5,border:speed===sp?"1px solid #eab308":"1px solid #334155",background:speed===sp?"rgba(2,132,199,0.28)":"#0f172a",color:speed===sp?"#eab308":"#94a3b8",fontSize:"0.68rem",fontWeight:700,cursor:"pointer"},children:[sp,"x"]},sp)),
+                (0,t.jsxs)("button",{type:"button",onClick:togglePiP,title:"Picture-in-Picture",style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",padding:"0.28rem 0.58rem",borderRadius:6,border:"1px solid #334155",background:"#121316",color:"#cbd5e1",fontSize:"0.72rem",fontWeight:700,cursor:"pointer"},children:[
                   (0,t.jsx)("i",{className:"pi pi-clone",style:{fontSize:"0.7rem"}}),"PiP"
                 ]}),
-                (0,t.jsxs)("button",{type:"button",onClick:toggleFs,title:"Layar Penuh",style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.28rem 0.68rem",borderRadius:6,border:"1px solid #38bdf8",background:"#0284c7",color:"#f8fafc",fontSize:"0.72rem",fontWeight:700,cursor:"pointer"},children:[
+                (0,t.jsxs)("button",{type:"button",onClick:toggleFs,title:"Layar Penuh",style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.28rem 0.68rem",borderRadius:6,border:"1px solid #eab308",background:"#0284c7",color:"#f8fafc",fontSize:"0.72rem",fontWeight:700,cursor:"pointer"},children:[
                   (0,t.jsx)("i",{className:expanded?"pi pi-window-minimize":"pi pi-window-maximize",style:{fontSize:"0.72rem"}}),
                   expanded?"Keluar Layar Penuh":"Layar Penuh"
                 ]})
@@ -347,16 +347,16 @@ function CasSecureVideoPlayer({src:videoSrc,title:videoTitle,watermarkText,maxHe
             style:{display:"flex",alignItems:"center",gap:"0.4rem",flexWrap:"wrap",paddingTop:"0.35rem",borderTop:"1px solid rgba(148,163,184,0.12)"},
             children:[
               (0,t.jsxs)("span",{style:{fontSize:"0.68rem",fontWeight:800,color:"#94a3b8",display:"inline-flex",alignItems:"center",gap:"0.25rem",marginRight:"0.2rem"},children:[
-                (0,t.jsx)("i",{className:"pi pi-list",style:{fontSize:"0.68rem",color:"#38bdf8"}}),"Chapter Video:"
+                (0,t.jsx)("i",{className:"pi pi-list",style:{fontSize:"0.68rem",color:"#eab308"}}),"Chapter Video:"
               ]}),
               chapters.map((ch,idx)=>{
                 let isCurrent=curTime>=ch.sec&&(idx===chapters.length-1||curTime<chapters[idx+1].sec);
                 return(0,t.jsxs)("button",{
                   type:"button",
                   onClick:()=>seekToSec(ch.sec),
-                  style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",padding:"0.22rem 0.55rem",borderRadius:6,border:isCurrent?"1px solid #38bdf8":"1px solid #1e293b",background:isCurrent?"rgba(2,132,199,0.25)":"#0f172a",color:isCurrent?"#38bdf8":"#cbd5e1",fontSize:"0.68rem",fontWeight:700,cursor:"pointer"},
+                  style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",padding:"0.22rem 0.55rem",borderRadius:6,border:isCurrent?"1px solid #eab308":"1px solid #191b20",background:isCurrent?"rgba(2,132,199,0.25)":"#0f172a",color:isCurrent?"#eab308":"#cbd5e1",fontSize:"0.68rem",fontWeight:700,cursor:"pointer"},
                   children:[
-                    (0,t.jsx)("span",{style:{fontFamily:"monospace",color:"#38bdf8",fontWeight:800},children:ch.time}),
+                    (0,t.jsx)("span",{style:{fontFamily:"monospace",color:"#eab308",fontWeight:800},children:ch.time}),
                     (0,t.jsx)("span",{children:ch.label})
                   ]
                 },ch.time);
@@ -407,7 +407,7 @@ function CasSecurePdfViewer({src:pdfSrc,title:pdfTitle,fileName,watermarkText,ma
   themeCfg="sepia"===readTheme?{
     bg:"#f8f1e5",card:"#fdf8ef",text:"#3e2723",sub:"#5d4037",border:"#d7ccc8",accent:"#b45309"
   }:"dark"===readTheme?{
-    bg:"#090d16",card:"#111827",text:"#f8fafc",sub:"#cbd5e1",border:"#1e293b",accent:"#38bdf8"
+    bg:"#090d16",card:"#111827",text:"#f8fafc",sub:"#cbd5e1",border:"#191b20",accent:"#eab308"
   }:{
     bg:"#f8fafc",card:"#ffffff",text:"#0f172a",sub:"#334155",border:"#e2e8f0",accent:"#2563eb"
   },
@@ -425,16 +425,16 @@ function CasSecurePdfViewer({src:pdfSrc,title:pdfTitle,fileName,watermarkText,ma
     },
     children:[
       (0,t.jsxs)("div",{
-        style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.65rem",padding:"0.65rem 1rem",background:"linear-gradient(90deg,#0f172a 0%,#1e293b 100%)",borderBottom:"1px solid rgba(148,163,184,0.2)",color:"#f8fafc",flexWrap:"wrap"},
+        style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.65rem",padding:"0.65rem 1rem",background:"linear-gradient(90deg,#0f172a 0%,#191b20 100%)",borderBottom:"1px solid rgba(148,163,184,0.2)",color:"#f8fafc",flexWrap:"wrap"},
         children:[
           (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.5rem",minWidth:0},children:[
-            (0,t.jsx)("i",{className:"pi pi-book",style:{fontSize:"1rem",color:"#38bdf8"}}),
-            (0,t.jsx)("span",{style:{fontWeight:800,fontSize:"0.84rem",color:"#38bdf8"},children:"E-BOOK & WEBTOON READER"}),
+            (0,t.jsx)("i",{className:"pi pi-book",style:{fontSize:"1rem",color:"#eab308"}}),
+            (0,t.jsx)("span",{style:{fontWeight:800,fontSize:"0.84rem",color:"#eab308"},children:"E-BOOK & WEBTOON READER"}),
             (0,t.jsx)("span",{style:{color:"#64748b"},children:"|"}),
             (0,t.jsx)("span",{style:{fontWeight:700,fontSize:"0.84rem",color:"#f8fafc",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"},children:pdfTitle||fileName||"Buku Panduan Operasional CAS Bareskrim Polri"})
           ]}),
           (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.4rem",flexWrap:"wrap"},children:[
-            (0,t.jsxs)("div",{style:{display:"inline-flex",borderRadius:7,background:"#0f172a",padding:"0.14rem",border:"1px solid #334155",gap:"0.15rem"},children:[
+            (0,t.jsxs)("div",{style:{display:"inline-flex",borderRadius:7,background:"#121316",padding:"0.14rem",border:"1px solid #334155",gap:"0.15rem"},children:[
               (0,t.jsxs)("button",{type:"button",onClick:()=>setReadMode("webtoon"),style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",padding:"0.26rem 0.6rem",borderRadius:5,border:"none",background:"webtoon"===readMode?"#0284c7":"transparent",color:"webtoon"===readMode?"#fff":"#94a3b8",fontSize:"0.71rem",fontWeight:700,cursor:"pointer"},children:[
                 (0,t.jsx)("i",{className:"pi pi-arrows-v",style:{fontSize:"0.68rem"}}),"Scroll Vertikal Webtoon"
               ]}),
@@ -442,7 +442,7 @@ function CasSecurePdfViewer({src:pdfSrc,title:pdfTitle,fileName,watermarkText,ma
                 (0,t.jsx)("i",{className:"pi pi-book",style:{fontSize:"0.68rem"}}),"Halaman per Halaman E-Book"
               ]})
             ]}),
-            (0,t.jsxs)("div",{style:{display:"inline-flex",borderRadius:7,background:"#0f172a",padding:"0.14rem",border:"1px solid #334155",gap:"0.15rem"},children:[
+            (0,t.jsxs)("div",{style:{display:"inline-flex",borderRadius:7,background:"#121316",padding:"0.14rem",border:"1px solid #334155",gap:"0.15rem"},children:[
               [{id:"light",label:"Terang",icon:"pi pi-sun"},{id:"sepia",label:"Sepia Nyaman Mata",icon:"pi pi-eye"},{id:"dark",label:"Gelap",icon:"pi pi-moon"}].map(th=>(0,t.jsxs)("button",{
                 type:"button",
                 onClick:()=>setReadTheme(th.id),
@@ -450,9 +450,9 @@ function CasSecurePdfViewer({src:pdfSrc,title:pdfTitle,fileName,watermarkText,ma
                 children:[(0,t.jsx)("i",{className:th.icon,style:{fontSize:"0.66rem"}}),th.label]
               },th.id))
             ]}),
-            (0,t.jsxs)("div",{style:{display:"inline-flex",alignItems:"center",gap:"0.2rem",background:"#0f172a",padding:"0.14rem 0.3rem",borderRadius:7,border:"1px solid #334155"},children:[
+            (0,t.jsxs)("div",{style:{display:"inline-flex",alignItems:"center",gap:"0.2rem",background:"#121316",padding:"0.14rem 0.3rem",borderRadius:7,border:"1px solid #334155"},children:[
               (0,t.jsx)("button",{type:"button",onClick:()=>setZoomPct(z=>Math.max(70,z-10)),title:"Perkecil Huruf / Zoom",style:{border:"none",background:"transparent",color:"#cbd5e1",cursor:"pointer",padding:"0.2rem 0.35rem",fontSize:"0.72rem",fontWeight:800},children:(0,t.jsx)("i",{className:"pi pi-minus",style:{fontSize:"0.66rem"}})}),
-              (0,t.jsxs)("button",{type:"button",onClick:()=>setZoomPct(100),title:"Reset 100%",style:{border:"none",background:"#1e293b",color:"#38bdf8",borderRadius:4,padding:"0.16rem 0.45rem",fontSize:"0.71rem",fontFamily:"monospace",fontWeight:800,cursor:"pointer"},children:[zoomPct,"%"]}),
+              (0,t.jsxs)("button",{type:"button",onClick:()=>setZoomPct(100),title:"Reset 100%",style:{border:"none",background:"#191b20",color:"#eab308",borderRadius:4,padding:"0.16rem 0.45rem",fontSize:"0.71rem",fontFamily:"monospace",fontWeight:800,cursor:"pointer"},children:[zoomPct,"%"]}),
               (0,t.jsx)("button",{type:"button",onClick:()=>setZoomPct(z=>Math.min(160,z+10)),title:"Perbesar Huruf / Zoom",style:{border:"none",background:"transparent",color:"#cbd5e1",cursor:"pointer",padding:"0.2rem 0.35rem",fontSize:"0.72rem",fontWeight:800},children:(0,t.jsx)("i",{className:"pi pi-plus",style:{fontSize:"0.66rem"}})})
             ]}),
             baseSrc&&(0,t.jsxs)("a",{
@@ -466,7 +466,7 @@ function CasSecurePdfViewer({src:pdfSrc,title:pdfTitle,fileName,watermarkText,ma
             (0,t.jsxs)("button",{
               type:"button",
               onClick:toggleFs,
-              style:{display:"inline-flex",alignItems:"center",gap:"0.32rem",padding:"0.3rem 0.7rem",borderRadius:6,border:"1px solid #38bdf8",background:expanded?"#dc2626":"#0284c7",color:"#fff",fontSize:"0.71rem",fontWeight:800,cursor:"pointer"},
+              style:{display:"inline-flex",alignItems:"center",gap:"0.32rem",padding:"0.3rem 0.7rem",borderRadius:6,border:"1px solid #eab308",background:expanded?"#dc2626":"#0284c7",color:"#fff",fontSize:"0.71rem",fontWeight:800,cursor:"pointer"},
               children:[
                 (0,t.jsx)("i",{className:expanded?"pi pi-window-minimize":"pi pi-window-maximize",style:{fontSize:"0.7rem"}}),
                 expanded?"Kecilkan Layar":"Layar Penuh"
@@ -522,32 +522,32 @@ function CasSecurePdfViewer({src:pdfSrc,title:pdfTitle,fileName,watermarkText,ma
             },ep.ep))
           }),
           iframeSrc&&(0,t.jsxs)("div",{
-            style:{maxWidth:"58rem",width:"100%",margin:"0 auto",borderRadius:12,overflow:"hidden",border:`1px solid ${themeCfg.border}`,background:"#0f172a"},
+            style:{maxWidth:"58rem",width:"100%",margin:"0 auto",borderRadius:12,overflow:"hidden",border:`1px solid ${themeCfg.border}`,background:"#121316"},
             children:[
-              (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem",padding:"0.55rem 0.9rem",background:"#1e293b",color:"#e2e8f0",fontSize:"0.75rem",fontWeight:700,flexWrap:"wrap"},children:[
+              (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem",padding:"0.55rem 0.9rem",background:"#191b20",color:"#e2e8f0",fontSize:"0.75rem",fontWeight:700,flexWrap:"wrap"},children:[
                 (0,t.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",gap:"0.4rem"},children:[
                   (0,t.jsx)("i",{className:"pi pi-file-pdf",style:{color:"#f87171",fontSize:"0.88rem"}}),
                   "Lembar Dokumen PDF Asli (Scroll Kontinu di Dalam Halaman)"
                 ]}),
-                (0,t.jsxs)("button",{type:"button",onClick:()=>{setLoading(!0);setReloadKey(k=>k+1)},style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",padding:"0.22rem 0.55rem",borderRadius:5,border:"1px solid #475569",background:"#0f172a",color:"#cbd5e1",fontSize:"0.7rem",fontWeight:700,cursor:"pointer"},children:[
+                (0,t.jsxs)("button",{type:"button",onClick:()=>{setLoading(!0);setReloadKey(k=>k+1)},style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",padding:"0.22rem 0.55rem",borderRadius:5,border:"1px solid #475569",background:"#121316",color:"#cbd5e1",fontSize:"0.7rem",fontWeight:700,cursor:"pointer"},children:[
                   (0,t.jsx)("i",{className:"pi pi-refresh",style:{fontSize:"0.66rem"}}),"Muat Ulang PDF"
                 ]})
               ]}),
-              (0,t.jsxs)("div",{style:{position:"relative",width:"100%",minHeight:"540px",background:"#1e293b"},children:[
+              (0,t.jsxs)("div",{style:{position:"relative",width:"100%",minHeight:"540px",background:"#191b20"},children:[
                 (0,t.jsx)("iframe",{
                   key:`${reloadKey}-${zoomPct}-${baseSrc}`,
                   src:iframeSrc,
                   title:pdfTitle||"Dokumen Panduan PDF",
                   onLoad:()=>setLoading(!1),
-                  style:{width:"100%",height:expanded?"calc(100vh - 8rem)":"640px",border:"none",display:"block",background:"#1e293b"}
+                  style:{width:"100%",height:expanded?"calc(100vh - 8rem)":"640px",border:"none",display:"block",background:"#191b20"}
                 }),
                 watermarkText&&(0,t.jsxs)("div",{
-                  style:{position:"absolute",...curWmStyle,pointerEvents:"none",zIndex:5,padding:"0.26rem 0.65rem",borderRadius:6,background:"rgba(15,23,42,0.68)",border:"1px solid rgba(56,189,248,0.28)",color:"rgba(248,250,252,0.85)",fontSize:"0.66rem",fontWeight:700,fontFamily:"monospace",display:"inline-flex",alignItems:"center",gap:"0.3rem"},
-                  children:[(0,t.jsx)("i",{className:"pi pi-shield",style:{fontSize:"0.66rem",color:"#38bdf8"}}),"INTERNAL POLRI - ",watermarkText]
+                  style:{position:"absolute",...curWmStyle,pointerEvents:"none",zIndex:5,padding:"0.26rem 0.65rem",borderRadius:6,background:"rgba(15,23,42,0.68)",border:"1px solid rgba(202, 138, 4, 0.3)",color:"rgba(248,250,252,0.85)",fontSize:"0.66rem",fontWeight:700,fontFamily:"monospace",display:"inline-flex",alignItems:"center",gap:"0.3rem"},
+                  children:[(0,t.jsx)("i",{className:"pi pi-shield",style:{fontSize:"0.66rem",color:"#eab308"}}),"INTERNAL POLRI - ",watermarkText]
                 }),
                 loading&&(0,t.jsx)("div",{
                   style:{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",background:"rgba(2,6,23,0.45)",pointerEvents:"none",zIndex:3},
-                  children:(0,t.jsxs)("div",{style:{display:"inline-flex",alignItems:"center",gap:"0.4rem",padding:"0.55rem 1rem",borderRadius:6,background:"rgba(15,23,42,0.88)",border:"1px solid rgba(56,189,248,0.4)",color:"#38bdf8",fontSize:"0.78rem",fontWeight:700},children:[
+                  children:(0,t.jsxs)("div",{style:{display:"inline-flex",alignItems:"center",gap:"0.4rem",padding:"0.55rem 1rem",borderRadius:6,background:"rgba(15,23,42,0.88)",border:"1px solid rgba(202, 138, 4, 0.3)",color:"#eab308",fontSize:"0.78rem",fontWeight:700},children:[
                     (0,t.jsx)("i",{className:"pi pi-spin pi-spinner",style:{fontSize:"0.8rem"}}),"Memuat dokumen PDF..."
                   ]})
                 })
@@ -945,10 +945,10 @@ e.s(["default",0,function(){
       style:{display:"grid",gap:"0.95rem"},
       children:[
         (0,t.jsxs)("div",{
-          style:{padding:"0.9rem 1rem",borderRadius:10,background:isDarkPortal?"rgba(15,23,42,0.85)":"#f8fafc",border:isDarkPortal?"1px solid rgba(56,189,248,0.28)":"1px solid #e2e8f0",color:isDarkPortal?"#cbd5e1":"#334155",fontSize:"0.82rem",lineHeight:1.5},
+          style:{padding:"0.9rem 1rem",borderRadius:10,background:isDarkPortal?"rgba(15,23,42,0.85)":"#f8fafc",border:isDarkPortal?"1px solid rgba(202, 138, 4, 0.3)":"1px solid #e2e8f0",color:isDarkPortal?"#cbd5e1":"#334155",fontSize:"0.82rem",lineHeight:1.5},
           children:[
             (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem",flexWrap:"wrap",marginBottom:"0.35rem"},children:[
-              (0,t.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",fontSize:"0.7rem",fontWeight:800,padding:"0.15rem 0.55rem",borderRadius:6,background:pInfo?.tipe==="VIDEO"?"rgba(220,38,38,0.18)":"rgba(37,99,235,0.18)",color:pInfo?.tipe==="VIDEO"?"#f87171":"#60a5fa",border:pInfo?.tipe==="VIDEO"?"1px solid rgba(248,113,113,0.35)":"1px solid rgba(96,165,250,0.35)"},children:[
+              (0,t.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",fontSize:"0.7rem",fontWeight:800,padding:"0.15rem 0.55rem",borderRadius:6,background:pInfo?.tipe==="VIDEO"?"rgba(220,38,38,0.18)":"rgba(185, 28, 28, 0.12)",color:pInfo?.tipe==="VIDEO"?"#f87171":"#60a5fa",border:pInfo?.tipe==="VIDEO"?"1px solid rgba(248,113,113,0.35)":"1px solid rgba(96,165,250,0.35)"},children:[
                 (0,t.jsx)("i",{className:pInfo?.tipe==="VIDEO"?"pi pi-video":"pi pi-book",style:{fontSize:"0.72rem"}}),
                 pInfo?.tipe==="VIDEO"?"VIDEO TUTORIAL TERENKRIPSI":"DOKUMEN PANDUAN TERENKRIPSI"
               ]}),
@@ -956,7 +956,7 @@ e.s(["default",0,function(){
             ]}),
             (0,t.jsx)("div",{style:{fontWeight:800,fontSize:"0.98rem",color:isDarkPortal?"#f8fafc":"#0f172a",marginBottom:"0.25rem"},children:pInfo?.judul||"Materi Panduan Operasional CAS Bareskrim Polri"}),
             pInfo?.deskripsi&&(0,t.jsx)("div",{style:{fontSize:"0.78rem",color:isDarkPortal?"#94a3b8":"#475569",marginBottom:"0.35rem"},children:pInfo.deskripsi}),
-            (0,t.jsxs)("div",{style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",fontSize:"0.76rem",color:isDarkPortal?"#38bdf8":"#1d4ed8",fontWeight:600},children:[
+            (0,t.jsxs)("div",{style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",fontSize:"0.76rem",color:isDarkPortal?"#eab308":"#1d4ed8",fontWeight:600},children:[
               (0,t.jsx)("i",{className:"pi pi-lock",style:{fontSize:"0.75rem"}}),
               "Akses Eksternal: Wajib verifikasi NRP/NIP & Captcha sebelum membuka materi panduan."
             ]})
@@ -966,8 +966,8 @@ e.s(["default",0,function(){
         (0,t.jsxs)("div",{children:[
           (0,t.jsx)("label",{style:{display:"block",fontSize:"0.78rem",fontWeight:700,color:isDarkPortal?"#e2e8f0":"#334155",marginBottom:"0.38rem"},children:"1. Pilih Jenis Personel *"}),
           (0,t.jsxs)("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.55rem"},children:[
-            (0,t.jsxs)("button",{type:"button",onClick:()=>setGateForm(s=>({...s,jenis_personel:"ANGGOTA_POLRI",nrp_nip:""})),style:{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:"0.4rem",padding:"0.6rem 0.75rem",borderRadius:8,border:gateForm.jenis_personel==="ANGGOTA_POLRI"?"2px solid #38bdf8":isDarkPortal?"1px solid #334155":"1px solid #cbd5e1",background:gateForm.jenis_personel==="ANGGOTA_POLRI"?isDarkPortal?"rgba(2,132,199,0.28)":"#eff6ff":isDarkPortal?"#0f172a":"#fff",color:gateForm.jenis_personel==="ANGGOTA_POLRI"?isDarkPortal?"#38bdf8":"#1d4ed8":isDarkPortal?"#94a3b8":"#475569",fontWeight:700,fontSize:"0.82rem",cursor:"pointer"},children:[(0,t.jsx)("i",{className:"pi pi-id-card"}),"Anggota Polri (NRP)"]}),
-            (0,t.jsxs)("button",{type:"button",onClick:()=>setGateForm(s=>({...s,jenis_personel:"PNS_POLRI",nrp_nip:""})),style:{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:"0.4rem",padding:"0.6rem 0.75rem",borderRadius:8,border:gateForm.jenis_personel==="PNS_POLRI"?"2px solid #38bdf8":isDarkPortal?"1px solid #334155":"1px solid #cbd5e1",background:gateForm.jenis_personel==="PNS_POLRI"?isDarkPortal?"rgba(2,132,199,0.28)":"#eff6ff":isDarkPortal?"#0f172a":"#fff",color:gateForm.jenis_personel==="PNS_POLRI"?isDarkPortal?"#38bdf8":"#1d4ed8":isDarkPortal?"#94a3b8":"#475569",fontWeight:700,fontSize:"0.82rem",cursor:"pointer"},children:[(0,t.jsx)("i",{className:"pi pi-user"}),"PNS Polri (NIP)"]})
+            (0,t.jsxs)("button",{type:"button",onClick:()=>setGateForm(s=>({...s,jenis_personel:"ANGGOTA_POLRI",nrp_nip:""})),style:{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:"0.4rem",padding:"0.6rem 0.75rem",borderRadius:8,border:gateForm.jenis_personel==="ANGGOTA_POLRI"?"2px solid #eab308":isDarkPortal?"1px solid #334155":"1px solid #cbd5e1",background:gateForm.jenis_personel==="ANGGOTA_POLRI"?isDarkPortal?"rgba(2,132,199,0.28)":"#eff6ff":isDarkPortal?"#0f172a":"#fff",color:gateForm.jenis_personel==="ANGGOTA_POLRI"?isDarkPortal?"#eab308":"#1d4ed8":isDarkPortal?"#94a3b8":"#475569",fontWeight:700,fontSize:"0.82rem",cursor:"pointer"},children:[(0,t.jsx)("i",{className:"pi pi-id-card"}),"Anggota Polri (NRP)"]}),
+            (0,t.jsxs)("button",{type:"button",onClick:()=>setGateForm(s=>({...s,jenis_personel:"PNS_POLRI",nrp_nip:""})),style:{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:"0.4rem",padding:"0.6rem 0.75rem",borderRadius:8,border:gateForm.jenis_personel==="PNS_POLRI"?"2px solid #eab308":isDarkPortal?"1px solid #334155":"1px solid #cbd5e1",background:gateForm.jenis_personel==="PNS_POLRI"?isDarkPortal?"rgba(2,132,199,0.28)":"#eff6ff":isDarkPortal?"#0f172a":"#fff",color:gateForm.jenis_personel==="PNS_POLRI"?isDarkPortal?"#eab308":"#1d4ed8":isDarkPortal?"#94a3b8":"#475569",fontWeight:700,fontSize:"0.82rem",cursor:"pointer"},children:[(0,t.jsx)("i",{className:"pi pi-user"}),"PNS Polri (NIP)"]})
           ]})
         ]}),
         (0,t.jsxs)("div",{children:[
@@ -984,12 +984,12 @@ e.s(["default",0,function(){
         (0,t.jsxs)("div",{children:[
           (0,t.jsx)("label",{style:{display:"block",fontSize:"0.78rem",fontWeight:700,color:isDarkPortal?"#e2e8f0":"#334155",marginBottom:"0.35rem"},children:"4. Kode Keamanan Captcha *"}),
           (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.6rem",flexWrap:"wrap"},children:[
-            challengeLoading?(0,t.jsx)("div",{style:{width:"200px",height:"60px",borderRadius:8,background:"#0f172a",border:"1px solid #334155",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"0.76rem",color:"#94a3b8"},children:"Memuat Captcha..."}):svgUrl&&(0,t.jsx)("img",{src:svgUrl,alt:"Captcha 6 Karakter",style:{width:"200px",height:"60px",borderRadius:8,border:"1px solid #334155",display:"block"}}),
+            challengeLoading?(0,t.jsx)("div",{style:{width:"200px",height:"60px",borderRadius:8,background:"#121316",border:"1px solid #334155",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"0.76rem",color:"#94a3b8"},children:"Memuat Captcha..."}):svgUrl&&(0,t.jsx)("img",{src:svgUrl,alt:"Captcha 6 Karakter",style:{width:"200px",height:"60px",borderRadius:8,border:"1px solid #334155",display:"block"}}),
             (0,t.jsxs)("button",{type:"button",onClick:()=>{setGateForm(s=>({...s,captcha_answer:""})),loadShareChallenge(shareToken,targetPanduanId)},title:"Muat ulang kode Captcha",style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",height:"42px",padding:"0 0.8rem",borderRadius:8,border:isDarkPortal?"1px solid #334155":"1px solid #cbd5e1",background:isDarkPortal?"#0f172a":"#f8fafc",color:isDarkPortal?"#e2e8f0":"#334155",cursor:"pointer",fontSize:"0.76rem",fontWeight:700},children:[(0,t.jsx)("i",{className:"pi pi-refresh"}),"Ganti"]}),
             (0,t.jsx)("input",{type:"text",required:!0,maxLength:6,value:gateForm.captcha_answer,onChange:e=>setGateForm(s=>({...s,captcha_answer:e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"")})),placeholder:"Ketik 6 karakter kode",style:{flex:"1 1 12rem",height:"42px",padding:"0 0.85rem",borderRadius:8,border:isDarkPortal?"1px solid #334155":"1px solid #cbd5e1",background:isDarkPortal?"#0f172a":"#fff",color:isDarkPortal?"#f8fafc":"#0f172a",fontSize:"0.92rem",fontWeight:700,fontFamily:"monospace",letterSpacing:"0.12em",boxSizing:"border-box"}})
           ]})
         ]}),
-        (0,t.jsx)("div",{style:{display:"flex",justifyContent:"flex-end",gap:"0.55rem",marginTop:"0.35rem",paddingTop:"0.75rem",borderTop:isDarkPortal?"1px solid rgba(148,163,184,0.16)":"1px solid #e2e8f0"},children:(0,t.jsxs)("button",{type:"submit",disabled:gateSubmitting||challengeLoading,style:{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:"0.45rem",width:"100%",padding:"0.68rem 1.25rem",borderRadius:8,border:"none",background:"linear-gradient(135deg,#0284c7 0%,#2563eb 100%)",color:"#fff",fontWeight:800,fontSize:"0.86rem",cursor:"pointer"},children:[(0,t.jsx)("i",{className:gateSubmitting?"pi pi-spin pi-spinner":"pi pi-unlock"}),gateSubmitting?"Memverifikasi Identitas...":"Verifikasi Identitas & Buka Panduan"]})})
+        (0,t.jsx)("div",{style:{display:"flex",justifyContent:"flex-end",gap:"0.55rem",marginTop:"0.35rem",paddingTop:"0.75rem",borderTop:isDarkPortal?"1px solid rgba(148,163,184,0.16)":"1px solid #e2e8f0"},children:(0,t.jsxs)("button",{type:"submit",disabled:gateSubmitting||challengeLoading,style:{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:"0.45rem",width:"100%",padding:"0.68rem 1.25rem",borderRadius:8,border:"none",background:"#b91c1c",color:"#fff",fontWeight:800,fontSize:"0.86rem",cursor:"pointer"},children:[(0,t.jsx)("i",{className:gateSubmitting?"pi pi-spin pi-spinner":"pi pi-unlock"}),gateSubmitting?"Memverifikasi Identitas...":"Verifikasi Identitas & Buka Panduan"]})})
       ]
     });
   };
@@ -997,11 +997,11 @@ e.s(["default",0,function(){
   if(isStandaloneShareMode&&!hasAuthToken){
     let wmText=f?`${f.verified_by?.nama||"PERSONEL POLRI"} (${f.verified_by?.nrp_nip||"-"}) - ${f.verified_by?.ts||""}`:"";
     return(0,t.jsxs)("div",{
-      style:{minHeight:"100vh",background:"radial-gradient(circle at top,#1e293b 0%,#090d16 70%)",color:"#f8fafc",padding:"1.25rem 1rem 3rem",boxSizing:"border-box"},
+      style:{minHeight:"100vh",background:"radial-gradient(circle at top,#191b20 0%,#090d16 70%)",color:"#f8fafc",padding:"1.25rem 1rem 3rem",boxSizing:"border-box"},
       children:[
-        (0,t.jsxs)("div",{style:{maxWidth:"74rem",margin:"0 auto 1.5rem",padding:"0.9rem 1.25rem",borderRadius:12,background:"rgba(15,23,42,0.88)",border:"1px solid rgba(56,189,248,0.28)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"1rem",flexWrap:"wrap"},children:[
+        (0,t.jsxs)("div",{style:{maxWidth:"74rem",margin:"0 auto 1.5rem",padding:"0.9rem 1.25rem",borderRadius:12,background:"rgba(15,23,42,0.88)",border:"1px solid rgba(202, 138, 4, 0.3)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"1rem",flexWrap:"wrap"},children:[
           (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.85rem"},children:[
-            (0,t.jsx)("div",{style:{width:"2.75rem",height:"2.75rem",borderRadius:10,background:"linear-gradient(135deg,#0284c7,#1e3a8a)",display:"flex",alignItems:"center",justifyContent:"center",border:"1px solid rgba(56,189,248,0.5)"},children:(0,t.jsx)("i",{className:"pi pi-shield",style:{fontSize:"1.25rem",color:"#fff"}})}),
+            (0,t.jsx)("div",{style:{width:"2.75rem",height:"2.75rem",borderRadius:10,background:"#b91c1c",display:"flex",alignItems:"center",justifyContent:"center",border:"1px solid rgba(56,189,248,0.5)"},children:(0,t.jsx)("i",{className:"pi pi-shield",style:{fontSize:"1.25rem",color:"#fff"}})}),
             (0,t.jsxs)("div",{children:[
               (0,t.jsx)("div",{style:{fontSize:"0.98rem",fontWeight:800,letterSpacing:"0.02em",color:"#f8fafc"},children:"PORTAL AKSES EKSTERNAL PANDUAN TERENKRIPSI"}),
               (0,t.jsx)("div",{style:{fontSize:"0.74rem",color:"#94a3b8",fontWeight:600},children:"CRIMINAL ANALYTICS SYSTEM (CAS) — ROBINOPSNAL BARESKRIM POLRI"})
@@ -1009,12 +1009,12 @@ e.s(["default",0,function(){
           ]}),
           (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.6rem",flexWrap:"wrap"},children:[
             (0,t.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.35rem 0.75rem",borderRadius:6,background:"rgba(16,185,129,0.12)",border:"1px solid rgba(16,185,129,0.35)",color:"#34d399",fontSize:"0.72rem",fontWeight:700},children:[(0,t.jsx)("i",{className:"pi pi-lock"}),"AES-256-GCM Protected Stream"]}),
-            (0,t.jsxs)("a",{href:"/login",style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.4rem 0.85rem",borderRadius:8,border:"1px solid #334155",background:"#1e293b",color:"#cbd5e1",fontSize:"0.75rem",fontWeight:700,textDecoration:"none"},children:[(0,t.jsx)("i",{className:"pi pi-sign-in"}),"Masuk Aplikasi CAS"]})
+            (0,t.jsxs)("a",{href:"/login",style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.4rem 0.85rem",borderRadius:8,border:"1px solid #334155",background:"#191b20",color:"#cbd5e1",fontSize:"0.75rem",fontWeight:700,textDecoration:"none"},children:[(0,t.jsx)("i",{className:"pi pi-sign-in"}),"Masuk Aplikasi CAS"]})
           ]})
         ]}),
-        !f||!f.url?(0,t.jsxs)("div",{style:{maxWidth:"38rem",margin:"1.5rem auto",padding:"1.5rem",borderRadius:12,background:"rgba(15,23,42,0.92)",border:"1px solid rgba(56,189,248,0.32)"},children:[
+        !f||!f.url?(0,t.jsxs)("div",{style:{maxWidth:"38rem",margin:"1.5rem auto",padding:"1.5rem",borderRadius:12,background:"rgba(15,23,42,0.92)",border:"1px solid rgba(202, 138, 4, 0.3)"},children:[
           (0,t.jsxs)("div",{style:{marginBottom:"1rem",paddingBottom:"0.75rem",borderBottom:"1px solid rgba(148,163,184,0.16)"},children:[
-            (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.45rem",fontSize:"1.05rem",fontWeight:800,color:"#f8fafc"},children:[(0,t.jsx)("i",{className:"pi pi-shield",style:{color:"#38bdf8"}}),"Verifikasi Identitas Akses Panduan CAS"]}),
+            (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.45rem",fontSize:"1.05rem",fontWeight:800,color:"#f8fafc"},children:[(0,t.jsx)("i",{className:"pi pi-shield",style:{color:"#eab308"}}),"Verifikasi Identitas Akses Panduan CAS"]}),
             (0,t.jsx)("div",{style:{fontSize:"0.78rem",color:"#94a3b8",marginTop:"0.2rem"},children:"Verifikasi NRP/NIP & Captcha diperlukan untuk membuka proteksi dokumen PDF maupun video tutorial."})
           ]}),
           renderGateFormContent(!0)
@@ -1079,7 +1079,7 @@ e.s(["default",0,function(){
             canMutatePanduan&&(0,t.jsxs)("button",{
               type:"button",
               onClick:()=>{setFormData({id:null,judul:"",deskripsi:"",kategori:"Umum",tipe:"PDF",urutan:0});setFormFile(null);setFormErr("");setFormOpen(!0)},
-              style:{display:"inline-flex",alignItems:"center",gap:"0.4rem",padding:"0.46rem 0.92rem",borderRadius:8,border:"none",background:"linear-gradient(135deg,#0284c7 0%,#1d4ed8 100%)",color:"#fff",fontSize:"0.78rem",fontWeight:800,cursor:"pointer",boxShadow:"0 4px 12px rgba(29,78,216,0.25)"},
+              style:{display:"inline-flex",alignItems:"center",gap:"0.4rem",padding:"0.46rem 0.92rem",borderRadius:8,border:"none",background:"#b91c1c",color:"#fff",fontSize:"0.78rem",fontWeight:800,cursor:"pointer",boxShadow:"0 4px 12px rgba(29,78,216,0.25)"},
               children:[(0,t.jsx)("i",{className:"pi pi-plus",style:{fontSize:"0.75rem"}}),"Unggah Materi Baru"]
             })
           ]})
@@ -1131,13 +1131,13 @@ e.s(["default",0,function(){
             (0,t.jsx)("button",{
               type:"button",
               onClick:()=>setFilterKat("ALL"),
-              style:{padding:"0.26rem 0.65rem",borderRadius:999,border:"ALL"===filterKat?"1px solid #2563eb":"1px solid var(--cas-border)",background:"ALL"===filterKat?"rgba(37,99,235,0.14)":"var(--cas-surface-subtle)",color:"ALL"===filterKat?"#2563eb":"var(--cas-text-secondary)",fontSize:"0.72rem",fontWeight:700,cursor:"pointer"},
+              style:{padding:"0.26rem 0.65rem",borderRadius:999,border:"ALL"===filterKat?"1px solid #2563eb":"1px solid var(--cas-border)",background:"ALL"===filterKat?"rgba(185, 28, 28, 0.12)":"var(--cas-surface-subtle)",color:"ALL"===filterKat?"#2563eb":"var(--cas-text-secondary)",fontSize:"0.72rem",fontWeight:700,cursor:"pointer"},
               children:"Semua Topik"
             }),
             categories.map(kat=>(0,t.jsx)("button",{
               type:"button",
               onClick:()=>setFilterKat(kat),
-              style:{padding:"0.26rem 0.65rem",borderRadius:999,border:filterKat===kat?"1px solid #2563eb":"1px solid var(--cas-border)",background:filterKat===kat?"rgba(37,99,235,0.14)":"var(--cas-surface-subtle)",color:filterKat===kat?"#2563eb":"var(--cas-text-secondary)",fontSize:"0.72rem",fontWeight:700,cursor:"pointer"},
+              style:{padding:"0.26rem 0.65rem",borderRadius:999,border:filterKat===kat?"1px solid #2563eb":"1px solid var(--cas-border)",background:filterKat===kat?"rgba(185, 28, 28, 0.12)":"var(--cas-surface-subtle)",color:filterKat===kat?"#2563eb":"var(--cas-text-secondary)",fontSize:"0.72rem",fontWeight:700,cursor:"pointer"},
               children:kat
             },kat))
           ]})
@@ -1181,7 +1181,7 @@ e.s(["default",0,function(){
                 (0,t.jsx)("td",{style:{padding:"0.55rem 0.85rem"},children:(0,t.jsx)(i.Tag,{value:"AKTIF"===item.status?"Aktif":"Nonaktif",severity:"AKTIF"===item.status?"success":"danger",style:{fontSize:"0.66rem"}})}),
                 (0,t.jsx)("td",{style:{padding:"0.55rem 0.85rem",textAlign:"center",fontSize:"0.76rem"},children:item.urutan||0}),
                 (0,t.jsx)("td",{style:{padding:"0.55rem 0.85rem",textAlign:"right",whiteSpace:"nowrap"},children:(0,t.jsxs)("div",{style:{display:"inline-flex",gap:"0.3rem",alignItems:"center"},children:[
-                  (0,t.jsxs)("button",{type:"button",onClick:()=>openInternalGuideDirect(item,!1),style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",padding:"0.26rem 0.55rem",borderRadius:6,border:"1px solid rgba(59,130,246,0.35)",background:"rgba(37,99,235,0.12)",color:"#2563eb",fontSize:"0.72rem",fontWeight:700,cursor:"pointer"},children:[
+                  (0,t.jsxs)("button",{type:"button",onClick:()=>openInternalGuideDirect(item,!1),style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",padding:"0.26rem 0.55rem",borderRadius:6,border:"1px solid rgba(202, 138, 4, 0.3)",background:"rgba(185, 28, 28, 0.12)",color:"#2563eb",fontSize:"0.72rem",fontWeight:700,cursor:"pointer"},children:[
                     (0,t.jsx)("i",{className:"VIDEO"===item.tipe?"pi pi-play":"pi pi-eye",style:{fontSize:"0.7rem"}}),
                     "VIDEO"===item.tipe?"Putar":"Buka"
                   ]}),
@@ -1209,7 +1209,7 @@ e.s(["default",0,function(){
           /* 1. YOUTUBE THEATER PLAYER STAGE (WHEN A VIDEO IS SELECTED FOR THEATER PLAYBACK) */
           theaterVideo&&(0,t.jsxs)("div",{
             className:"cms-card",
-            style:{borderRadius:14,padding:"1rem",background:"#090d16",border:"1px solid rgba(56,189,248,0.35)"},
+            style:{borderRadius:14,padding:"1rem",background:"#090d16",border:"1px solid rgba(202, 138, 4, 0.3)"},
             children:[
               (0,t.jsx)(CasSecureVideoPlayer,{
                 src:theaterVideo.stream_url||theaterVideo.url,
@@ -1251,7 +1251,7 @@ e.s(["default",0,function(){
                     children:[
                       /* 16:9 YOUTUBE THUMBNAIL / INLINE VIDEO STAGE */
                       (0,t.jsxs)("div",{
-                        style:{position:"relative",width:"100%",aspectRatio:"16 / 9",background:"linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#090d16 100%)",overflow:"hidden",display:"flex",alignItems:"center",justifyContent:"center"},
+                        style:{position:"relative",width:"100%",aspectRatio:"16 / 9",background:"linear-gradient(135deg,#0f172a 0%,#191b20 55%,#090d16 100%)",overflow:"hidden",display:"flex",alignItems:"center",justifyContent:"center"},
                         children:[
                           isPlayingInline?(0,t.jsx)("video",{
                             src:item.stream_url||item.url,
@@ -1270,7 +1270,7 @@ e.s(["default",0,function(){
                             /* Top-left HD + Category Badge */
                             (0,t.jsxs)("div",{style:{position:"absolute",top:"0.6rem",left:"0.65rem",display:"flex",alignItems:"center",gap:"0.35rem",zIndex:2},children:[
                               (0,t.jsx)("span",{style:{padding:"0.15rem 0.45rem",borderRadius:5,background:"#dc2626",color:"#fff",fontSize:"0.64rem",fontWeight:800,letterSpacing:"0.04em"},children:"HD 1080p"}),
-                              (0,t.jsx)("span",{style:{padding:"0.15rem 0.5rem",borderRadius:5,background:"rgba(15,23,42,0.78)",color:"#38bdf8",fontSize:"0.65rem",fontWeight:700,border:"1px solid rgba(56,189,248,0.3)"},children:item.kategori||"Tutorial CAS"})
+                              (0,t.jsx)("span",{style:{padding:"0.15rem 0.5rem",borderRadius:5,background:"rgba(15,23,42,0.78)",color:"#eab308",fontSize:"0.65rem",fontWeight:700,border:"1px solid rgba(202, 138, 4, 0.3)"},children:item.kategori||"Tutorial CAS"})
                             ]}),
                             /* Top-right Theater Mode button */
                             (0,t.jsx)("button",{
@@ -1296,7 +1296,7 @@ e.s(["default",0,function(){
                             /* Bottom-left Step Count Badge */
                             (0,t.jsxs)("span",{
                               style:{position:"absolute",bottom:"0.55rem",left:"0.65rem",zIndex:2,padding:"0.14rem 0.48rem",borderRadius:5,background:"rgba(15,23,42,0.82)",color:"#cbd5e1",fontSize:"0.66rem",fontWeight:700,display:"inline-flex",alignItems:"center",gap:"0.25rem"},
-                              children:[(0,t.jsx)("i",{className:"pi pi-list",style:{fontSize:"0.62rem",color:"#38bdf8"}}),stepBadge," Langkah"]
+                              children:[(0,t.jsx)("i",{className:"pi pi-list",style:{fontSize:"0.62rem",color:"#eab308"}}),stepBadge," Langkah"]
                             })
                           ]})
                         ]
@@ -1338,7 +1338,7 @@ e.s(["default",0,function(){
                                   type:"button",
                                   onClick:ev=>copyEncryptedShareLink(item,ev),
                                   title:"Salin tautan berbagi",
-                                  style:{padding:"0.28rem 0.5rem",borderRadius:6,border:"1px solid rgba(59,130,246,0.35)",background:"rgba(37,99,235,0.1)",color:"#2563eb",fontSize:"0.7rem",fontWeight:700,cursor:"pointer",display:"inline-flex",alignItems:"center",gap:"0.25rem"},
+                                  style:{padding:"0.28rem 0.5rem",borderRadius:6,border:"1px solid rgba(202, 138, 4, 0.3)",background:"rgba(37,99,235,0.1)",color:"#2563eb",fontSize:"0.7rem",fontWeight:700,cursor:"pointer",display:"inline-flex",alignItems:"center",gap:"0.25rem"},
                                   children:[(0,t.jsx)("i",{className:"pi pi-share-alt",style:{fontSize:"0.68rem"}})]
                                 }),
                                 isSuperAdmin&&canMutatePanduan&&!String(item.id).startsWith("builtin-")&&(0,t.jsx)("button",{
@@ -1414,7 +1414,7 @@ e.s(["default",0,function(){
                             type:"button",
                             onClick:ev=>copyEncryptedShareLink(doc,ev),
                             title:"Salin tautan berbagi",
-                            style:{padding:"0.24rem 0.5rem",borderRadius:6,border:"1px solid rgba(59,130,246,0.35)",background:"rgba(37,99,235,0.1)",color:"#2563eb",fontSize:"0.68rem",fontWeight:700,cursor:"pointer"},
+                            style:{padding:"0.24rem 0.5rem",borderRadius:6,border:"1px solid rgba(202, 138, 4, 0.3)",background:"rgba(37,99,235,0.1)",color:"#2563eb",fontSize:"0.68rem",fontWeight:700,cursor:"pointer"},
                             children:(0,t.jsx)("i",{className:"pi pi-share-alt",style:{fontSize:"0.66rem"}})
                           })
                         ]})
@@ -1504,17 +1504,17 @@ e.s(["default",0,function(){
             (0,t.jsxs)("div",{children:[
               (0,t.jsx)("label",{style:{display:"block",fontSize:"0.78rem",fontWeight:700,color:"var(--cas-text-secondary)",marginBottom:"0.25rem"},children:null!==formData.id?"Ganti Berkas (Opsional — Maks 1 GB)":"Pilih Berkas Panduan (Maks 1 GB) *"}),
               (0,t.jsx)("input",{type:"file",disabled:formSaving,accept:"VIDEO"===formData.tipe?"video/*":"application/pdf",onChange:ev=>{let fObj=ev.target.files?.[0]||null;setFormFile(fObj);if(fObj){setTotalBytes(fObj.size||0),setUploadedBytes(0),setUploadProgress(0)}},style:{width:"100%",fontSize:"0.8rem"}}),
-              formFile&&!formSaving&&(0,t.jsxs)("div",{style:{marginTop:"0.38rem",padding:"0.42rem 0.68rem",borderRadius:8,background:"rgba(37,99,235,0.08)",border:"1px solid rgba(59,130,246,0.28)",fontSize:"0.75rem",color:"var(--cas-text-secondary)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem",flexWrap:"wrap"},children:[
+              formFile&&!formSaving&&(0,t.jsxs)("div",{style:{marginTop:"0.38rem",padding:"0.42rem 0.68rem",borderRadius:8,background:"rgba(37,99,235,0.08)",border:"1px solid rgba(202, 138, 4, 0.3)",fontSize:"0.75rem",color:"var(--cas-text-secondary)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem",flexWrap:"wrap"},children:[
                 (0,t.jsxs)("span",{style:{fontWeight:700,color:"var(--cas-text-primary)",wordBreak:"break-all",display:"inline-flex",alignItems:"center",gap:"0.35rem"},children:[(0,t.jsx)("i",{className:"pi pi-paperclip"}),formFile.name]}),
                 (0,t.jsx)("span",{style:{fontWeight:800,color:"#2563eb",fontFamily:"monospace"},children:fmtMbId(formFile.size)})
               ]})
             ]}),
-            formSaving&&formFile&&(0,t.jsxs)("div",{style:{padding:"0.85rem 1rem",borderRadius:12,background:"rgba(37,99,235,0.06)",border:"1px solid rgba(37,99,235,0.35)",display:"grid",gap:"0.55rem"},children:[
+            formSaving&&formFile&&(0,t.jsxs)("div",{style:{padding:"0.85rem 1rem",borderRadius:12,background:"rgba(37,99,235,0.06)",border:"1px solid rgba(185, 28, 28, 0.28)",display:"grid",gap:"0.55rem"},children:[
               (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem"},children:[
                 (0,t.jsxs)("span",{style:{fontSize:"0.8rem",fontWeight:800,color:"#1d4ed8",display:"inline-flex",alignItems:"center",gap:"0.35rem"},children:[(0,t.jsx)("i",{className:"pi pi-spin pi-spinner"}),uploadProgress<100?"Mengunggah berkas ke server CAS...":"Menyimpan ke storage MinIO..."]}),
                 (0,t.jsxs)("span",{style:{fontFamily:"monospace",fontSize:"0.78rem",fontWeight:800,color:"#1d4ed8"},children:[uploadProgress,"%"]})
               ]}),
-              (0,t.jsx)("div",{style:{width:"100%",height:"10px",borderRadius:999,background:"#e2e8f0",overflow:"hidden"},children:(0,t.jsx)("div",{style:{width:`${Math.max(4,uploadProgress)}%`,height:"100%",background:"#2563eb"}})}),
+              (0,t.jsx)("div",{style:{width:"100%",height:"10px",borderRadius:999,background:"#e2e8f0",overflow:"hidden"},children:(0,t.jsx)("div",{style:{width:`${Math.max(4,uploadProgress)}%`,height:"100%",background:"#b91c1c"}})}),
               (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",fontSize:"0.74rem",fontFamily:"monospace"},children:[
                 (0,t.jsxs)("span",{children:[fmtMbId(uploadedBytes)," / ",fmtMbId(totalBytes||formFile.size)]}),
                 (0,t.jsxs)("span",{children:[fmtSpeedId(uploadSpeedBps)," - ",fmtEtaId(uploadEtaSec)]})
@@ -1522,7 +1522,7 @@ e.s(["default",0,function(){
             ]}),
             (0,t.jsxs)("div",{style:{display:"flex",justifyContent:"flex-end",gap:"0.5rem",marginTop:"0.4rem"},children:[
               (0,t.jsx)("button",{type:"button",disabled:formSaving,onClick:()=>setFormOpen(!1),style:{padding:"0.5rem 0.9rem",borderRadius:8,border:"1px solid var(--cas-border-strong)",background:"var(--cas-card-bg)",color:"var(--cas-text-secondary)",fontWeight:700,fontSize:"0.8rem",cursor:formSaving?"not-allowed":"pointer"},children:"Batal"}),
-              (0,t.jsxs)("button",{type:"submit",disabled:formSaving,style:{display:"inline-flex",alignItems:"center",gap:"0.4rem",padding:"0.5rem 1.1rem",borderRadius:8,border:"none",background:"#1d4ed8",color:"#fff",fontWeight:700,fontSize:"0.8rem",cursor:formSaving?"wait":"pointer"},children:[
+              (0,t.jsxs)("button",{type:"submit",disabled:formSaving,style:{display:"inline-flex",alignItems:"center",gap:"0.4rem",padding:"0.5rem 1.1rem",borderRadius:8,border:"none",background:"#991b1b",color:"#fff",fontWeight:700,fontSize:"0.8rem",cursor:formSaving?"wait":"pointer"},children:[
                 (0,t.jsx)("i",{className:formSaving?"pi pi-spin pi-spinner":"pi pi-save"}),
                 formSaving?formFile?`Mengunggah (${uploadProgress}%)...`:"Menyimpan...":"Simpan Panduan"
               ]})

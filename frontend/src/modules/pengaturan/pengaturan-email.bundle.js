@@ -434,7 +434,7 @@ EMAIL_FAILOVER_MODE=${secondaryCfg.failover_mode}`;
         (0,t.jsxs)("div",{children:[
           (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.55rem",flexWrap:"wrap"},children:[
             (0,t.jsx)("h1",{className:"cms-page-title",style:{margin:0},children:"Konfigurasi Email (Dual SMTP & Multi-Provider)"}),
-            (0,t.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.2rem 0.65rem",borderRadius:999,background:"rgba(37,99,235,0.12)",border:"1px solid rgba(37,99,235,0.35)",color:"#2563eb",fontSize:"0.72rem",fontWeight:800},children:[
+            (0,t.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.2rem 0.65rem",borderRadius:999,background:"rgba(185, 28, 28, 0.12)",border:"1px solid rgba(185, 28, 28, 0.28)",color:"#2563eb",fontSize:"0.72rem",fontWeight:800},children:[
               (0,t.jsx)("i",{className:"pi pi-envelope",style:{fontSize:"0.72rem"}}),"SMTP Polri + Email Sekunder Bebas Provider"
             ]})
           ]}),
@@ -448,7 +448,7 @@ EMAIL_FAILOVER_MODE=${secondaryCfg.failover_mode}`;
 
       /* INFO BANNER */
       (0,t.jsxs)("div",{
-        style:{display:"flex",alignItems:"flex-start",gap:"0.65rem",background:"rgba(37,99,235,0.08)",border:"1px solid rgba(59,130,246,0.32)",color:"var(--cas-text-primary, #1e3a8a)",borderRadius:10,padding:"0.8rem 1rem",fontSize:"0.82rem",marginBottom:"1.1rem",lineHeight:1.5},
+        style:{display:"flex",alignItems:"flex-start",gap:"0.65rem",background:"rgba(37,99,235,0.08)",border:"1px solid rgba(202, 138, 4, 0.3)",color:"var(--cas-text-primary, #1e3a8a)",borderRadius:10,padding:"0.8rem 1rem",fontSize:"0.82rem",marginBottom:"1.1rem",lineHeight:1.5},
         children:[
           (0,t.jsx)("i",{className:"pi pi-info-circle",style:{fontSize:"1.05rem",color:"#2563eb",marginTop:"0.12rem",flex:"0 0 auto"}}),
           (0,t.jsxs)("div",{children:[
@@ -478,7 +478,7 @@ EMAIL_FAILOVER_MODE=${secondaryCfg.failover_mode}`;
                 children:[
                   (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.75rem",flexWrap:"wrap",paddingBottom:"0.65rem",borderBottom:"1px solid var(--cas-border, #e2e8f0)"},children:[
                     (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.55rem"},children:[
-                      (0,t.jsx)("span",{style:{width:"2.2rem",height:"2.2rem",borderRadius:9,background:"rgba(37,99,235,0.12)",color:"#2563eb",display:"inline-flex",alignItems:"center",justifyContent:"center"},children:(0,t.jsx)("i",{className:"pi pi-server",style:{fontSize:"1rem"}})}),
+                      (0,t.jsx)("span",{style:{width:"2.2rem",height:"2.2rem",borderRadius:9,background:"rgba(185, 28, 28, 0.12)",color:"#2563eb",display:"inline-flex",alignItems:"center",justifyContent:"center"},children:(0,t.jsx)("i",{className:"pi pi-server",style:{fontSize:"1rem"}})}),
                       (0,t.jsxs)("div",{children:[
                         (0,t.jsx)("div",{style:{fontWeight:800,fontSize:"0.95rem",color:"var(--cas-text-primary)"},children:"1. SMTP Primer (Email Kedinasan Polri)"}),
                         (0,t.jsx)("div",{style:{fontSize:"0.74rem",color:"var(--cas-text-muted)"},children:"Server relay resmi @polri.go.id (mail.polri.go.id)"})
@@ -529,7 +529,7 @@ EMAIL_FAILOVER_MODE=${secondaryCfg.failover_mode}`;
                     ]}),
                     (0,t.jsx)(l.Button,{label:"Salin Blok .env",icon:"pi pi-copy",size:"small",outlined:!0,onClick:handleCopyEnv})
                   ]}),
-                  (0,t.jsx)("pre",{style:{background:"#0f172a",color:"#e2e8f0",padding:"0.85rem 1rem",borderRadius:8,fontSize:"0.76rem",overflowX:"auto",margin:0,lineHeight:1.48},children:buildEnvBlock()})
+                  (0,t.jsx)("pre",{style:{background:"#121316",color:"#e2e8f0",padding:"0.85rem 1rem",borderRadius:8,fontSize:"0.76rem",overflowX:"auto",margin:0,lineHeight:1.48},children:buildEnvBlock()})
                 ]
               })
             ]

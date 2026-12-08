@@ -164,7 +164,7 @@
 
     function getStatusBadgeStyle(bucket) {
       if (bucket === "TAHAP2" || bucket === "P21") return { bg: "rgba(16,185,129,0.14)", border: "rgba(16,185,129,0.4)", color: "#059669" };
-      if (bucket === "HENTI_RJ") return { bg: "rgba(139,92,246,0.14)", border: "rgba(139,92,246,0.4)", color: "#6d28d9" };
+      if (bucket === "HENTI_RJ") return { bg: "rgba(202, 138, 4, 0.16)", border: "rgba(202, 138, 4, 0.16)", color: "#b45309" };
       if (bucket === "SPDP" || bucket === "TAHAP1" || bucket === "P19") return { bg: "rgba(245,158,11,0.15)", border: "rgba(245,158,11,0.4)", color: "#d97706" };
       if (bucket === "SIDIK") return { bg: "rgba(2,132,199,0.14)", border: "rgba(2,132,199,0.38)", color: "#0284c7" };
       return { bg: "rgba(100,116,139,0.14)", border: "rgba(100,116,139,0.35)", color: "#475569" };
@@ -762,8 +762,8 @@
 
     // Render Unified 4-Tab Switcher Bar
     var moduleTabs = [
-      { key: "SUSJOL", icon: "pi pi-bolt", label: "Susjol (Kasus Menonjol)", count: susjolTotal, color: "#0284c7", bgActive: "linear-gradient(135deg, #0284c7, #0369a1)" },
-      { key: "SUSATENSI", icon: "pi pi-exclamation-circle", label: "Susatensi (Kasus Atensi)", count: atensiTotal, color: "#7c3aed", bgActive: "linear-gradient(135deg, #7c3aed, #6d28d9)" },
+      { key: "SUSJOL", icon: "pi pi-bolt", label: "Susjol (Kasus Menonjol)", count: susjolTotal, color: "#0284c7", bgActive: "#b91c1c" },
+      { key: "SUSATENSI", icon: "pi pi-exclamation-circle", label: "Susatensi (Kasus Atensi)", count: atensiTotal, color: "#ca8a04", bgActive: "#b91c1c" },
       { key: "OPS_SATGAS", icon: "pi pi-flag", label: "Rekap LP Ops & Satgas", count: opsTotal, color: "#d97706", bgActive: "linear-gradient(135deg, #d97706, #b45309)" },
       { key: "GABUNGAN", icon: "pi pi-chart-bar", label: "Semua Gabungan (Susopsgas)", count: (susjolTotal + atensiTotal + opsTotal), color: "#059669", bgActive: "linear-gradient(135deg, #059669, #047857)" }
     ];
@@ -928,7 +928,7 @@
                 var kat = String(row._source_type || row.kategori || "").toUpperCase();
                 var isAtensi = kat === "ATENSI" || kat === "SUSATENSI";
                 var isOps = kat === "OPS_SATGAS" || kat === "OPERASI" || kat === "SATGAS";
-                var accent = row.is_pinned ? "#f59e0b" : isAtensi ? "#7c3aed" : isOps ? "#d97706" : "#0284c7";
+                var accent = row.is_pinned ? "#f59e0b" : isAtensi ? "#ca8a04" : isOps ? "#d97706" : "#0284c7";
                 var dateStr = fmtDateId(row.tanggal_rilis || row.tanggal_atensi || row.tanggal_mulai || row.tanggal_dibentuk || row.first_tgl_laporan || row.created_at);
                 var satkerStr = inferSatker(row);
                 return jsxs("div", {
@@ -1213,7 +1213,7 @@
                   borderRadius: "9px",
                   border: isAct ? ("1px solid " + tab.color) : "1px solid transparent",
                   background: isAct ? tab.bgActive : "var(--cas-bg-subtle, #f8fafc)",
-                  color: isAct ? "#ffffff" : "var(--cas-text-primary, #1e293b)",
+                  color: isAct ? "#ffffff" : "var(--cas-text-primary, #191b20)",
                   fontWeight: 800,
                   fontSize: "0.84rem",
                   cursor: "pointer",
@@ -1527,7 +1527,7 @@
                           { key: "P19", label: "P-19", val: drillStatusCounts.P19, color: "#dc2626" },
                           { key: "P21", label: "P-21", val: drillStatusCounts.P21, color: "#059669" },
                           { key: "TAHAP2", label: "Tahap II", val: drillStatusCounts.TAHAP2, color: "#047857" },
-                          { key: "HENTI_RJ", label: "SP2 Lidik / SP3 / RJ", val: drillStatusCounts.HENTI_RJ, color: "#7c3aed" }
+                          { key: "HENTI_RJ", label: "SP2 Lidik / SP3 / RJ", val: drillStatusCounts.HENTI_RJ, color: "#ca8a04" }
                         ].map(function(card) {
                           var isSel = drillStatusFilter === card.key;
                           return jsxs("button", {
@@ -1584,7 +1584,7 @@
                                 borderRadius: "999px",
                                 border: active ? "1px solid #0284c7" : "1px solid #cbd5e1",
                                 background: active ? "#0284c7" : "#f8fafc",
-                                color: active ? "#fff" : "#1e293b",
+                                color: active ? "#fff" : "#191b20",
                                 fontSize: "0.73rem",
                                 fontWeight: 700,
                                 cursor: "pointer"
@@ -1703,7 +1703,7 @@
                                   jsxs("td", {
                                     style: { padding: "0.6rem 0.75rem" },
                                     children: [
-                                      jsx("div", { style: { fontWeight: 700, color: "#1e293b" }, children: lp.satker_nama || "—" }),
+                                      jsx("div", { style: { fontWeight: 700, color: "#191b20" }, children: lp.satker_nama || "—" }),
                                       lp.unit_nama && lp.unit_nama !== lp.satker_nama && jsx("div", { style: { fontSize: "0.7rem", color: "#64748b" }, children: lp.unit_nama })
                                     ]
                                   }),

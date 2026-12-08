@@ -2394,7 +2394,7 @@ function RekapBarangBuktiInner(){
                           onChange:ev=>setEditForm(prev=>({...prev,satuan:ev.value||""})),
                           onBlur:()=>setEditForm(prev=>({...prev,satuan:matchSatuanIndonesia(prev.satuan)||prev.satuan||""})),
                           placeholder:"Pilih atau ketik Satuan (Buah, Unit, Kg, Meter…)",
-                          style:{width:"100%",border:"1.5px solid #38bdf8"}
+                          style:{width:"100%",border:"1.5px solid #eab308"}
                         })
                       ]
                     })
