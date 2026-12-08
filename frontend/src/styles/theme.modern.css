@@ -10929,105 +10929,114 @@ code, pre, kbd, .cas-mono {
    Bareskrim Reserse Identity (Hitam Obsidian · Merah Reserse · Emas Tribrata)
    ========================================================================== */
 
-@keyframes cas-beacon-ring {
+@keyframes cas-soft-pulse-red {
   0% {
-    transform: scale(1);
-    opacity: 0.78;
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.42);
   }
-  70% {
-    transform: scale(2.15);
-    opacity: 0;
+  65% {
+    box-shadow: 0 0 0 4.5px rgba(220, 38, 38, 0);
   }
   100% {
-    transform: scale(2.15);
-    opacity: 0;
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0);
+  }
+}
+
+@keyframes cas-soft-pulse-green {
+  0% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.45);
+  }
+  65% {
+    box-shadow: 0 0 0 4px rgba(34, 197, 94, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
   }
 }
 
 @keyframes cas-beacon-breathe {
   0%, 100% {
-    transform: scale(1);
     opacity: 1;
   }
   50% {
-    transform: scale(1.12);
-    opacity: 0.85;
+    opacity: 0.72;
   }
 }
 
-/* 1. High-Contrast Live Radar Dots (Online, Ticker, Coserse Engine) */
+/* Superscript 9+ inside perfect-circle notification badges */
+.cas-n9 {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  font-size: 0.64rem !important;
+  font-weight: 800 !important;
+  transform: translateX(-1px);
+}
+
+.cas-n9-plus {
+  position: absolute !important;
+  top: -3px !important;
+  right: -5.5px !important;
+  font-size: 0.47rem !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+}
+
+/* 1. Refined Live Dots (Online, Ticker, Coserse Engine — Subtle & Classy) */
 .cas-live-dot,
 .cs-dot.ok.cas-beacon-ok {
   position: relative !important;
   display: inline-block !important;
-  width: 8px !important;
-  height: 8px !important;
-  border-radius: 9999px !important;
+  width: 7px !important;
+  height: 7px !important;
+  border-radius: 50% !important;
   flex-shrink: 0 !important;
 }
 
 .cas-live-dot.is-red {
   background: #dc2626 !important;
-  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.22);
-}
-
-.cas-live-dot.is-red::after {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  border-radius: 9999px;
-  background: #ef4444;
-  animation: cas-beacon-ring 1.65s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-  pointer-events: none;
+  animation: cas-soft-pulse-red 2.4s ease-out infinite;
 }
 
 .cas-live-dot.is-green,
 .cs-dot.ok.cas-beacon-ok {
   background: #16a34a !important;
-  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.24);
+  animation: cas-soft-pulse-green 2.6s ease-out infinite;
 }
 
 :root[data-theme="dark"] .cas-live-dot.is-green,
 :root[data-theme="dark"] .cs-dot.ok.cas-beacon-ok {
   background: #22c55e !important;
-  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.32);
 }
 
-.cas-live-dot.is-green::after,
-.cs-dot.ok.cas-beacon-ok::after {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  border-radius: 9999px;
-  background: #22c55e;
-  animation: cas-beacon-ring 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-  pointer-events: none;
-}
-
-/* 2. Topbar Notification Bell Live Pulsing Beacon */
+/* 2. Topbar Notification Bell — Perfect Circle Badge (9+) with Subtle Pulse */
 .cas-bell-btn.has-unread {
   color: #b91c1c !important;
-  background: rgba(185, 28, 28, 0.08) !important;
-  border-color: rgba(185, 28, 28, 0.26) !important;
+  background: rgba(185, 28, 28, 0.07) !important;
+  border-color: rgba(185, 28, 28, 0.22) !important;
 }
 
 :root[data-theme="dark"] .cas-bell-btn.has-unread {
   color: #fca5a5 !important;
-  background: rgba(220, 38, 38, 0.16) !important;
-  border-color: rgba(239, 68, 68, 0.36) !important;
+  background: rgba(220, 38, 38, 0.14) !important;
+  border-color: rgba(239, 68, 68, 0.32) !important;
 }
 
 .cas-bell-badge {
   position: absolute !important;
   top: -3px !important;
   right: -3px !important;
-  min-width: 18px !important;
-  height: 18px !important;
-  padding: 0 5px !important;
-  border-radius: 9999px !important;
+  width: 19px !important;
+  height: 19px !important;
+  min-width: 19px !important;
+  max-width: 19px !important;
+  padding: 0 !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 50% !important;
   background: #dc2626 !important;
   color: #ffffff !important;
-  font-size: 0.62rem !important;
+  font-size: 0.64rem !important;
   font-weight: 800 !important;
   line-height: 1 !important;
   display: inline-flex !important;
@@ -11035,22 +11044,13 @@ code, pre, kbd, .cas-mono {
   justify-content: center !important;
   border: 2px solid #ffffff !important;
   font-variant-numeric: tabular-nums;
+  animation: cas-soft-pulse-red 2.6s ease-out infinite;
   z-index: 2;
 }
 
 :root[data-theme="dark"] .cas-bell-badge {
   background: #ef4444 !important;
   border-color: #121316 !important;
-}
-
-.cas-bell-badge::after {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  border-radius: 9999px;
-  border: 2px solid #ef4444;
-  animation: cas-beacon-ring 1.7s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-  pointer-events: none;
 }
 
 /* 3. Live Ticker Pill & High-Contrast Category Badges */
@@ -11148,19 +11148,21 @@ code, pre, kbd, .cas-mono {
   border: 1px solid rgba(148, 163, 184, 0.36) !important;
 }
 
-/* 4. Sidebar & Mobile Dock Live Unread Beacons */
+/* 4. Sidebar & Popover Circular Unread Badges (Perfect Circle 19x19, 9+) */
 .cas-nav-beacon {
   margin-left: auto !important;
-  min-width: 20px !important;
-  height: 18px !important;
-  padding: 0 6px !important;
-  border-radius: 9999px !important;
-  font-size: 0.64rem !important;
+  width: 19px !important;
+  height: 19px !important;
+  min-width: 19px !important;
+  max-width: 19px !important;
+  padding: 0 !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 50% !important;
+  font-size: 0.63rem !important;
   font-weight: 800 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 4px !important;
   font-variant-numeric: tabular-nums;
   line-height: 1 !important;
   position: relative !important;
@@ -11170,25 +11172,16 @@ code, pre, kbd, .cas-mono {
 .cas-nav-beacon.is-notif {
   background: #dc2626 !important;
   color: #ffffff !important;
-  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.25);
+  animation: cas-soft-pulse-red 2.8s ease-out infinite;
 }
 
 .cas-nav-beacon.is-chat {
   background: #16a34a !important;
   color: #ffffff !important;
-  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
+  animation: cas-soft-pulse-green 2.8s ease-out infinite;
 }
 
-.cas-nav-beacon::before {
-  content: "";
-  width: 5px;
-  height: 5px;
-  border-radius: 9999px;
-  background: #ffffff;
-  animation: cas-beacon-breathe 1.3s ease-in-out infinite;
-}
-
-/* 5. Floating Chat Launcher — Obsidian Reserse (Zero AI Blue) + Live Beacon */
+/* 5. Floating Chat Launcher — Obsidian Reserse (Zero AI Blue) + Subtle Live Beacon */
 .cas-floating-chat-launcher {
   background: linear-gradient(145deg, #18191e 0%, #0a0a0c 100%) !important;
   border: 2px solid #ca8a04 !important;
@@ -11214,9 +11207,10 @@ code, pre, kbd, .cas-mono {
   right: 0px !important;
   width: 13px !important;
   height: 13px !important;
-  border-radius: 9999px !important;
+  border-radius: 50% !important;
   background: #22c55e !important;
   border: 2.5px solid #ffffff !important;
+  animation: cas-soft-pulse-green 2.8s ease-out infinite;
   pointer-events: none !important;
 }
 
@@ -11224,33 +11218,27 @@ code, pre, kbd, .cas-mono {
   border-color: #121316 !important;
 }
 
-.cas-floating-chat-dot::after {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  border-radius: 9999px;
-  background: #22c55e;
-  animation: cas-beacon-ring 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-  pointer-events: none;
-}
-
 .cas-floating-chat-unread {
   position: absolute !important;
-  top: -5px !important;
-  right: -5px !important;
-  min-width: 21px !important;
-  height: 21px !important;
-  padding: 0 5px !important;
-  border-radius: 9999px !important;
+  top: -4px !important;
+  right: -4px !important;
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  max-width: 20px !important;
+  padding: 0 !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 50% !important;
   background: #dc2626 !important;
   color: #ffffff !important;
-  font-size: 0.66rem !important;
+  font-size: 0.65rem !important;
   font-weight: 800 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   border: 2px solid #ffffff !important;
   font-variant-numeric: tabular-nums;
+  animation: cas-soft-pulse-red 2.6s ease-out infinite;
   z-index: 3;
 }
 
@@ -11258,16 +11246,6 @@ code, pre, kbd, .cas-mono {
   background: #eab308 !important;
   color: #0a0a0c !important;
   border-color: #121316 !important;
-}
-
-.cas-floating-chat-unread::after {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  border-radius: 9999px;
-  border: 2px solid #ef4444;
-  animation: cas-beacon-ring 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-  pointer-events: none;
 }
 
 /* 6. Unified Executive Account Trigger & Popover (Top-Right Corner) */
@@ -11317,23 +11295,15 @@ code, pre, kbd, .cas-mono {
   right: -1px;
   width: 10px;
   height: 10px;
-  border-radius: 9999px;
+  border-radius: 50% !important;
   background: #22c55e;
   border: 2px solid #ffffff;
+  animation: cas-soft-pulse-green 3s ease-out infinite;
   pointer-events: none;
 }
 
 :root[data-theme="dark"] .cas-account-online-dot {
   border-color: #121316;
-}
-
-.cas-account-online-dot::after {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  border-radius: 9999px;
-  background: #22c55e;
-  animation: cas-beacon-ring 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 .cas-account-chevron {
