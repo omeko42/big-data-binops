@@ -15,6 +15,14 @@ import * as crypto from 'crypto';
 
 const TTL_MS = 5 * 60 * 1000; // 5 menit
 const DIFFICULTY_BITS = 20; // ~1 juta percobaan rata-rata (~0,5-2 detik di browser, jauh lbh mahal utk bot massal drpd 16-bit)
+const usedPowCaptchaIds = new Map<string, number>();
+
+function pruneUsedCaptchas(now: number): void {
+    if (usedPowCaptchaIds.size < 200) return;
+    for (const [key, exp] of usedPowCaptchaIds.entries()) {
+        if (exp <= now) usedPowCaptchaIds.delete(key);
+    }
+}
 
 function secret(): string {
     return process.env.CAPTCHA_SECRET || 'default_secret_key';
@@ -66,10 +74,11 @@ function leadingZeroBits(hex: string): number {
     return bits;
 }
 
-export function verifyPowCaptcha(id: string, nonce: string | number): boolean {
+export function verifyPowCaptcha(id: string, nonce: string | number, options?: { consume?: boolean }): boolean {
     try {
         if (!id || nonce === undefined || nonce === null || nonce === '') return false;
-        const [body, sig] = String(id).split('.');
+        const rawId = String(id).trim();
+        const [body, sig] = rawId.split('.');
         if (!body || !sig) return false;
         // verifikasi tanda tangan (timing-safe)
         const expected = sign(body);
@@ -77,10 +86,17 @@ export function verifyPowCaptcha(id: string, nonce: string | number): boolean {
         const b = new Uint8Array(Buffer.from(expected));
         if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
         const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
-        if (typeof payload.e !== 'number' || Date.now() > payload.e) return false;
+        const now = Date.now();
+        if (typeof payload.e !== 'number' || now > payload.e) return false;
+        if (usedPowCaptchaIds.has(rawId)) return false;
         const difficulty = Number(payload.d) || DIFFICULTY_BITS;
         const digest = crypto.createHash('sha256').update(`${payload.p}:${String(nonce)}`).digest('hex');
-        return leadingZeroBits(digest) >= difficulty;
+        const ok = leadingZeroBits(digest) >= difficulty;
+        if (ok && options?.consume) {
+            pruneUsedCaptchas(now);
+            usedPowCaptchaIds.set(rawId, payload.e);
+        }
+        return ok;
     } catch {
         return false;
     }

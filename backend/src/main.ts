@@ -31,10 +31,44 @@ async function bootstrap() {
     app.use(cookieParser());
     app.useGlobalFilters(new ErrorExceptionFilter());
     app.use(compression());
-    // Enable CORS (Cross-Origin Resource Sharing)
+
+    // Security Headers & Fingerprint Hardening
+    try {
+        app.getHttpAdapter().getInstance().disable('x-powered-by');
+    } catch {}
+    app.use((_req: any, res: any, next: any) => {
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+        res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+        next();
+    });
+
+    // Strict CORS Allowlist (Production CAS + Internal VPN + Local Dev)
+    const allowedOrigins = new Set<string>(
+        [
+            process.env.FRONTEND,
+            'https://cas.bareskrim.polri.go.id',
+            'http://cas.bareskrim.polri.go.id',
+            'http://10.200.210.232:3000',
+            'http://10.200.210.232'
+        ]
+            .filter(Boolean)
+            .map((u) => String(u).replace(/\/+$/, ''))
+    );
     app.enableCors({
-        origin: true,
-        // origin: process.env.FRONTEND,
+        origin: (origin, callback) => {
+            if (!origin) return callback(null, true);
+            const clean = String(origin).replace(/\/+$/, '');
+            if (
+                allowedOrigins.has(clean) ||
+                /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(clean) ||
+                /^https?:\/\/10\.200\.210\.\d+(:\d+)?$/i.test(clean)
+            ) {
+                return callback(null, true);
+            }
+            return callback(new Error('CORS origin tidak diizinkan'), false);
+        },
         methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
         allowedHeaders: 'Authorization,Content-Type,Accept,X-Device-Fingerprint,x-device-fingerprint,X-Requested-With',
         credentials: true

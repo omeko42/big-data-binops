@@ -1859,18 +1859,59 @@ export class AuthService {
      * wajib melewati verifikasi 2FA milik Superadmin sendiri (PIN / TOTP / OTP Email / Passkey).
      * Secara default `must_change_password = true` agar user langsung diminta mengganti password saat login.
      */
+    private overrideFailBuckets = new Map<number, { count: number; resetAt: number }>();
+
+    private assertOverrideRateLimit(adminId: number): void {
+        const now = Date.now();
+        const rec = this.overrideFailBuckets.get(adminId);
+        if (rec && rec.resetAt > now && rec.count >= 5) {
+            const mins = Math.max(1, Math.ceil((rec.resetAt - now) / 60000));
+            throw new BadRequestException({
+                errors: {
+                    mfa: [`Terlalu banyak percobaan verifikasi gagal. Coba lagi dalam ${mins} menit.`]
+                }
+            });
+        }
+        if (rec && rec.resetAt <= now) this.overrideFailBuckets.delete(adminId);
+    }
+
+    private recordOverrideFailure(adminId: number): void {
+        const now = Date.now();
+        const rec = this.overrideFailBuckets.get(adminId);
+        if (!rec || rec.resetAt <= now) {
+            this.overrideFailBuckets.set(adminId, { count: 1, resetAt: now + 10 * 60 * 1000 });
+        } else {
+            rec.count += 1;
+        }
+    }
+
     async superadminOverrideUserPassword(authUser: User, targetUserId: number, dto: any) {
         const actorRole = String((authUser as any)?.role_bdb || '').trim().toLowerCase();
         if (actorRole !== 'superadmin') {
             throw new ForbiddenException('Hanya Superadmin yang dapat melakukan Overide Ganti Password.');
         }
 
+        const adminId = Number(authUser.id);
+        this.assertOverrideRateLimit(adminId);
+
         const targetId = Number(targetUserId);
         if (!Number.isInteger(targetId) || targetId <= 0) {
             throw new BadRequestException({ errors: { target: ['ID pengguna tujuan tidak valid.'] } });
         }
-        if (Number(authUser.id) === targetId) {
+        if (adminId === targetId) {
             throw new BadRequestException({ errors: { target: ['Tidak bisa override password akun sendiri melalui fitur ini.'] } });
+        }
+
+        // Wajib Verifikasi Captcha (1-kali pakai, anti-replay & anti-bot)
+        const captchaId = String(dto?.captcha_id || dto?.captchaId || '').trim();
+        const captchaNonce = dto?.captcha ?? dto?.captcha_nonce ?? '';
+        if (!captchaId || captchaNonce === '' || !verifyPowCaptcha(captchaId, captchaNonce, { consume: true })) {
+            this.recordOverrideFailure(adminId);
+            throw new BadRequestException({
+                errors: {
+                    captcha: ['Verifikasi Captcha wajib diselesaikan atau sudah kedaluwarsa. Silakan centang ulang Captcha.']
+                }
+            });
         }
 
         const newPassword = String(dto?.new_password || dto?.newPassword || '').trim();
@@ -1893,7 +1934,7 @@ export class AuthService {
             userRepo
                 .createQueryBuilder('user')
                 .addSelect(['user.password', 'user.totp_secret', 'user.security_pin_hash'])
-                .where('user.id = :id', { id: Number(authUser.id) })
+                .where('user.id = :id', { id: adminId })
                 .getOne(),
             userRepo.findOne({ where: { id: targetId } })
         ]);
@@ -1908,6 +1949,7 @@ export class AuthService {
             }
             const payload = this.decryptSecurityPayload(otpId);
             if (!payload || !['override_password', 'change_password'].includes(String(payload.action || '')) || Number(payload.user_id) !== Number(admin.id)) {
+                this.recordOverrideFailure(adminId);
                 throw new BadRequestException({ errors: { otp_token: ['Sesi OTP tidak valid untuk override password.'] } });
             }
             if (!payload.expired_at || Date.now() > new Date(payload.expired_at).getTime()) {
@@ -1915,6 +1957,7 @@ export class AuthService {
             }
             const okOtp = await bcrypt.compare(otpToken, String(payload.otp || ''));
             if (!okOtp) {
+                this.recordOverrideFailure(adminId);
                 throw new BadRequestException({ errors: { otp_token: ['Kode OTP Email salah.'] } });
             }
         } else if (method === 'totp_authenticator') {
@@ -1924,6 +1967,7 @@ export class AuthService {
             }
             const okTotp = authenticator.verify({ token: totpToken, secret: admin.totp_secret });
             if (!okTotp) {
+                this.recordOverrideFailure(adminId);
                 throw new BadRequestException({ errors: { totp_token: ['Kode Authenticator (TOTP) salah atau kedaluwarsa.'] } });
             }
         } else if (method === 'pin') {
@@ -1933,6 +1977,7 @@ export class AuthService {
             }
             const okPin = await bcrypt.compare(pin, String((admin as any).security_pin_hash));
             if (!okPin) {
+                this.recordOverrideFailure(adminId);
                 throw new BadRequestException({ errors: { pin: ['PIN Keamanan 6 digit salah.'] } });
             }
         } else if (method === 'passkey_webauthn') {
@@ -1941,6 +1986,7 @@ export class AuthService {
             }
             await this.passkeyLoginVerify({ username: admin.username, credential: dto.credential }, {});
         }
+        this.overrideFailBuckets.delete(adminId);
 
         const hashedPassword = await bcrypt.hash(newPassword, 10);
         await this.dataSource.query(
