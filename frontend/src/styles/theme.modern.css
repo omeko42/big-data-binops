@@ -9366,6 +9366,589 @@ main.cms-content {
   }
 }
 
+/* ==========================================================================
+   CAS TOTAL MULTI-DEVICE UI/UX OVERHAUL — STITCH × MOTIONFORMAT (2026-12-09)
+   Zero-Crush Bento Architecture Across ALL Gadgets:
+   - Desktop Ultrawide (>= 1560px) · Laptop/Split-Screen (1025px–1559px)
+   - Tablet Portrait & Landscape (641px–1024px) · Smartphone (360px–640px)
+   - Humanist Icon-Guided Compact KPI Cards (ZERO mid-word/mid-digit wrap!)
+   - 100dvh Viewport Safety · Touch-Friendly Ergonomics · Stitch Typography
+   ========================================================================== */
+
+/* --- 1. Stitch Typography & 100dvh Mobile Viewport Safety --- */
+body {
+  font-family: var(--font-geist-sans), 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+.cms-shell,
+.cms-sidebar,
+.cms-main {
+  height: 100vh;
+  height: 100dvh !important;
+}
+
+/* --- 2. Adaptive Slim Sidebar on Laptop / Split-Screen (1025px–1320px) --- */
+@media (min-width: 1025px) and (max-width: 1320px) {
+  .cms-shell:not(.cms-collapsed) .cms-sidebar {
+    flex: 0 0 14.25rem !important;
+    width: 14.25rem !important;
+  }
+  .cms-shell:not(.cms-collapsed) .cms-header-fixed {
+    left: 14.25rem !important;
+  }
+  .cms-brand {
+    padding: 0.95rem 0.95rem !important;
+  }
+  .cms-brand-name {
+    font-size: 0.84rem !important;
+  }
+  .cms-menu-item {
+    font-size: 0.83rem !important;
+    padding: 0.5rem 0.6rem !important;
+  }
+}
+
+/* --- 3. Hero KPI Cards v2 (CT / CC / CR) — 2-Tier Editorial Layout, ZERO Truncation --- */
+.dash-hero-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 0.85rem !important;
+  margin-bottom: 0.25rem !important;
+}
+
+.dash-hero-card.cas-hero-v2 {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  align-items: stretch !important;
+  gap: 0.68rem !important;
+  padding: 0.95rem 1.1rem 1rem !important;
+  min-height: 104px !important;
+  border-radius: 16px !important;
+}
+
+.cas-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.cas-hero-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.68rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.cas-hero-icon {
+  width: 2.35rem !important;
+  height: 2.35rem !important;
+  border-radius: 11px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  font-size: 1rem !important;
+}
+
+.cas-hero-label-wrap {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
+.cas-hero-label-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.cas-hero-code-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.12rem 0.42rem;
+  border-radius: 6px;
+  font-size: 0.64rem;
+  font-weight: 850;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--dash-accent, #ef4444) 24%, transparent);
+}
+
+.cas-hero-label {
+  font-size: 0.8rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.01em !important;
+  text-transform: none !important;
+  color: var(--cas-text-primary, #0f172a) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  line-height: 1.2 !important;
+}
+
+.cas-hero-note {
+  font-size: 0.7rem !important;
+  font-weight: 600 !important;
+  color: var(--cas-text-muted, #64748b) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  margin-top: 0 !important;
+  line-height: 1.25 !important;
+}
+
+.cas-hero-value {
+  font-size: clamp(1.48rem, 2.15vw, 1.92rem) !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.03em !important;
+  line-height: 1.05 !important;
+  white-space: nowrap !important;
+  font-variant-numeric: tabular-nums !important;
+  margin-top: 0 !important;
+}
+
+.cas-hero-right-badge {
+  font-size: 0.64rem;
+  font-weight: 750;
+  padding: 0.14rem 0.48rem;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Tablet Hero (480px–740px): 2-Col + Full-Width 3rd Card */
+@media (min-width: 480px) and (max-width: 740px) {
+  .dash-hero-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.65rem !important;
+  }
+  .dash-hero-grid > .dash-hero-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1 !important;
+  }
+}
+
+/* Smartphone Hero (<= 479px): Ultra-Clean Horizontal Row Strip */
+@media (max-width: 479px) {
+  .dash-hero-grid {
+    grid-template-columns: 1fr !important;
+    gap: 0.55rem !important;
+  }
+  .dash-hero-card.cas-hero-v2 {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 0.65rem !important;
+    min-height: 64px !important;
+    padding: 0.72rem 0.88rem !important;
+  }
+  .cas-hero-top {
+    width: auto !important;
+    flex: 1 1 auto !important;
+  }
+  .cas-hero-icon {
+    width: 2.15rem !important;
+    height: 2.15rem !important;
+    font-size: 0.92rem !important;
+  }
+  .cas-hero-value {
+    font-size: 1.32rem !important;
+    flex-shrink: 0 !important;
+    text-align: right !important;
+  }
+}
+
+/* --- 4. Kinerja Perkara 9-Metric Zero-Crush Bento Grid --- */
+.dash-integrasi-grid.cas-kp-bento-9,
+.dash-integrasi-grid:has(> :nth-child(9):last-child) {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 0.72rem !important;
+}
+
+/* Ultrawide Desktop (>= 1560px) OR Sidebar Collapsed (>= 1300px): Spacious 9-Col Single Row */
+@media (min-width: 1560px) {
+  .dash-integrasi-grid.cas-kp-bento-9,
+  .dash-integrasi-grid:has(> :nth-child(9):last-child) {
+    grid-template-columns: repeat(9, minmax(0, 1fr)) !important;
+    gap: 0.58rem !important;
+  }
+}
+
+@media (min-width: 1300px) {
+  .cms-shell.cms-collapsed .dash-integrasi-grid.cas-kp-bento-9,
+  .cms-shell.cms-collapsed .dash-integrasi-grid:has(> :nth-child(9):last-child) {
+    grid-template-columns: repeat(9, minmax(0, 1fr)) !important;
+    gap: 0.58rem !important;
+  }
+}
+
+/* Smartphone (<= 559px): Crisp Paired 2-Col + Full-Width Crown Indeks Card */
+@media (max-width: 559px) {
+  .dash-integrasi-grid.cas-kp-bento-9,
+  .dash-integrasi-grid:has(> :nth-child(9):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.52rem !important;
+  }
+  .dash-integrasi-grid.cas-kp-bento-9 > .cas-kpi-tile:last-child,
+  .dash-integrasi-grid:has(> :nth-child(9):last-child) > .dash-minicard:last-child {
+    grid-column: 1 / -1 !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    min-height: 58px !important;
+    padding: 0.68rem 0.9rem !important;
+  }
+  .dash-integrasi-grid.cas-kp-bento-9 > .cas-kpi-tile:last-child .cas-kpi-tile-head {
+    width: auto !important;
+  }
+}
+
+/* Humanist Icon-Guided KPI Tile Styling (ZERO letter-stacking or mid-digit breaks!) */
+.dash-minicard.cas-kpi-tile {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: space-between !important;
+  gap: 0.45rem !important;
+  padding: 0.78rem 0.88rem !important;
+  min-height: 76px !important;
+  border-radius: 13px !important;
+  border: 1px solid rgba(148, 163, 184, 0.2) !important;
+  border-top: 3px solid var(--tile-accent, var(--cas-primary, #ef4444)) !important;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafd 100%) !important;
+  box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.06) !important;
+}
+
+:root[data-theme="dark"] .dash-minicard.cas-kpi-tile,
+[data-theme="dark"] .dash-minicard.cas-kpi-tile {
+  background: linear-gradient(180deg, rgba(22, 35, 61, 0.85) 0%, rgba(14, 24, 44, 0.94) 100%) !important;
+  border-color: rgba(148, 163, 184, 0.14) !important;
+  border-top: 3px solid var(--tile-accent, #38bdf8) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 20px -12px rgba(2, 6, 23, 0.65) !important;
+}
+
+.dash-minicard.cas-kpi-tile:hover {
+  border-color: color-mix(in srgb, var(--tile-accent, #2563eb) 36%, rgba(148, 163, 184, 0.25)) !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 12px 24px -12px color-mix(in srgb, var(--tile-accent, #2563eb) 32%, rgba(15, 23, 42, 0.18)) !important;
+}
+
+.cas-kpi-tile-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 0.35rem !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.cas-kpi-tile-label-wrap {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.36rem !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+
+.cas-kpi-tile-icon {
+  font-size: 0.78rem !important;
+  flex-shrink: 0 !important;
+  line-height: 1 !important;
+}
+
+.cas-kpi-tile-label {
+  font-size: 0.71rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em !important;
+  text-transform: uppercase !important;
+  color: var(--cas-text-muted, #64748b) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+  line-height: 1.2 !important;
+}
+
+:root[data-theme="dark"] .cas-kpi-tile-label,
+[data-theme="dark"] .cas-kpi-tile-label {
+  color: #94a3b8 !important;
+}
+
+.cas-kpi-tile-val {
+  font-size: clamp(1.12rem, 1.4vw, 1.36rem) !important;
+  font-weight: 850 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.1 !important;
+  color: var(--cas-text-primary, #0f172a) !important;
+  white-space: nowrap !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+.cas-kpi-tile-val.is-small {
+  font-size: 0.96rem !important;
+}
+
+:root[data-theme="dark"] .cas-kpi-tile-val,
+:root[data-theme="dark"] .cas-kpi-tile-val strong,
+[data-theme="dark"] .cas-kpi-tile-val,
+[data-theme="dark"] .cas-kpi-tile-val strong {
+  color: #f8fafc !important;
+}
+
+/* --- 5. Profil Risiko Kejahatan — Clean Non-Breaking Bento Cards --- */
+.dash-integrasi-grid.cas-risiko-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.25rem), 1fr)) !important;
+  gap: 0.72rem !important;
+}
+
+@media (max-width: 559px) {
+  .dash-integrasi-grid.cas-risiko-grid {
+    grid-template-columns: 1fr !important;
+    gap: 0.55rem !important;
+  }
+}
+
+.dash-minicard.cas-risiko-card {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: space-between !important;
+  gap: 0.25rem !important;
+  padding: 0.85rem 0.95rem !important;
+  border-radius: 13px !important;
+  min-height: 92px !important;
+}
+
+.cas-risiko-val {
+  font-size: clamp(1.1rem, 1.55vw, 1.34rem) !important;
+  font-weight: 850 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.15 !important;
+  color: var(--cas-text-primary, #0f172a) !important;
+  white-space: nowrap !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+  font-variant-numeric: tabular-nums !important;
+  margin-top: 0.24rem !important;
+}
+
+:root[data-theme="dark"] .cas-risiko-val,
+[data-theme="dark"] .cas-risiko-val {
+  color: #f8fafc !important;
+}
+
+.cas-risiko-sub {
+  font-size: 0.71rem !important;
+  font-weight: 600 !important;
+  color: var(--cas-text-muted, #64748b) !important;
+  line-height: 1.3 !important;
+  margin-top: 0.12rem !important;
+}
+
+/* --- 6. Laporan Polisi Status Cards & Kinerja Perkara Strip — Zero-Crush Everywhere --- */
+@media (min-width: 641px) and (max-width: 1539px) {
+  .lp-status-cards,
+  .lp-status-cards:has(> :nth-child(14):last-child),
+  .lp-status-cards:has(> :nth-child(13):last-child),
+  .lp-status-cards:has(> :nth-child(12):last-child),
+  .lp-status-cards:has(> :nth-child(11):last-child),
+  .lp-status-cards:has(> :nth-child(9):last-child),
+  .lp-status-cards:has(> :nth-child(8):last-child) {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(7.6rem, 1fr)) !important;
+    gap: 0.48rem !important;
+    overflow: visible !important;
+  }
+
+  .lp-status-cards .lp-stat {
+    padding: 0.52rem 0.65rem !important;
+    border-radius: 11px !important;
+  }
+
+  .lp-status-cards .lp-stat .n {
+    white-space: nowrap !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+
+  #kp-summary-strip,
+  #kp-summary-strip.kp-summary-grid-default,
+  #kp-summary-strip.kp-summary-grid-detail {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(7.8rem, 1fr)) !important;
+    gap: 0.48rem !important;
+  }
+}
+
+@media (min-width: 1540px) {
+  #kp-summary-strip.kp-summary-grid-default {
+    grid-template-columns: repeat(9, minmax(0, 1fr)) !important;
+  }
+}
+
+/* Mobile LP Status Pills: Show BOTH Label AND Count (No Blind Tapping!) */
+@media (max-width: 640px) {
+  .lp-status-cards {
+    gap: 0.42rem !important;
+    padding: 0.25rem 0.1rem 0.35rem !important;
+    scroll-snap-type: x proximity;
+  }
+  .lp-status-cards .lp-stat {
+    scroll-snap-align: start;
+    min-height: 36px !important;
+    padding: 0.38rem 0.68rem !important;
+    border-radius: 10px !important;
+    gap: 0.4rem !important;
+  }
+  .lp-status-cards .lp-stat:not(.active) .n {
+    display: inline-block !important;
+    font-size: 0.76rem !important;
+    font-weight: 800 !important;
+    opacity: 0.86;
+    margin: 0 !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+  .lp-status-cards .lp-stat .l {
+    font-size: 0.68rem !important;
+    font-weight: 800 !important;
+  }
+
+  #kp-summary-strip,
+  #kp-summary-strip.kp-summary-grid-default,
+  #kp-summary-strip.kp-summary-grid-detail {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 0.45rem !important;
+    padding-bottom: 0.25rem !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  #kp-summary-strip::-webkit-scrollbar {
+    display: none !important;
+  }
+  #kp-summary-strip > * {
+    flex: 0 0 auto !important;
+    min-width: 6.8rem !important;
+  }
+}
+
+/* --- 7. Multi-Device Topbar, Breadcrumb & Touch Ergonomics --- */
+.cas-view-switch-btn {
+  transition: transform 0.18s var(--cas-ease-out-expo), box-shadow 0.2s ease, background-color 0.18s ease !important;
+}
+.cas-view-switch-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.18);
+}
+.cas-view-switch-btn:active {
+  transform: scale(0.97);
+}
+
+@media (max-width: 768px) {
+  .cms-topbar {
+    gap: 0.45rem !important;
+    padding: 0 0.75rem !important;
+  }
+  .cms-user-role {
+    display: none !important;
+  }
+  .cms-content {
+    padding-left: 0.85rem !important;
+    padding-right: 0.85rem !important;
+  }
+  .cms-card {
+    border-radius: 13px !important;
+  }
+  .dash-section {
+    margin-top: 1.05rem !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .cms-topbar {
+    height: 3.25rem !important;
+    padding: 0 0.6rem !important;
+    gap: 0.38rem !important;
+  }
+  .cms-hamburger {
+    min-width: 38px !important;
+    min-height: 38px !important;
+    border-radius: 9px !important;
+  }
+  .cms-icon-btn {
+    min-width: 36px !important;
+    min-height: 36px !important;
+    width: 36px !important;
+    height: 36px !important;
+    padding: 0 !important;
+  }
+  .cms-logout {
+    min-height: 36px !important;
+    height: 36px !important;
+  }
+  .cms-status-btn {
+    padding: 0.28rem 0.55rem !important;
+    font-size: 0.7rem !important;
+    white-space: nowrap !important;
+  }
+  .cms-breadcrumb {
+    padding: 0.35rem 0.65rem !important;
+    font-size: 0.74rem !important;
+  }
+  .cms-content {
+    padding-left: 0.65rem !important;
+    padding-right: 0.65rem !important;
+    padding-bottom: 1.5rem !important;
+  }
+  .dash-head {
+    gap: 0.35rem !important;
+    flex-wrap: wrap !important;
+  }
+  .dash-today-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.5rem !important;
+  }
+  .dash-today-card .v {
+    font-size: 1.38rem !important;
+    white-space: nowrap !important;
+  }
+  /* Touch-friendly filter inputs & primary buttons on mobile */
+  .cas-unified-filter-bar .p-inputtext,
+  .cas-unified-filter-bar .p-dropdown,
+  .cas-unified-filter-bar .att-btn,
+  .cas-unified-filter-bar .p-button {
+    min-height: 38px !important;
+  }
+}
+
+/* --- 8. Global Anti-Break Protection for All KPI Numbers & Badges --- */
+.kp-kpi-val,
+.lp-stat .n,
+.dash-today-card .v,
+.dash-hero-value,
+.cms-card-value,
+.cas-kpi-tile-val {
+  white-space: nowrap !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+
 
 
 
