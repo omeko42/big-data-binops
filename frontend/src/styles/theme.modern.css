@@ -10924,6 +10924,661 @@ code, pre, kbd, .cas-mono {
   color: #ffffff !important;
 }
 
+/* ==========================================================================
+   WAVE 9: UNIFIED EXECUTIVE ACCOUNT POPOVER, LIVE PULSING BEACONS & KP BENTO
+   Bareskrim Reserse Identity (Hitam Obsidian · Merah Reserse · Emas Tribrata)
+   ========================================================================== */
+
+@keyframes cas-beacon-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.78;
+  }
+  70% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+@keyframes cas-beacon-breathe {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.85;
+  }
+}
+
+/* 1. High-Contrast Live Radar Dots (Online, Ticker, Coserse Engine) */
+.cas-live-dot,
+.cs-dot.ok.cas-beacon-ok {
+  position: relative !important;
+  display: inline-block !important;
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 9999px !important;
+  flex-shrink: 0 !important;
+}
+
+.cas-live-dot.is-red {
+  background: #dc2626 !important;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.22);
+}
+
+.cas-live-dot.is-red::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 9999px;
+  background: #ef4444;
+  animation: cas-beacon-ring 1.65s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+.cas-live-dot.is-green,
+.cs-dot.ok.cas-beacon-ok {
+  background: #16a34a !important;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.24);
+}
+
+:root[data-theme="dark"] .cas-live-dot.is-green,
+:root[data-theme="dark"] .cs-dot.ok.cas-beacon-ok {
+  background: #22c55e !important;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.32);
+}
+
+.cas-live-dot.is-green::after,
+.cs-dot.ok.cas-beacon-ok::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 9999px;
+  background: #22c55e;
+  animation: cas-beacon-ring 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+/* 2. Topbar Notification Bell Live Pulsing Beacon */
+.cas-bell-btn.has-unread {
+  color: #b91c1c !important;
+  background: rgba(185, 28, 28, 0.08) !important;
+  border-color: rgba(185, 28, 28, 0.26) !important;
+}
+
+:root[data-theme="dark"] .cas-bell-btn.has-unread {
+  color: #fca5a5 !important;
+  background: rgba(220, 38, 38, 0.16) !important;
+  border-color: rgba(239, 68, 68, 0.36) !important;
+}
+
+.cas-bell-badge {
+  position: absolute !important;
+  top: -3px !important;
+  right: -3px !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  padding: 0 5px !important;
+  border-radius: 9999px !important;
+  background: #dc2626 !important;
+  color: #ffffff !important;
+  font-size: 0.62rem !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 2px solid #ffffff !important;
+  font-variant-numeric: tabular-nums;
+  z-index: 2;
+}
+
+:root[data-theme="dark"] .cas-bell-badge {
+  background: #ef4444 !important;
+  border-color: #121316 !important;
+}
+
+.cas-bell-badge::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  border: 2px solid #ef4444;
+  animation: cas-beacon-ring 1.7s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+/* 3. Live Ticker Pill & High-Contrast Category Badges */
+.cas-live-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.42rem !important;
+  padding: 0.16rem 0.56rem !important;
+  border-radius: 9999px !important;
+  font-size: 0.7rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.01em;
+  flex-shrink: 0 !important;
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.15s ease;
+}
+
+.cas-live-pill.is-unread {
+  background: rgba(220, 38, 38, 0.11) !important;
+  color: #b91c1c !important;
+  border: 1px solid rgba(220, 38, 38, 0.28) !important;
+}
+
+:root[data-theme="dark"] .cas-live-pill.is-unread {
+  background: rgba(239, 68, 68, 0.18) !important;
+  color: #fca5a5 !important;
+  border: 1px solid rgba(239, 68, 68, 0.4) !important;
+}
+
+.cas-live-pill.is-clear {
+  background: rgba(21, 128, 61, 0.1) !important;
+  color: #15803d !important;
+  border: 1px solid rgba(21, 128, 61, 0.24) !important;
+}
+
+:root[data-theme="dark"] .cas-live-pill.is-clear {
+  background: rgba(34, 197, 94, 0.16) !important;
+  color: #4ade80 !important;
+  border: 1px solid rgba(34, 197, 94, 0.34) !important;
+}
+
+.cas-tick-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.26rem !important;
+  font-size: 0.65rem !important;
+  font-weight: 800 !important;
+  padding: 0.1rem 0.48rem !important;
+  border-radius: 6px !important;
+  letter-spacing: 0.01em;
+  flex-shrink: 0;
+}
+
+.cas-tick-badge-obrolan {
+  background: #dcfce7 !important;
+  color: #14532d !important;
+  border: 1px solid #86efac !important;
+}
+:root[data-theme="dark"] .cas-tick-badge-obrolan {
+  background: rgba(34, 197, 94, 0.18) !important;
+  color: #4ade80 !important;
+  border: 1px solid rgba(34, 197, 94, 0.42) !important;
+}
+
+.cas-tick-badge-jukrah {
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+  border: 1px solid #fca5a5 !important;
+}
+:root[data-theme="dark"] .cas-tick-badge-jukrah {
+  background: rgba(239, 68, 68, 0.2) !important;
+  color: #fca5a5 !important;
+  border: 1px solid rgba(239, 68, 68, 0.42) !important;
+}
+
+.cas-tick-badge-limpah {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  border: 1px solid #fcd34d !important;
+}
+:root[data-theme="dark"] .cas-tick-badge-limpah {
+  background: rgba(234, 179, 8, 0.18) !important;
+  color: #fde047 !important;
+  border: 1px solid rgba(234, 179, 8, 0.42) !important;
+}
+
+.cas-tick-badge-sharese {
+  background: #f1f5f9 !important;
+  color: #1e293b !important;
+  border: 1px solid #cbd5e1 !important;
+}
+:root[data-theme="dark"] .cas-tick-badge-sharese {
+  background: rgba(148, 163, 184, 0.18) !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(148, 163, 184, 0.36) !important;
+}
+
+/* 4. Sidebar & Mobile Dock Live Unread Beacons */
+.cas-nav-beacon {
+  margin-left: auto !important;
+  min-width: 20px !important;
+  height: 18px !important;
+  padding: 0 6px !important;
+  border-radius: 9999px !important;
+  font-size: 0.64rem !important;
+  font-weight: 800 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1 !important;
+  position: relative !important;
+  flex-shrink: 0 !important;
+}
+
+.cas-nav-beacon.is-notif {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.25);
+}
+
+.cas-nav-beacon.is-chat {
+  background: #16a34a !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
+}
+
+.cas-nav-beacon::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: #ffffff;
+  animation: cas-beacon-breathe 1.3s ease-in-out infinite;
+}
+
+/* 5. Floating Chat Launcher — Obsidian Reserse (Zero AI Blue) + Live Beacon */
+.cas-floating-chat-launcher {
+  background: linear-gradient(145deg, #18191e 0%, #0a0a0c 100%) !important;
+  border: 2px solid #ca8a04 !important;
+  box-shadow: 0 8px 24px rgba(10, 10, 12, 0.34), 0 2px 6px rgba(10, 10, 12, 0.2) !important;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+.cas-floating-chat-launcher:hover {
+  transform: translateY(-2px) scale(1.03) !important;
+  border-color: #eab308 !important;
+  box-shadow: 0 12px 28px rgba(10, 10, 12, 0.44) !important;
+}
+
+:root[data-theme="dark"] .cas-floating-chat-launcher {
+  background: linear-gradient(145deg, #b91c1c 0%, #7f1d1d 100%) !important;
+  border: 2px solid #eab308 !important;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.62) !important;
+}
+
+.cas-floating-chat-dot {
+  position: absolute !important;
+  bottom: 0px !important;
+  right: 0px !important;
+  width: 13px !important;
+  height: 13px !important;
+  border-radius: 9999px !important;
+  background: #22c55e !important;
+  border: 2.5px solid #ffffff !important;
+  pointer-events: none !important;
+}
+
+:root[data-theme="dark"] .cas-floating-chat-dot {
+  border-color: #121316 !important;
+}
+
+.cas-floating-chat-dot::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  background: #22c55e;
+  animation: cas-beacon-ring 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+.cas-floating-chat-unread {
+  position: absolute !important;
+  top: -5px !important;
+  right: -5px !important;
+  min-width: 21px !important;
+  height: 21px !important;
+  padding: 0 5px !important;
+  border-radius: 9999px !important;
+  background: #dc2626 !important;
+  color: #ffffff !important;
+  font-size: 0.66rem !important;
+  font-weight: 800 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 2px solid #ffffff !important;
+  font-variant-numeric: tabular-nums;
+  z-index: 3;
+}
+
+:root[data-theme="dark"] .cas-floating-chat-unread {
+  background: #eab308 !important;
+  color: #0a0a0c !important;
+  border-color: #121316 !important;
+}
+
+.cas-floating-chat-unread::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  border: 2px solid #ef4444;
+  animation: cas-beacon-ring 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+/* 6. Unified Executive Account Trigger & Popover (Top-Right Corner) */
+.cas-account-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.cas-account-trigger {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.55rem !important;
+  padding: 0.24rem 0.52rem 0.24rem 0.68rem !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: inherit !important;
+  cursor: pointer !important;
+  transition: background 0.15s ease, border-color 0.15s ease !important;
+  text-align: right;
+}
+
+.cas-account-trigger:hover,
+.cas-account-trigger.is-open {
+  background: rgba(15, 23, 42, 0.045) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+
+:root[data-theme="dark"] .cas-account-trigger:hover,
+:root[data-theme="dark"] .cas-account-trigger.is-open {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.cas-account-avatar-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cas-account-online-dot {
+  position: absolute;
+  bottom: -1px;
+  right: -1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: #22c55e;
+  border: 2px solid #ffffff;
+  pointer-events: none;
+}
+
+:root[data-theme="dark"] .cas-account-online-dot {
+  border-color: #121316;
+}
+
+.cas-account-online-dot::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 9999px;
+  background: #22c55e;
+  animation: cas-beacon-ring 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.cas-account-chevron {
+  color: #64748b;
+  transition: transform 0.18s ease;
+  flex-shrink: 0;
+}
+
+.cas-account-trigger.is-open .cas-account-chevron {
+  transform: rotate(180deg);
+  color: #b91c1c;
+}
+
+:root[data-theme="dark"] .cas-account-chevron {
+  color: #9ca3af;
+}
+
+.cas-account-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 18.75rem;
+  max-width: calc(100vw - 20px);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 18px 40px rgba(10, 10, 12, 0.14), 0 4px 12px rgba(10, 10, 12, 0.06);
+  z-index: 1200;
+  overflow: hidden;
+  text-align: left;
+}
+
+:root[data-theme="dark"] .cas-account-pop {
+  background: #121316;
+  border-color: #262830;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65);
+}
+
+.cas-account-head {
+  padding: 0.85rem 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+:root[data-theme="dark"] .cas-account-head {
+  background: #191b20;
+  border-bottom-color: #262830;
+}
+
+.cas-account-section {
+  padding: 0.45rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+:root[data-theme="dark"] .cas-account-section {
+  border-bottom-color: #22242c;
+}
+
+.cas-account-sec-label {
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #64748b;
+  padding: 0.2rem 0.55rem 0.3rem;
+}
+
+:root[data-theme="dark"] .cas-account-sec-label {
+  color: #71717a;
+}
+
+.cas-account-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.62rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #0f172a;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.cas-account-item:hover {
+  background: #f1f5f9;
+}
+
+:root[data-theme="dark"] .cas-account-item {
+  color: #f4f4f5;
+}
+
+:root[data-theme="dark"] .cas-account-item:hover {
+  background: #1f222a;
+}
+
+.cas-account-item-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+  color: #334155;
+  flex-shrink: 0;
+}
+
+:root[data-theme="dark"] .cas-account-item-icon {
+  background: #23262f;
+  color: #d4d4d8;
+}
+
+.cas-account-pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.42rem 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+:root[data-theme="dark"] .cas-account-pref-row {
+  color: #d4d4d8;
+}
+
+.cas-account-seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: #e2e8f0;
+  gap: 2px;
+}
+
+:root[data-theme="dark"] .cas-account-seg {
+  background: #0a0a0c;
+  border: 1px solid #262830;
+}
+
+.cas-account-seg-btn {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.24rem 0.58rem;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.cas-account-seg-btn.is-active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+:root[data-theme="dark"] .cas-account-seg-btn {
+  color: #9ca3af;
+}
+
+:root[data-theme="dark"] .cas-account-seg-btn.is-active {
+  background: #b91c1c;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.cas-account-logout {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.62rem;
+  padding: 0.54rem 0.6rem;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #b91c1c;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.14s ease;
+}
+
+.cas-account-logout:hover {
+  background: rgba(185, 28, 28, 0.1);
+}
+
+:root[data-theme="dark"] .cas-account-logout {
+  color: #f87171;
+}
+
+:root[data-theme="dark"] .cas-account-logout:hover {
+  background: rgba(239, 68, 68, 0.16);
+}
+
+/* 7. Kinerja Perkara Compact Executive KPI Strip Polish */
+#kp-summary-strip .kp-kpi-card {
+  border-radius: 10px !important;
+  transition: border-color 0.15s ease, transform 0.15s ease !important;
+}
+
+#kp-summary-strip .kp-kpi-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(185, 28, 28, 0.32) !important;
+}
+
+#kp-summary-strip .kp-kpi-val {
+  font-variant-numeric: tabular-nums !important;
+  white-space: nowrap !important;
+  letter-spacing: -0.02em !important;
+}
+
+#kp-summary-strip .kp-kpi-label {
+  white-space: nowrap !important;
+  font-size: 0.69rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cas-live-dot::after,
+  .cs-dot.ok.cas-beacon-ok::after,
+  .cas-bell-badge::after,
+  .cas-floating-chat-dot::after,
+  .cas-floating-chat-unread::after,
+  .cas-account-online-dot::after,
+  .cas-nav-beacon::before {
+    animation: none !important;
+  }
+}
+
+
 
 
 

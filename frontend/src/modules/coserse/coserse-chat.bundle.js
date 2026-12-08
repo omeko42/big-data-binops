@@ -738,7 +738,7 @@
             '    <div class="cs-sidebar-top">' +
             '      <button type="button" class="cs-new-chat-btn" id="cs-new-chat-btn">' +
             ICONS.newChat +
-            '        <span>New Conversation</span>' +
+            '        <span>Obrolan Baru</span>' +
             '      </button>' +
             '    </div>' +
             '    <div class="cs-session-list" id="cs-session-list"></div>' +
@@ -785,6 +785,7 @@
             escapeHtml(currentHandle()) +
             '.</h1>' +
             '        <p class="cs-empty-sub">Mulai chat dengan Copilot Ai untuk anggota Serse kamu</p>' +
+            '        <div class="cs-insights-grid" id="cs-insights-grid" style="display:none"></div>' +
             '        <div class="cs-starter-grid" id="cs-starter-grid">' +
             '          <button type="button" class="cs-starter-card" data-starter-prompt="Tolong profiling lengkap dan rangkum keterlibatan lintas LP untuk NIK 3171012345670001">' +
             '            <div class="cs-starter-icon">' + ICONS.search + '</div>' +
@@ -884,6 +885,7 @@
             '              </div>' +
             '            </div>' +
             '            <div class="cs-capsule-right">' +
+            '              <button type="button" class="cs-mic-btn" id="cs-mic-btn" title="Input Suara (Bahasa Indonesia)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>' +
             '              <button type="button" class="cs-send-btn" id="cs-send-btn" title="Kirim pesan">' +
             ICONS.arrowUp +
             '</button>' +
@@ -1865,6 +1867,19 @@
             );
         }
 
+        function renderAgentStepsHtml(msg) {
+            if (!msg || !Array.isArray(msg.agentSteps) || !msg.agentSteps.length) return '';
+            var isOpen = msg.streaming ? ' open' : '';
+            var summaryTxt = msg.streaming
+                ? String(msg.agentSteps[msg.agentSteps.length - 1].label || 'Coserse sedang bekerja...')
+                : 'Selesai · ' + msg.agentSteps.length + ' langkah agen';
+            var itemsHtml = msg.agentSteps.map(function (s) {
+                var ico = s.status === 'done' ? '<span class="cs-step-dot done">&#x2713;</span>' : '<span class="cs-step-dot run"></span>';
+                return '<div class="cs-step-row">' + ico + '<span>' + escapeHtml(s.label || '') + '</span></div>';
+            }).join('');
+            return '<details class="cs-steps-box"' + isOpen + '><summary class="cs-steps-sum">' + escapeHtml(summaryTxt) + '</summary><div class="cs-steps-list">' + itemsHtml + '</div></details>';
+        }
+
         function renderFollowUpChipsHtml(msg) {
             if (isTestingReadOnly || !msg || msg.streaming || !Array.isArray(msg.followUpActions) || !msg.followUpActions.length) {
                 return '';
@@ -1946,7 +1961,7 @@
             if (textEl) {
                 var cleanText = stripTrailingDisclaimer(msg.text);
                 var renderedMd = isFinal ? cleanText : stabilizeStreamingMarkdown(cleanText, false);
-                textEl.innerHTML = formatSimpleMarkdown(renderedMd);
+                textEl.innerHTML = renderAgentStepsHtml(msg) + formatSimpleMarkdown(renderedMd);
             }
 
             var actionsEl = msgEl.querySelector('.cs-msg-actions');
@@ -2079,7 +2094,7 @@
                                 '</div>' +
                                 '  <div class="cs-bot-content">' +
                                 '    <div class="cs-bot-text">' +
-                                formatSimpleMarkdown(renderedBody) +
+                                renderAgentStepsHtml(msg) + formatSimpleMarkdown(renderedBody) +
                                 '</div>' +
                                 (msg.reviewCard ? renderReviewCardHtml(msg) : '') +
                 (msg.batchReviewCard ? renderBatchReviewCardHtml(msg) : '') +
@@ -2118,20 +2133,50 @@
             persistSessions();
         }
 
+        var __csHealthTimer = null;
+        var __csHealthFails = 0;
+        if (engineChipEl && !engineChipEl.__csClickBound) {
+            engineChipEl.__csClickBound = true;
+            engineChipEl.style.cursor = 'pointer';
+            engineChipEl.title = 'Klik untuk memeriksa ulang koneksi engine Coserse';
+            engineChipEl.addEventListener('click', function () {
+                __csHealthFails = 0;
+                refreshHealth();
+            });
+        }
+        function __scheduleHealth(ms) {
+            if (__csHealthTimer) clearTimeout(__csHealthTimer);
+            __csHealthTimer = setTimeout(function () {
+                if (engineChipEl && engineChipEl.isConnected) refreshHealth();
+            }, ms);
+        }
         async function refreshHealth() {
             try {
                 var r = await fetch(apiBase + '/health', { headers: getHeaders(false) });
-                var d = await r.json();
-                state.health = d;
-                if (d.runtime && d.runtime.engine_reachable) {
-                    engineChipEl.innerHTML = '<span class="cs-dot ok"></span><span>Server Engine Aktif</span>';
-                } else if (d.runtime && d.runtime.offline_fallback_enabled) {
-                    engineChipEl.innerHTML = '<span class="cs-dot warn"></span><span>Sandbox Lokal</span>';
+                var d = r.ok ? await r.json().catch(function () { return null; }) : null;
+                var rt = (d && d.runtime) || (d && d.data && d.data.runtime) || null;
+                if (d) state.health = d;
+                if (r.ok && rt && rt.engine_reachable) {
+                    __csHealthFails = 0;
+                    engineChipEl.innerHTML = '<span class="cs-dot ok cas-beacon-ok"></span><span>Engine Aktif</span>';
+                    __scheduleHealth(30000);
+                } else if (r.ok && rt && rt.offline_fallback_enabled) {
+                    __csHealthFails = 0;
+                    engineChipEl.innerHTML = '<span class="cs-dot warn"></span><span>Mode Lokal</span>';
+                    __scheduleHealth(12000);
                 } else {
-                    engineChipEl.innerHTML = '<span class="cs-dot off"></span><span>Offline</span>';
+                    __csHealthFails++;
+                    engineChipEl.innerHTML = __csHealthFails <= 2
+                        ? '<span class="cs-dot warn"></span><span>Menyambung...</span>'
+                        : '<span class="cs-dot off"></span><span>Offline · Coba lagi</span>';
+                    __scheduleHealth(__csHealthFails <= 3 ? 3500 : 8000);
                 }
             } catch (_e) {
-                engineChipEl.innerHTML = '<span class="cs-dot off"></span><span>Offline</span>';
+                __csHealthFails++;
+                engineChipEl.innerHTML = __csHealthFails <= 2
+                    ? '<span class="cs-dot warn"></span><span>Menyambung...</span>'
+                    : '<span class="cs-dot off"></span><span>Offline · Coba lagi</span>';
+                __scheduleHealth(__csHealthFails <= 3 ? 3500 : 8000);
             }
         }
 
@@ -2513,19 +2558,30 @@
             }
 
             try {
+                var __reqBodyStr = JSON.stringify({
+                    message: text,
+                    session_id: jobSid,
+                    model: state.selectedModel.id,
+                    tier: state.selectedTier.id,
+                    response_style: state.prefs && state.prefs.responseStyle === 'detailed' ? 'detail' : 'ringkas',
+                    execution_mode: (state.prefs && state.prefs.executionMode) || 'request_review'
+                });
                 var res = await fetch(apiBase + '/ask/stream', {
                     method: 'POST',
                     headers: getHeaders(true),
                     signal: abortCtrl ? abortCtrl.signal : undefined,
-                    body: JSON.stringify({
-                        message: text,
-                        session_id: jobSid,
-                        model: state.selectedModel.id,
-                        tier: state.selectedTier.id,
-                        response_style: state.prefs && state.prefs.responseStyle === 'detailed' ? 'detail' : 'ringkas',
-                        execution_mode: (state.prefs && state.prefs.executionMode) || 'request_review'
-                    })
+                    body: __reqBodyStr
                 });
+                if (res && (res.status === 502 || res.status === 503 || res.status === 504)) {
+                    await new Promise(function (resolve) { setTimeout(resolve, 2200); });
+                    refreshHealth();
+                    res = await fetch(apiBase + '/ask/stream', {
+                        method: 'POST',
+                        headers: getHeaders(true),
+                        signal: abortCtrl ? abortCtrl.signal : undefined,
+                        body: __reqBodyStr
+                    });
+                }
 
                 var contentType = String(res.headers.get('content-type') || '').toLowerCase();
                 if (!res.ok || contentType.indexOf('text/event-stream') === -1 || !res.body || typeof res.body.getReader !== 'function') {
@@ -2547,7 +2603,7 @@
                         exportFileCard: !isTestingReadOnly && data ? data.exportFileCard || data.export_file_card || null : null,
                         followUpActions: !isTestingReadOnly && data && Array.isArray(data.followUpActions) ? data.followUpActions : null,
                         text: !res.ok
-                            ? (data && data.message) || 'Gagal memproses permintaan (' + res.status + ').'
+                            ? (data && data.message) || ((res.status === 502 || res.status === 503) ? 'Server Coserse sedang menyambung ulang (' + res.status + '). Mohon kirim ulang beberapa detik lagi.' : 'Gagal memproses permintaan (' + res.status + ').')
                             : (data && data.reply) || 'Gagal membaca respons layanan Coserse.'
                     });
                 } else {
@@ -2591,6 +2647,19 @@
                         if (eventName === 'queue') {
                             if (payload && payload.message) {
                                 updateTypingLabelInPlace(payload.message);
+                            }
+                        } else if (eventName === 'step') {
+                            if (payload && payload.label) {
+                                var stMsg = ensureStreamMessage();
+                                if (!Array.isArray(stMsg.agentSteps)) stMsg.agentSteps = [];
+                                var foundIdx = -1;
+                                for (var si = 0; si < stMsg.agentSteps.length; si++) {
+                                    if (stMsg.agentSteps[si].id === payload.id) { foundIdx = si; break; }
+                                }
+                                if (foundIdx >= 0) stMsg.agentSteps[foundIdx] = payload;
+                                else stMsg.agentSteps.push(payload);
+                                updateTypingLabelInPlace(payload.label);
+                                if (state.activeSessionId === jobSid) updateStreamBubbleInPlace(stMsg, false, jobSid);
                             }
                         } else if (eventName === 'status') {
                             if (payload && payload.phase === 'analyzing') {
@@ -3857,3 +3926,186 @@
 
     return { mountCoserseChat: mountCoserseChat };
 });
+
+;(function () {
+  if (window.__coserse_v2_ui_installed) return;
+  window.__coserse_v2_ui_installed = true;
+  function authHeaders() {
+    var h = { 'Content-Type': 'application/json' }, tok = '';
+    try {
+      tok = localStorage.getItem('token') || localStorage.getItem('access_token') || sessionStorage.getItem('token') || '';
+      if (!tok && document.cookie) {
+        var m = document.cookie.match(/(?:^|;\s*)(?:token|access_token)=([^;]+)/);
+        if (m) tok = decodeURIComponent(m[1]);
+      }
+    } catch (_e) {}
+    if (tok) h['Authorization'] = 'Bearer ' + tok;
+    return h;
+  }
+  function esc(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function loadProactiveInsights() {
+    var box = document.getElementById('cs-insights-grid');
+    if (!box || box.dataset.loaded === '1') return;
+    box.dataset.loaded = '1';
+    fetch('/api/bdb/coserse/insights', { headers: authHeaders(), credentials: 'include' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !Array.isArray(d.insights) || !d.insights.length) return;
+        box.innerHTML = d.insights.map(function (it) {
+          var cls = it.category === 'ALERT' ? 'is-alert' : it.category === 'SUMMARY' ? 'is-sum' : 'is-act';
+          return '<button type="button" class="cs-insight-card ' + cls + '" data-insight-prompt="' + esc(it.prompt) + '"><div class="cs-insight-title">' + esc(it.title) + '</div><div class="cs-insight-sub">' + esc(it.subtitle) + '</div></button>';
+        }).join('');
+        box.style.display = 'grid';
+      }).catch(function () {});
+  }
+  function ensureCanvasDrawer() {
+    var dr = document.getElementById('cs-canvas-drawer');
+    if (dr) return dr;
+    dr = document.createElement('aside');
+    dr.id = 'cs-canvas-drawer';
+    dr.className = 'cs-canvas-drawer';
+    dr.style.display = 'none';
+    dr.innerHTML = '<div class="cs-canvas-head"><div class="cs-canvas-title">Canvas Coserse 1.1.0</div><div class="cs-canvas-tools"><button type="button" class="cs-canvas-btn" id="cs-canvas-copy">Salin</button><button type="button" class="cs-canvas-btn" id="cs-canvas-print">Cetak / PDF</button><button type="button" class="cs-canvas-close" id="cs-canvas-close">&times;</button></div></div><div class="cs-canvas-body" id="cs-canvas-body"></div>';
+    document.body.appendChild(dr);
+    dr.querySelector('#cs-canvas-close').addEventListener('click', function () { dr.style.display = 'none'; });
+    dr.querySelector('#cs-canvas-copy').addEventListener('click', function () {
+      var body = dr.querySelector('#cs-canvas-body');
+      if (navigator.clipboard && body && body.innerText) {
+        navigator.clipboard.writeText(body.innerText).catch(function () {});
+        var b = dr.querySelector('#cs-canvas-copy');
+        if (b) { b.textContent = 'Tersalin ✓'; setTimeout(function () { b.textContent = 'Salin'; }, 1500); }
+      }
+    });
+    dr.querySelector('#cs-canvas-print').addEventListener('click', function () {
+      var body = dr.querySelector('#cs-canvas-body');
+      var w = window.open('', '_blank', 'width=900,height=700');
+      if (w && body) {
+        w.document.write('<html><head><title>Canvas Coserse 1.1.0</title><style>body{font-family:system-ui,sans-serif;padding:24px;line-height:1.5}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;font-size:13px}th{background:#f1f5f9}</style></head><body>' + body.innerHTML + '</body></html>');
+        w.document.close(); w.print();
+      }
+    });
+    return dr;
+  }
+  function injectCanvasButtons() {
+    document.querySelectorAll('.cs-msg-actions').forEach(function (bar) {
+      if (bar.querySelector('[data-v2-canvas="1"]')) return;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cs-msg-act-btn cs-canvas-open-btn';
+      btn.setAttribute('data-v2-canvas', '1');
+      btn.title = 'Buka di Side Canvas';
+      btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>';
+      bar.appendChild(btn);
+    });
+  }
+  var activeRec = null;
+  function toggleVoiceInput(btn) {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { alert('Browser Anda belum mendukung input suara (gunakan Chrome / Edge).'); return; }
+    if (activeRec) { try { activeRec.stop(); } catch (_e) {} activeRec = null; btn.classList.remove('is-recording'); return; }
+    var rec = new SR();
+    rec.lang = 'id-ID'; rec.interimResults = false; rec.maxAlternatives = 1;
+    activeRec = rec; btn.classList.add('is-recording');
+    rec.onresult = function (ev) {
+      var transcript = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
+      var ta = document.querySelector('#cs-input, textarea.cs-textarea, textarea');
+      if (ta && transcript) { ta.value = (ta.value ? ta.value.trim() + ' ' : '') + transcript; ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); }
+    };
+    rec.onerror = rec.onend = function () { activeRec = null; btn.classList.remove('is-recording'); };
+    try { rec.start(); } catch (_e) { activeRec = null; btn.classList.remove('is-recording'); }
+  }
+  function ensureSettingsV2Tabs() {
+    var nav = document.getElementById('cs-settings-tabs');
+    if (!nav || nav.querySelector('[data-v2-tab="memory"]')) return;
+    var bMem = document.createElement('button');
+    bMem.type = 'button'; bMem.className = 'cs-set-nav-item'; bMem.setAttribute('data-v2-tab', 'memory');
+    bMem.innerHTML = '<span>&#x1F9E0; Memori &amp; Skills</span>';
+    nav.appendChild(bMem);
+    var bAdm = document.createElement('button');
+    bAdm.type = 'button'; bAdm.className = 'cs-set-nav-item'; bAdm.setAttribute('data-v2-tab', 'admin-control');
+    bAdm.innerHTML = '<span>&#x1F6E1; Kontrol Admin</span>';
+    nav.appendChild(bAdm);
+  }
+  function renderMemoryTab() {
+    var title = document.getElementById('cs-settings-title'), sub = document.getElementById('cs-settings-subtitle'), body = document.getElementById('cs-settings-body');
+    if (!body) return;
+    if (title) title.textContent = 'Memori Pribadi & Skills Aktif';
+    if (sub) sub.textContent = 'Atur preferensi yang diingat Coserse khusus akun Anda (atau ketik di chat: "ingat ya ...").';
+    body.innerHTML = '<div class="cs-v2-sec"><h4>Memori Saya</h4><div class="cs-v2-form"><input id="cs-mem-key" placeholder="Label (mis. sapaan)" /><input id="cs-mem-val" placeholder="Preferensi (mis. panggil saya Bang Eko)" /><button type="button" id="cs-mem-add" class="cs-v2-btn">Simpan</button></div><div id="cs-mem-list">Memuat...</div></div><div class="cs-v2-sec"><h4>Skill Modular Coserse 1.1.0</h4><div id="cs-skills-list">Memuat...</div></div>';
+    Promise.all([
+      fetch('/api/bdb/coserse/memory', { headers: authHeaders(), credentials: 'include' }).then(function (r) { return r.json(); }).catch(function () { return { items: [] }; }),
+      fetch('/api/bdb/coserse/skills', { headers: authHeaders(), credentials: 'include' }).then(function (r) { return r.json(); }).catch(function () { return { skills: [] }; })
+    ]).then(function (res) {
+      var mems = (res[0] && res[0].items) || [], listEl = document.getElementById('cs-mem-list');
+      if (listEl) listEl.innerHTML = mems.length ? mems.map(function (m) { return '<div class="cs-v2-row"><div><strong>' + esc(m.memory_key) + '</strong>: ' + esc(m.memory_value) + '</div><button type="button" class="cs-v2-del" data-del-mem="' + m.id + '">Hapus</button></div>'; }).join('') : '<div class="cs-v2-empty">Belum ada memori pribadi tersimpan.</div>';
+      var skills = (res[1] && res[1].skills) || [], skEl = document.getElementById('cs-skills-list');
+      if (skEl) skEl.innerHTML = skills.map(function (s) { return '<div class="cs-v2-row"><div><strong>' + esc(s.name) + '</strong> <span class="cs-v2-pill">' + esc(s.policy_tier) + '</span><div class="cs-v2-muted">' + esc(s.description) + '</div></div></div>'; }).join('');
+    });
+  }
+  function renderAdminControlTab() {
+    var title = document.getElementById('cs-settings-title'), sub = document.getElementById('cs-settings-subtitle'), body = document.getElementById('cs-settings-body');
+    if (!body) return;
+    if (title) title.textContent = 'Kontrol Admin & Keamanan Coserse 1.1.0';
+    if (sub) sub.textContent = 'Emergency Read-Only Kill-Switch, Antrean Persetujuan Aksi Destruktif (Tier 2), Antrean Belajar AI, & Analitik.';
+    body.innerHTML = '<div id="cs-adm-root">Memuat data admin...</div>';
+    Promise.all([
+      fetch('/api/bdb/coserse/admin/analytics', { headers: authHeaders(), credentials: 'include' }).then(function (r) { return r.ok ? r.json() : { forbidden: true }; }).catch(function () { return { forbidden: true }; }),
+      fetch('/api/bdb/coserse/approvals?status=PENDING', { headers: authHeaders(), credentials: 'include' }).then(function (r) { return r.ok ? r.json() : { items: [] }; }).catch(function () { return { items: [] }; }),
+      fetch('/api/bdb/coserse/learning?status=PENDING', { headers: authHeaders(), credentials: 'include' }).then(function (r) { return r.ok ? r.json() : { items: [] }; }).catch(function () { return { items: [] }; })
+    ]).then(function (res) {
+      var root = document.getElementById('cs-adm-root'); if (!root) return;
+      var an = res[0] || {};
+      if (an.forbidden) { root.innerHTML = '<div class="cs-v2-empty">Panel Kontrol Admin hanya tersedia untuk role Admin / Superadmin.</div>'; return; }
+      var ks = an.kill_switch || { enabled: false }, u = an.usage_30d || {}, apps = (res[1] && res[1].items) || [], learns = (res[2] && res[2].items) || [];
+      root.innerHTML =
+        '<div class="cs-v2-sec"><h4>Analitik 30 Hari Terakhir</h4><div class="cs-v2-stats"><div class="cs-v2-stat"><span>Sesi</span><strong>' + (u.total_sessions || 0) + '</strong></div><div class="cs-v2-stat"><span>Pesan</span><strong>' + (u.total_messages || 0) + '</strong></div><div class="cs-v2-stat"><span>Kepuasan</span><strong>' + (u.satisfaction_pct != null ? u.satisfaction_pct + '%' : '—') + '</strong></div><div class="cs-v2-stat"><span>Pending Tier 2</span><strong>' + apps.length + '</strong></div></div></div>' +
+        '<div class="cs-v2-sec"><h4>Emergency Read-Only Kill-Switch</h4><div class="cs-v2-row"><div>Status: <strong>' + (ks.enabled ? 'AKTIF (Tulis DB Dibekukan)' : 'NONAKTIF (Normal)') + '</strong></div><button type="button" class="cs-v2-btn ' + (ks.enabled ? 'is-ok' : 'is-danger') + '" id="cs-ks-toggle" data-ks-next="' + (ks.enabled ? '0' : '1') + '">' + (ks.enabled ? 'Matikan Kill-Switch' : 'Aktifkan Read-Only Darurat') + '</button></div></div>' +
+        '<div class="cs-v2-sec"><h4>Antrean Persetujuan Aksi Destruktif (Tier 2)</h4>' + (apps.length ? apps.map(function (a) { return '<div class="cs-v2-row"><div><strong>#' + a.id + ' · ' + esc(a.requester_username) + ' (' + esc(a.requester_role) + ')</strong><div class="cs-v2-muted">' + esc(a.summary) + ' — "' + esc(String(a.user_prompt || '').slice(0, 110)) + '"</div></div><div class="cs-v2-acts"><button type="button" class="cs-v2-btn is-ok" data-app-rev="' + a.id + '" data-dec="APPROVED">Setujui</button><button type="button" class="cs-v2-del" data-app-rev="' + a.id + '" data-dec="REJECTED">Tolak</button></div></div>'; }).join('') : '<div class="cs-v2-empty">Tidak ada permintaan aksi destruktif yang menunggu persetujuan.</div>') + '</div>' +
+        '<div class="cs-v2-sec"><h4>Antrean Belajar AI (Promosi ke Mini-RAG)</h4>' + (learns.length ? learns.map(function (l) { return '<div class="cs-v2-row"><div><strong>' + esc(l.title) + '</strong><div class="cs-v2-muted">' + esc(String(l.content || '').slice(0, 120)) + '</div></div><div class="cs-v2-acts"><button type="button" class="cs-v2-btn is-ok" data-lrn-id="' + l.id + '" data-ok="1">Promosikan</button><button type="button" class="cs-v2-del" data-lrn-id="' + l.id + '" data-ok="0">Tolak</button></div></div>'; }).join('') : '<div class="cs-v2-empty">Belum ada kandidat pembelajaran baru.</div>') + '</div>';
+    });
+  }
+  document.addEventListener('click', function (ev) {
+    var ins = ev.target && ev.target.closest ? ev.target.closest('[data-insight-prompt]') : null;
+    if (ins) {
+      var pr = ins.getAttribute('data-insight-prompt') || '', ta = document.querySelector('#cs-input, textarea.cs-textarea, textarea'), sb = document.getElementById('cs-send-btn');
+      if (ta && pr) { ta.value = pr; ta.dispatchEvent(new Event('input', { bubbles: true })); if (sb) sb.click(); }
+      return;
+    }
+    var mic = ev.target && ev.target.closest ? ev.target.closest('#cs-mic-btn') : null;
+    if (mic) { toggleVoiceInput(mic); return; }
+    var cBtn = ev.target && ev.target.closest ? ev.target.closest('[data-v2-canvas="1"]') : null;
+    if (cBtn) {
+      var msgWrap = cBtn.closest('.cs-msg, .cs-msg-bot, [data-bot-msg-id]'), bodyEl = msgWrap && (msgWrap.querySelector('.cs-msg-text') || msgWrap.querySelector('.cs-bubble-text'));
+      if (bodyEl) { var dr = ensureCanvasDrawer(); dr.querySelector('#cs-canvas-body').innerHTML = bodyEl.innerHTML; dr.style.display = 'flex'; }
+      return;
+    }
+    var v2Tab = ev.target && ev.target.closest ? ev.target.closest('[data-v2-tab]') : null;
+    if (v2Tab) {
+      var nav = document.getElementById('cs-settings-tabs');
+      if (nav) nav.querySelectorAll('.cs-set-nav-item').forEach(function (el) { el.classList.remove('active'); });
+      v2Tab.classList.add('active');
+      if (v2Tab.getAttribute('data-v2-tab') === 'memory') renderMemoryTab(); else renderAdminControlTab();
+      return;
+    }
+    if (ev.target && ev.target.id === 'cs-mem-add') {
+      var k = (document.getElementById('cs-mem-key') || {}).value || 'preferensi', v = (document.getElementById('cs-mem-val') || {}).value || '';
+      if (!v.trim()) return;
+      fetch('/api/bdb/coserse/memory', { method: 'POST', headers: authHeaders(), credentials: 'include', body: JSON.stringify({ key: k, value: v }) }).then(function () { renderMemoryTab(); });
+      return;
+    }
+    var delMem = ev.target && ev.target.closest ? ev.target.closest('[data-del-mem]') : null;
+    if (delMem) { fetch('/api/bdb/coserse/memory/' + delMem.getAttribute('data-del-mem'), { method: 'DELETE', headers: authHeaders(), credentials: 'include' }).then(function () { renderMemoryTab(); }); return; }
+    if (ev.target && ev.target.id === 'cs-ks-toggle') {
+      var nextEn = ev.target.getAttribute('data-ks-next') === '1';
+      fetch('/api/bdb/coserse/policy/kill-switch', { method: 'POST', headers: authHeaders(), credentials: 'include', body: JSON.stringify({ enabled: nextEn, reason: nextEn ? 'Diaktifkan dari Panel Kontrol Admin' : 'Dinonaktifkan dari Panel Kontrol Admin' }) }).then(function () { renderAdminControlTab(); });
+      return;
+    }
+    var appRev = ev.target && ev.target.closest ? ev.target.closest('[data-app-rev]') : null;
+    if (appRev) { fetch('/api/bdb/coserse/approvals/' + appRev.getAttribute('data-app-rev') + '/review', { method: 'POST', headers: authHeaders(), credentials: 'include', body: JSON.stringify({ decision: appRev.getAttribute('data-dec') }) }).then(function () { renderAdminControlTab(); }); return; }
+    var lrnBtn = ev.target && ev.target.closest ? ev.target.closest('[data-lrn-id]') : null;
+    if (lrnBtn) { fetch('/api/bdb/coserse/learning/' + lrnBtn.getAttribute('data-lrn-id') + '/promote', { method: 'POST', headers: authHeaders(), credentials: 'include', body: JSON.stringify({ approve: lrnBtn.getAttribute('data-ok') === '1' }) }).then(function () { renderAdminControlTab(); }); return; }
+  });
+  setInterval(function () { loadProactiveInsights(); injectCanvasButtons(); ensureSettingsV2Tabs(); }, 1200);
+})();
