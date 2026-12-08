@@ -707,7 +707,7 @@ html[data-theme="dark"],
       height: 28px;
       border-radius: 999px;
       background: #fef2f2;
-      border: 1px solid #dbeafe;
+      border: 1px solid #fee2e2;
       color: #b91c1c;
       display: flex;
       align-items: center;
@@ -1262,7 +1262,7 @@ html[data-theme="dark"],
     .cs-unlimited-title {
       font-size: 12.5px;
       font-weight: 700;
-      color: #1e3a8a;
+      color: #1c1e26;
       line-height: 1.4;
     }
     .cs-unlimited-sub {
@@ -1517,7 +1517,7 @@ html[data-theme="dark"],
       flex-shrink: 0;
     }
     .cs-status-pill.ok { background: #dcfce7; color: #166534; }
-    .cs-status-pill.info { background: #dbeafe; color: #7f1d1d; }
+    .cs-status-pill.info { background: #fee2e2; color: #7f1d1d; }
     .cs-status-pill.muted { background: #e2e8f0; color: #334155; }
     .cs-set-grid {
       display: grid;
@@ -1729,7 +1729,7 @@ html[data-theme="dark"] .cs-session-item.active {
 }
 
 html[data-theme="dark"] .cs-msg-user .cs-user-bubble {
-  background: #1e3a8a !important;
+  background: #1c1e26 !important;
   color: #fef2f2 !important;
 }
 
@@ -2025,7 +2025,7 @@ html[data-theme="dark"] .cs-starter-card {
   color: #f8fafc !important;
 }
 html[data-theme="dark"] .cs-starter-card:hover {
-  background: #26354d !important;
+  background: #22242d !important;
   border-color: #dc2626 !important;
 }
 html[data-theme="dark"] .cs-starter-title {
@@ -2271,7 +2271,7 @@ html[data-theme="dark"] .cs-sess-title {
 }
 
 html[data-theme="dark"] .cs-session-item:hover {
-  background: #17253e !important;
+  background: #191b22 !important;
   color: #f8fafc !important;
 }
 
@@ -3179,4 +3179,182 @@ html[data-theme="dark"] .cs-canvas-drawer {
   .cs-toast {
     animation: none !important;
   }
+}
+
+
+/* === WAVE 12B: ZERO CARDS + TRUE DEAD-CENTER + NO BOT CIRCLE + ZERO BLUE === */
+
+/* 1. Completely remove boxy starter cards on welcome screen */
+#cs-starter-grid,
+.cs-starter-grid,
+.cs-starter-card {
+  display: none !important;
+}
+
+/* 2. Remove clunky white-circle bot sparkle logo completely */
+.cs-bot-monogram {
+  display: none !important;
+}
+
+.cs-msg-bot {
+  gap: 0 !important;
+}
+
+.cs-msg-bot.is-streaming .cs-bot-content::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #dc2626;
+  margin-right: 8px;
+  vertical-align: middle;
+  box-shadow: 0 0 8px rgba(220, 38, 38, 0.7);
+  animation: cs-mic-pulse 1.15s infinite;
+}
+
+/* 3. True Dead-Center Alignment for Welcome Emblem, Greeting, Thread & Composer Dock */
+.cs-thread-scroll {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.cs-empty-state {
+  width: 100% !important;
+  max-width: 760px !important;
+  margin: auto !important;
+  align-self: center !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  padding: 28px 20px 18px !important;
+}
+
+.cs-empty-logo {
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+.cs-empty-title,
+.cs-empty-sub {
+  text-align: center !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+.cs-insights-grid {
+  width: 100% !important;
+  max-width: 680px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+.cs-thread-inner {
+  width: 100% !important;
+  max-width: 800px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+.cs-dock {
+  width: 100% !important;
+  display: flex !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+}
+
+.cs-dock-inner {
+  width: 100% !important;
+  max-width: 800px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+.cs-pills-row {
+  justify-content: center !important;
+}
+
+/* 4. Authentic Reserse Obsidian for User Bubbles, Markdown Tables, Model Pill & Sidebar Sessions (ZERO Blue!) */
+.cs-msg-user .cs-user-bubble {
+  background: #f3f4f6 !important;
+  color: #111827 !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  border-radius: 18px 18px 4px 18px !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .cs-msg-user .cs-user-bubble {
+  background: #1b1d24 !important;
+  color: #f4f4f5 !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 18px 18px 4px 18px !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .cs-md-table-wrap,
+html[data-theme="dark"] .cs-md-table th,
+html[data-theme="dark"] .cs-md-table td,
+html[data-theme="dark"] .cs-batch-table thead th {
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+html[data-theme="dark"] .cs-md-table th,
+html[data-theme="dark"] .cs-batch-table thead th {
+  background: #16181e !important;
+  color: #f4f4f5 !important;
+}
+
+html[data-theme="dark"] .cs-md-table td {
+  background: #0f1014 !important;
+  color: #e4e4e7 !important;
+}
+
+html[data-theme="dark"] .cs-model-pill {
+  background: #181a20 !important;
+  color: #e4e4e7 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+html[data-theme="dark"] .cs-model-pill:hover {
+  background: #20232b !important;
+  border-color: rgba(220, 38, 38, 0.45) !important;
+}
+
+html[data-theme="dark"] .cs-input {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: #f4f4f5 !important;
+}
+
+html[data-theme="dark"] .cs-session-item:hover {
+  background: #171920 !important;
+  border-color: transparent !important;
+  color: #f4f4f5 !important;
+}
+
+html[data-theme="dark"] .cs-session-item.active,
+html[data-theme="dark"] .cs-session-item.active .cs-session-title,
+html[data-theme="dark"] .cs-session-item.active .cs-sess-title {
+  background: #1a1c23 !important;
+  border-color: rgba(255, 255, 255, 0.07) !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="dark"] .cs-session-item.active {
+  box-shadow: inset 2.5px 0 0 #dc2626 !important;
+}
+
+html[data-theme="dark"] .cs-code-block {
+  background: #111216 !important;
+  border-color: #262830 !important;
+}
+
+html[data-theme="dark"] .cs-inline-code {
+  background: #1b1d24 !important;
+  color: #fca5a5 !important;
 }
