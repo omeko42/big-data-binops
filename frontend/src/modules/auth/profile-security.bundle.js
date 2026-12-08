@@ -30,6 +30,10 @@ var M=e.i(29210);let B={superadmin:"#dc2626",admin_binops:"#b45309",operator:"#b
 [eBannerModal,setBannerModal]=(0,n.useState)(!1),
 [eBannerTheme,setBannerTheme]=(0,n.useState)('/images/default-banner-polri.jpg'),
 [eLightboxMedia,setLightboxMedia]=(0,n.useState)(null),
+[eAvatarMenuOpen,setAvatarMenuOpen]=(0,n.useState)(!1),
+[eBannerMenuOpen,setBannerMenuOpen]=(0,n.useState)(!1),
+avatarMenuRef=(0,n.useRef)(null),
+bannerMenuRef=(0,n.useRef)(null),
 [eCustomBannerLoading,setCustomBannerLoading]=(0,n.useState)(!1),
 [eRawBanner,setRawBanner]=(0,n.useState)(null),
 [eBannerZoom,setBannerZoom]=(0,n.useState)(1),
@@ -710,6 +714,17 @@ setPasskeyDevices(res.data?.data||[]);
 }
 }catch(_e){}
 }
+(0,n.useEffect)(function(){
+if("undefined"==typeof document)return;
+function onDocClick(ev){
+if(avatarMenuRef.current&&!avatarMenuRef.current.contains(ev.target))setAvatarMenuOpen(!1);
+if(bannerMenuRef.current&&!bannerMenuRef.current.contains(ev.target))setBannerMenuOpen(!1);
+}
+function onKey(ev){if(ev.key==="Escape"){setAvatarMenuOpen(!1);setBannerMenuOpen(!1);}}
+document.addEventListener("mousedown",onDocClick);
+document.addEventListener("keydown",onKey);
+return function(){document.removeEventListener("mousedown",onDocClick);document.removeEventListener("keydown",onKey);};
+},[]);
 (0,n.useEffect)(function(){
 if(eSettingsModal&&eSettingsTab==='keamanan'){
 fetchPasskeyDevices();
@@ -2214,8 +2229,8 @@ isReadOnlyMode && (0,t.jsxs)("div",{
       style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.6rem",width:"100%",boxSizing:"border-box"},
       children:[
         { id: "default_polri", name: "Polisi Bersama Masyarakat (Default)", grad: "/images/default-banner-polri.jpg" },
-        { id: "cyber_blue", name: "Cyber Ops Blue", grad: "linear-gradient(135deg, #090d16 0%, #0f172a 45%, #191b20 85%, #0369a1 100%)" },
-        { id: "stealth_dark", name: "Stealth Reskrim", grad: "linear-gradient(135deg, #09090b 0%, #0f172a 60%, #1e1b4b 100%)" },
+        { id: "crimson_reserse", name: "Merah Bareskrim", grad: "linear-gradient(135deg, #0a0a0c 0%, #450a0a 52%, #991b1b 100%)" },
+        { id: "obsidian_reserse", name: "Obsidian Reserse", grad: "linear-gradient(135deg, #09090b 0%, #16181e 58%, #262830 100%)" },
         { id: "emerald_shield", name: "Tactical Emerald", grad: "linear-gradient(135deg, #022c22 0%, #064e3b 50%, #0f172a 100%)" },
         { id: "gold_command", name: "Gold Command", grad: "linear-gradient(135deg, #1c1917 0%, #292524 50%, #78350f 100%)" }
       ].map(thm => (0,t.jsx)("button",{
@@ -2341,7 +2356,7 @@ isReadOnlyMode && (0,t.jsxs)("div",{
             window.addEventListener('touchmove', onMove, { passive: !0 });
             window.addEventListener('touchend', onUp);
           },
-          style:{position:"relative",borderRadius:"8px",overflow:"hidden",width:"100%",maxWidth:"100%",aspectRatio:`${(typeof document !== 'undefined' && document.getElementById("cas-profile-hero-banner") && document.getElementById("cas-profile-hero-banner").offsetHeight) ? (document.getElementById("cas-profile-hero-banner").offsetWidth / document.getElementById("cas-profile-hero-banner").offsetHeight).toFixed(3) : 6.2} / 1`,border:"1.5px solid #b45309",background:"#050508",display:"flex",alignItems:"center",justifyContent:"center",boxSizing:"border-box",cursor:"grab",userSelect:"none"},
+          style:{position:"relative",borderRadius:"8px",overflow:"hidden",width:"100%",maxWidth:"100%",aspectRatio:"4 / 1",minHeight:"108px",border:"1.5px solid #b45309",background:"#050508",display:"flex",alignItems:"center",justifyContent:"center",boxSizing:"border-box",cursor:"grab",userSelect:"none"},
           children:[
             (0,t.jsx)("img",{src:eRawBanner || eBannerTheme,alt:"",ariaHidden:!0,style:{position:"absolute",inset:"-12px",width:"calc(100% + 24px)",height:"calc(100% + 24px)",objectFit:"cover",filter:"blur(18px) brightness(0.45)",pointerEvents:"none",userSelect:"none"}}),
             (0,t.jsx)("img",{id:"cas-banner-crop-img",src:eRawBanner || eBannerTheme,alt:"Pratinjau Sampul",style:{position:"absolute",left:"50%",top:"50%",width:"100%",height:"auto",transform:`translate(-50%, -50%) translate(${eBannerPanX}px, ${eBannerPanY}px) scale(${eBannerZoom})`,transformOrigin:"center center",pointerEvents:"none",userSelect:"none"}}),
@@ -3122,83 +3137,147 @@ isReadOnlyMode && (0,t.jsxs)("div",{
 }),
 
 // HERO CARD (Exact Pilihan B / Mockup media_1790609760611.png)
-(0,t.jsxs)("div",{className:"cms-card",style:{padding:0,overflow:"hidden",marginBottom:"1.25rem",borderRadius:"16px",border:"1px solid var(--cas-border, rgba(255,255,255,0.1))",background:"var(--cas-bg-surface, #191b20)",boxShadow:"0 8px 30px rgba(0,0,0,0.25)",WebkitMaskImage:"-webkit-radial-gradient(white, black)"},children:[
-  // 1. Cover Banner (Height: 220px, WYSIWYG matching modal)
-  (0,t.jsxs)("div",{id:"cas-profile-hero-banner",style:{position:"relative",height:"220px",borderTopLeftRadius:"15px",borderTopRightRadius:"15px",background:(eBannerTheme && (eBannerTheme.startsWith("data:") || eBannerTheme.startsWith("http") || eBannerTheme.startsWith("/"))) ? ("url(\"" + eBannerTheme + "\") center/cover no-repeat") : (eBannerTheme && eBannerTheme.startsWith("linear-gradient") ? eBannerTheme : "url(\"/images/default-banner-polri.jpg\") center/cover no-repeat"),overflow:"hidden",display:"flex",alignItems:"flex-end",justifyContent:"space-between",padding:"1rem 1.5rem"},children:[
-
-
-    // Edit cover button (Top right of banner, clean monochrome pencil icon)
-    !isReadOnlyMode && (0,t.jsx)("button",{
-      type:"button",
-      title:"Edit tema foto sampul",
-      onClick:()=>{
-        if(!isReadOnlyMode){
-          let uid = a?.id || mySelf?.id || 'me';
-          let savedRaw = null;
-          let savedCrop = null;
-          try {
-            savedRaw = localStorage.getItem('cas_banner_raw_' + uid);
-            let rawCropStr = localStorage.getItem('cas_banner_crop_' + uid);
-            if (rawCropStr) savedCrop = JSON.parse(rawCropStr);
-          } catch(eLoad) {}
-          if (!savedCrop && a?.social_media?.banner_crop) {
-            savedCrop = a.social_media.banner_crop;
-          }
-          if (savedRaw) {
-            setRawBanner(savedRaw);
-          } else if(!eRawBanner && eBannerTheme && (eBannerTheme.startsWith('data:') || eBannerTheme.startsWith('http') || eBannerTheme.startsWith('/'))){
-            setRawBanner(eBannerTheme);
-          }
-          setBannerZoom(savedRaw && savedCrop?.zoom ? Number(savedCrop.zoom) : 1);
-          setBannerPanX(savedRaw && savedCrop?.panX !== undefined ? Number(savedCrop.panX) : 0);
-          setBannerPanY(savedRaw && savedCrop?.panY !== undefined ? Number(savedCrop.panY) : 0);
-          setBannerModal(!0);
-        }
-      },
-      style:{position:"absolute",top:"14px",right:"16px",background:"rgba(15,23,42,0.75)",backdropFilter:"blur(8px)",border:"1px solid rgba(255,255,255,0.25)",borderRadius:"50%",width:"36px",height:"36px",display:"inline-flex",alignItems:"center",justifyContent:"center",color:"#f8fafc",fontSize:"0.92rem",cursor:"pointer",boxShadow:"0 2px 6px rgba(0,0,0,0.3)"},
-      children:(0,t.jsx)("i",{className:"pi pi-pencil",style:{fontSize:"0.88rem"}})
-    })
+(0,t.jsxs)("div",{className:"cms-card cas-profile-hero-card",style:{padding:0,overflow:"visible",marginBottom:"1.25rem",borderRadius:"16px",border:"1px solid var(--cas-border, rgba(255,255,255,0.1))",background:"var(--cas-bg-surface, #191b20)",boxShadow:"0 8px 30px rgba(0,0,0,0.22)"},children:[
+  // 1. Responsive Cover Banner Wrapper (Desktop 4:1 + Mobile HP 2.75:1, Popover Safe)
+  (0,t.jsxs)("div",{ref:bannerMenuRef,style:{position:"relative"},children:[
+    (0,t.jsx)("div",{
+      id:"cas-profile-hero-banner",
+      className:"cas-profile-hero-banner",
+      title:isReadOnlyMode?"Klik untuk melihat foto sampul":"Klik untuk melihat atau mengganti foto sampul",
+      onClick:()=>{ setAvatarMenuOpen(!1); setBannerMenuOpen(p=>!p); },
+      style:{background:(eBannerTheme && (eBannerTheme.startsWith("data:") || eBannerTheme.startsWith("http") || eBannerTheme.startsWith("/"))) ? ("url(\"" + eBannerTheme + "\") center/cover no-repeat") : (eBannerTheme && eBannerTheme.startsWith("linear-gradient") ? eBannerTheme : "url(\"/images/default-banner-polri.jpg\") center/cover no-repeat")}
+    }),
+    (0,t.jsxs)("div",{className:"cas-profile-banner-actions",children:[
+      (0,t.jsxs)("button",{
+        type:"button",
+        className:"cas-profile-banner-btn",
+        title:isReadOnlyMode?"Lihat Foto Sampul":"Lihat atau Ganti Foto Sampul",
+        onClick:(ev)=>{ ev.stopPropagation(); setAvatarMenuOpen(!1); setBannerMenuOpen(p=>!p); },
+        children:[
+          (0,t.jsx)("i",{className:isReadOnlyMode?"pi pi-eye":"pi pi-camera",style:{fontSize:"0.84rem"}}),
+          (0,t.jsx)("span",{children:isReadOnlyMode?"Lihat Sampul":"Edit Sampul"})
+        ]
+      }),
+      eBannerMenuOpen && (0,t.jsxs)("div",{
+        className:"cas-profile-pop is-right",
+        role:"menu",
+        onClick:(ev)=>ev.stopPropagation(),
+        children:[
+          (eBannerTheme && (eBannerTheme.startsWith("data:") || eBannerTheme.startsWith("http") || eBannerTheme.startsWith("/")) || !eBannerTheme || !eBannerTheme.startsWith("linear-gradient")) && (0,t.jsxs)("button",{
+            type:"button",
+            className:"cas-profile-pop-item",
+            role:"menuitem",
+            onClick:()=>{
+              setBannerMenuOpen(!1);
+              let bUrl = (eBannerTheme && (eBannerTheme.startsWith("data:") || eBannerTheme.startsWith("http") || eBannerTheme.startsWith("/"))) ? eBannerTheme : "/images/default-banner-polri.jpg";
+              setLightboxMedia({ url: bUrl, name: "Foto Sampul — " + (a?.name || "CAS") });
+            },
+            children:[(0,t.jsx)("i",{className:"pi pi-eye"}),(0,t.jsx)("span",{children:"Lihat Foto Sampul"})]
+          }),
+          !isReadOnlyMode && (0,t.jsxs)("button",{
+            type:"button",
+            className:"cas-profile-pop-item",
+            role:"menuitem",
+            onClick:()=>{
+              setBannerMenuOpen(!1);
+              let uid = a?.id || mySelf?.id || 'me';
+              let savedRaw = null, savedCrop = null;
+              try {
+                savedRaw = localStorage.getItem('cas_banner_raw_' + uid);
+                let rawCropStr = localStorage.getItem('cas_banner_crop_' + uid);
+                if (rawCropStr) savedCrop = JSON.parse(rawCropStr);
+              } catch(eLoad) {}
+              if (!savedCrop && a?.social_media?.banner_crop) savedCrop = a.social_media.banner_crop;
+              if (savedRaw) {
+                setRawBanner(savedRaw);
+              } else if(!eRawBanner && eBannerTheme && (eBannerTheme.startsWith('data:') || eBannerTheme.startsWith('http') || eBannerTheme.startsWith('/'))){
+                setRawBanner(eBannerTheme);
+              }
+              setBannerZoom(savedRaw && savedCrop?.zoom ? Number(savedCrop.zoom) : 1);
+              setBannerPanX(savedRaw && savedCrop?.panX !== undefined ? Number(savedCrop.panX) : 0);
+              setBannerPanY(savedRaw && savedCrop?.panY !== undefined ? Number(savedCrop.panY) : 0);
+              setBannerModal(!0);
+            },
+            children:[(0,t.jsx)("i",{className:"pi pi-camera"}),(0,t.jsx)("span",{children:"Ganti Foto Sampul"})]
+          })
+        ]
+      })
+    ]})
   ]}),
 
-  // 2. Hero Body
-  (0,t.jsxs)("div",{style:{padding:"0 1.75rem 1.5rem 1.75rem"},children:[
-    // Top Row: Avatar on Left, Right side is COMPLETELY CLEAN (Tanpa pill Satker & tanpa duplicate corner badge)!
+  // 2. Hero Body (Responsive Padding + Avatar Action Popover)
+  (0,t.jsxs)("div",{className:"cas-profile-hero-body",children:[
     (0,t.jsxs)("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"flex-start"},children:[
-      // Overlapping Avatar (Clean without redundant corner badge)
-      (0,t.jsx)("div",{
-        style:{position:"relative",marginTop:"-70px",width:"135px",height:"135px",flex:"0 0 135px"},
-        children:(0,t.jsx)("div",{
-          title:isReadOnlyMode?"Foto Profil":"Klik foto untuk mengganti atau menyesuaikan foto profil",
-          onClick:()=>{
-            if(!isReadOnlyMode){
-              let uid=a?.id||mySelf?.id||'me';
-              let savedRaw=null,savedCrop=null;
-              try{
-                savedRaw=localStorage.getItem('cas_avatar_raw_'+uid);
-                let cStr=localStorage.getItem('cas_avatar_crop_'+uid);
-                if(cStr)savedCrop=JSON.parse(cStr);
-              }catch(e){}
-              if(!savedCrop&&a?.social_media?.avatar_crop)savedCrop=a.social_media.avatar_crop;
-              let f0=a?.photo_url||a?.foto||a?.photo||null;
-              if(f0&&String(f0).includes('default-avatar'))f0=null;
-              let initRaw=savedRaw||f0||null;
-              setPhotoPreview(f0||initRaw);
-              setRawPhoto(initRaw);
-              setPhotoZoom(savedRaw&&savedCrop?.zoom?Number(savedCrop.zoom):1);
-              setPhotoPanX(savedRaw&&savedCrop?.panX!==undefined?Number(savedCrop.panX):0);
-              setPhotoPanY(savedRaw&&savedCrop?.panY!==undefined?Number(savedCrop.panY):0);
-              setPhotoModal(!0);
-            }
-          },
-          style:{width:"100%",height:"100%",borderRadius:"50%",background:"#121316",border:"4px solid var(--cas-bg-surface, #ffffff)",boxShadow:"0 8px 24px rgba(0,0,0,0.45)",overflow:"hidden",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"3rem",fontWeight:800,color:"#fff",cursor:isReadOnlyMode?"default":"pointer",transition:"transform 0.15s ease"},
-          children:
-          (function(){
-            var rawPhoto = isReadOnlyMode ? (a?.photo_url || a?.foto || a?.photo || null) : (a?.photo_url || a?.foto || a?.photo || mySelf?.photo_url || (typeof localStorage !== 'undefined' && JSON.parse(localStorage.getItem('user')||'{}')?.photo_url) || null);
-            var photoSrc = resolveUserAvatar(rawPhoto, a);
-            return (0,t.jsx)("img",{src:photoSrc,alt:a?.name||"Foto Profil",onError:ev=>{ev.currentTarget.onerror=null;ev.currentTarget.src="/images/default-avatar-polki.png";},style:{width:"100%",height:"100%",objectFit:"cover"}});
-          })()
-        })
-      })
+      (function(){
+        var rawPhoto = isReadOnlyMode ? (a?.photo_url || a?.foto || a?.photo || null) : (a?.photo_url || a?.foto || a?.photo || mySelf?.photo_url || (typeof localStorage !== 'undefined' && JSON.parse(localStorage.getItem('user')||'{}')?.photo_url) || null);
+        var photoSrc = resolveUserAvatar(rawPhoto, a);
+        return (0,t.jsxs)("div",{
+          ref:avatarMenuRef,
+          className:"cas-profile-avatar-wrap",
+          children:[
+            (0,t.jsxs)("div",{
+              className:"cas-profile-avatar-circle",
+              role:"button",
+              tabIndex:0,
+              "aria-haspopup":"menu",
+              "aria-expanded":eAvatarMenuOpen,
+              title:isReadOnlyMode?"Klik untuk melihat foto profil":"Klik untuk melihat atau mengganti foto profil",
+              onClick:(ev)=>{ ev.stopPropagation(); setBannerMenuOpen(!1); setAvatarMenuOpen(p=>!p); },
+              onKeyDown:(ev)=>{ if(ev.key==="Enter"||ev.key===" "){ ev.preventDefault(); setBannerMenuOpen(!1); setAvatarMenuOpen(p=>!p); } },
+              children:[
+                (0,t.jsx)("img",{src:photoSrc,alt:a?.name||"Foto Profil",onError:ev=>{ev.currentTarget.onerror=null;ev.currentTarget.src="/images/default-avatar-polki.png";}}),
+                (0,t.jsxs)("div",{className:"cas-profile-avatar-hover-hint",children:[
+                  (0,t.jsx)("i",{className:isReadOnlyMode?"pi pi-eye":"pi pi-camera",style:{fontSize:"1rem"}}),
+                  (0,t.jsx)("span",{children:isReadOnlyMode?"Lihat Foto":"Foto Profil"})
+                ]})
+              ]
+            }),
+            eAvatarMenuOpen && (0,t.jsxs)("div",{
+              className:"cas-profile-pop",
+              role:"menu",
+              onClick:(ev)=>ev.stopPropagation(),
+              children:[
+                (0,t.jsxs)("button",{
+                  type:"button",
+                  className:"cas-profile-pop-item",
+                  role:"menuitem",
+                  onClick:()=>{
+                    setAvatarMenuOpen(!1);
+                    setLightboxMedia({ url: photoSrc, name: "Foto Profil — " + (a?.name || "CAS") });
+                  },
+                  children:[(0,t.jsx)("i",{className:"pi pi-eye"}),(0,t.jsx)("span",{children:"Lihat Foto Profil"})]
+                }),
+                !isReadOnlyMode && (0,t.jsxs)("button",{
+                  type:"button",
+                  className:"cas-profile-pop-item",
+                  role:"menuitem",
+                  onClick:()=>{
+                    setAvatarMenuOpen(!1);
+                    let uid=a?.id||mySelf?.id||'me';
+                    let savedRaw=null,savedCrop=null;
+                    try{
+                      savedRaw=localStorage.getItem('cas_avatar_raw_'+uid);
+                      let cStr=localStorage.getItem('cas_avatar_crop_'+uid);
+                      if(cStr)savedCrop=JSON.parse(cStr);
+                    }catch(e){}
+                    if(!savedCrop&&a?.social_media?.avatar_crop)savedCrop=a.social_media.avatar_crop;
+                    let f0=a?.photo_url||a?.foto||a?.photo||null;
+                    if(f0&&String(f0).includes('default-avatar'))f0=null;
+                    let initRaw=savedRaw||f0||null;
+                    setPhotoPreview(f0||initRaw);
+                    setRawPhoto(initRaw);
+                    setPhotoZoom(savedRaw&&savedCrop?.zoom?Number(savedCrop.zoom):1);
+                    setPhotoPanX(savedRaw&&savedCrop?.panX!==undefined?Number(savedCrop.panX):0);
+                    setPhotoPanY(savedRaw&&savedCrop?.panY!==undefined?Number(savedCrop.panY):0);
+                    setPhotoModal(!0);
+                  },
+                  children:[(0,t.jsx)("i",{className:"pi pi-camera"}),(0,t.jsx)("span",{children:"Ganti Foto Profil"})]
+                })
+              ]
+            })
+          ]
+        });
+      })()
       // Kanan atas Hero: Bersih (tanpa pill Satker)!
     ]}),
 

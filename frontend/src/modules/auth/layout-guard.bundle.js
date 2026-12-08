@@ -2592,6 +2592,10 @@ let isOkoTop=Boolean(curUser&&String(curUser?.id||curUser?.user_id)==='1');let h
     setCasLang(langCode);
     try { localStorage.setItem("bdb_lang", langCode); } catch {}
     if (typeof document !== "undefined") document.documentElement.lang = langCode;
+    try {
+      if (window.__casI18n && typeof window.__casI18n.apply === "function") window.__casI18n.apply(langCode);
+      window.dispatchEvent(new CustomEvent("cas-lang-change", { detail: langCode }));
+    } catch {}
   };
   const goRoute = (href) => {
     setAcctOpen(!1);
@@ -7942,3 +7946,645 @@ function CasPublicShareseGateway({shareHash:rawHashProp}){
 if("undefined"!=typeof window){window.CasPublicShareseGateway=CasPublicShareseGateway}
 
 e.s(["default",0,function({children:e}){let s=(0,r.useRouter)(),nHook=(0,r.usePathname)(),qSearch=useCasLocationSearch(),n=("undefined"!=typeof window&&window.location?.pathname)||nHook,spMain=new URLSearchParams(qSearch||""),activeView=spMain.get("view")||"",activeMode=spMain.get("mode")||"",[i,o]=(0,t.useState)(!1),[c,u]=(0,t.useState)(null),[d,p]=(0,t.useState)([]),[m,f]=(0,t.useState)(!1),[h,g]=(0,t.useState)(!1),[k,b]=(0,t.useState)(null),y=(0,t.useRef)(null);(0,t.useEffect)(()=>{initCasExpensivePcHpStandards();let e=(0,R.getAuth)(),tok=localStorage.getItem("auth.access_token")||e?.access_token||"",lastAct=Number(localStorage.getItem("bdb.auth.last_activity")||0),isPublicShare="undefined"!=typeof window&&(new URLSearchParams(window.location.search).has("share")||window.location.pathname.startsWith("/sharese-publik"));if(!tok||(lastAct&&Date.now()-lastAct>144e5)){if(isPublicShare){o(!0);return}(0,R.logout)();window.location.replace("/login");return}let a=(0,R.getUser)();u(a),b((0,R.getImpersonatorStash)()),g("1"===localStorage.getItem("cms_sidebar_collapsed"));let isFresh=!1;try{let pl=JSON.parse(atob(tok.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));isFresh=Number(pl?.exp||0)*1e3>Date.now()+5e3}catch(_e){}if(isFresh)o(!0);M.apiAuth.get("/bdb/menu-access").then(e=>{if(0===e?.data?.status){if(isPublicShare){u(null);o(!0);return}(0,R.logout)();window.location.replace("/login?expired=1");return}p(e.data?.data?.overrides||[]);o(!0)}).catch(()=>{let cur=localStorage.getItem("auth.access_token")||(0,R.getAuth)()?.access_token;if(!cur||!isFresh){if(isPublicShare){u(null);o(!0);return}(0,R.logout)();window.location.replace("/login?expired=1")}}),"superadmin"!==String(a?.role_bdb||"").toLowerCase()&&M.api.get("/Authentication/maintenance-status").then(e=>{let a=e.data?.data;a?.enabled&&s.replace("/maintenance")}).catch(()=>{})},[s]),(0,t.useEffect)(()=>{document.querySelector(".cms-main")?.scrollTo({top:0});const aliasMap={"/cms/master/satker":"/cms/master/satker-tree","/cms/master/tindak-pidana":"/cms/master-ref","/cms/laporan":"/cms/laporan-polisi","/cms/laporan/lp":"/cms/laporan-polisi","/cms/kinerja-perkara":"/cms/report/kinerja-perkara","/cms/anev":"/cms/report/anev-ctcc","/cms/pihak-terlibat":"/cms/laporan/rekap-pihak-terlibat","/cms/register/pihak-terlibat":"/cms/laporan/rekap-pihak-terlibat","/cms/register/residivis":"/cms/laporan/pihak-sering-terlibat","/cms/barang-bukti":"/cms/laporan/rekap-barang-bukti","/cms/register/barang-bukti":"/cms/laporan/rekap-barang-bukti","/cms/susopsgas/rekap":"/cms/laporan/kasus-menonjol/lihat","/cms/operasi-satgas/rekap":"/cms/laporan/kasus-menonjol/lihat","/cms/susopsgas/kelola":"/cms/laporan/kasus-menonjol","/cms/operasi-satgas/master":"/cms/laporan/kasus-menonjol","/cms/kasus-menonjol":"/cms/laporan/kasus-menonjol","/cms/kasus-atensi":"/cms/laporan/kasus-menonjol","/cms/dors":"/cms/integrasi/masuk-penarikan","/cms/integrasi-dors":"/cms/integrasi/masuk-penarikan","/cms/integrasi/dors":"/cms/integrasi/masuk-penarikan","/cms/integrasi/dors-data":"/cms/integrasi/staging","/cms/integrasi/dors-unmapped":"/cms/integrasi/lp-belum-termapping","/cms/integrasi/satker-legacy":"/cms/integrasi/cek-duplikat","/cms/integrasi/master-data-gap":"/cms/integrasi/master-tidak-termapping","/cms/jukrah":"/cms/sharese-feed","/cms/panduan/kelola":"/cms/panduan?mode=kelola","/cms/peta-kejahatan":"/cms/dashboard/peta-kejahatan","/cms/dashboard/heatmap":"/cms/dashboard/peta-kejahatan"};const curPath=("undefined"!=typeof window&&window.location?.pathname)||n;if(aliasMap[curPath]){const baseDest=aliasMap[curPath],qsClean=qSearch?qSearch.replace(/^\?/,""):"",dest=baseDest+(qsClean?(baseDest.includes("?")?"&":"?")+qsClean:"");window.location.replace(dest);return}if(curPath==="/cms/broadcaster"&&activeView==="profile"){window.location.replace("/cms/profile");return}if(curPath==="/cms/broadcaster"&&activeView==="moderasi"){window.location.replace("/cms/sharese-moderasi");return}if(curPath==="/cms/broadcaster"&&activeView==="obrolan"){let spCopy=new URLSearchParams(qSearch||"");spCopy.delete("view");let qsRest=spCopy.toString();window.location.replace("/cms/sharese-obrolan"+(qsRest?"?"+qsRest:""));return}if(curPath==="/cms/broadcaster"&&activeView==="koneksi"){window.location.replace("/cms/sharese-koneksi");return}if(curPath==="/cms/broadcaster"&&activeView==="notifikasi"){window.location.replace("/cms/sharese-notifikasi");return}if(curPath==="/cms/broadcaster"&&activeView==="insight"){window.location.replace("/cms/sharese-insight");return}if(curPath==="/cms/broadcaster"&&activeView==="pusat-bantuan"){window.location.replace("/cms/pusat-bantuan");return}if((curPath==="/cms/broadcaster"||curPath==="/cms/profile")&&activeView==="keamanan"){window.location.replace("/cms/profile-keamanan");return}},[n,qSearch,s,activeView]),(0,t.useEffect)(()=>{let e=y.current;if(!e)return;let lastH=0,a=()=>{let h=Math.ceil(e.getBoundingClientRect().height||e.offsetHeight||0);if(h>0&&Math.abs(h-lastH)>=2){lastH=h;document.documentElement.style.setProperty("--cms-header-h",`${h}px`)}};a();let t=new ResizeObserver(a);return t.observe(e),window.addEventListener("resize",a),window.addEventListener("orientationchange",a),()=>{t.disconnect(),window.removeEventListener("resize",a),window.removeEventListener("orientationchange",a)}},[n,i]),(0,t.useEffect)(()=>{if("undefined"==typeof document)return;let tipEl=document.getElementById("cms-global-title-tip");if(!tipEl){tipEl=document.createElement("div");tipEl.id="cms-global-title-tip";tipEl.className="cms-global-title-tip";tipEl.style.display="none";document.body.appendChild(tipEl)}let hideTip=()=>{if(tipEl)tipEl.style.display="none"};let showTip=(btn,text)=>{if(!tipEl||!btn||!text)return;tipEl.textContent=text;tipEl.style.display="block";let r=btn.getBoundingClientRect(),vw=window.innerWidth||360,vh=window.innerHeight||640,w=Math.min(288,vw-20);tipEl.style.width=w+"px";let left=Math.max(10,Math.min(r.left+r.width/2-w/2,vw-w-10)),top=r.bottom+8;if(top+110>vh)top=Math.max(10,r.top-90);tipEl.style.left=left+"px";tipEl.style.top=top+"px"};let enhanceDom=()=>{document.querySelectorAll(".cms-page-sub").forEach(sub=>{let txt=(sub.textContent||"").trim();if(!txt)return;let parent=sub.parentElement,title=parent?.querySelector(".cms-page-title")||sub.previousElementSibling;if(title&&title.classList?.contains("cms-page-title")){sub.classList.add("cms-page-sub-hidden");let existing=title.querySelector(".cms-title-info-btn")||parent?.querySelector(".cms-title-info-btn");if(!existing){let btn=document.createElement("button");btn.type="button";btn.className="cms-title-info-btn";btn.setAttribute("aria-label","Informasi Halaman");btn.dataset.tip=txt;btn.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="cas-info-svg"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>';btn.addEventListener("click",ev=>{ev.stopPropagation();ev.preventDefault();if("block"===tipEl.style.display&&tipEl.textContent===btn.dataset.tip)hideTip();else showTip(btn,btn.dataset.tip)});btn.addEventListener("mouseenter",()=>{if(window.innerWidth>768)showTip(btn,btn.dataset.tip)});btn.addEventListener("mouseleave",()=>{if(window.innerWidth>768)hideTip()});title.appendChild(btn)}else if(existing.dataset.tip!==txt){existing.dataset.tip=txt}}});document.querySelectorAll(".lp-stat span, .dash-minicard span").forEach(sp=>{if(0===sp.childElementCount&&String.fromCharCode(9432)===(sp.textContent||"").trim()){sp.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="cas-info-svg"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>'}});document.querySelectorAll(".p-datatable table").forEach(tbl=>{let ths=tbl.querySelectorAll("thead > tr:first-child > th");if(ths.length<4)return;let h1=(ths[0]?.textContent||"").trim().toUpperCase();if("NO"===h1||"NO."===h1||"#"===h1){ths[0].classList.add("cas-sticky-col-1");ths[1]?.classList.add("cas-sticky-col-2");tbl.querySelectorAll("tbody > tr").forEach(tr=>{let tds=tr.children;if(tds.length>=2&&!tds[0].hasAttribute("colspan")){tds[0].classList.add("cas-sticky-col-1");tds[1].classList.add("cas-sticky-col-2")}})}});document.querySelectorAll(".p-dialog:not(.p-confirm-dialog)").forEach(dlg=>{let icons=dlg.querySelector(":scope > .p-dialog-header .p-dialog-header-icons");if(icons&&!icons.querySelector(".p-dialog-header-maximize")){let maxBtn=document.createElement("button");maxBtn.type="button";maxBtn.className="p-dialog-header-icon p-dialog-header-maximize p-link";maxBtn.setAttribute("aria-label","Perbesar / Kembalikan Ukuran");maxBtn.title="Perbesar / Kembalikan Ukuran";maxBtn.innerHTML='<span class="p-dialog-header-maximize-icon pi pi-window-maximize"></span>';maxBtn.addEventListener("click",ev=>{ev.stopPropagation();let isMax=dlg.classList.toggle("p-dialog-maximized");dlg.setAttribute("data-cas-maximized",isMax?"1":"0");let ic=maxBtn.querySelector("span, i");if(ic)ic.className="p-dialog-header-maximize-icon pi "+(isMax?"pi-window-minimize":"pi-window-maximize")});icons.insertBefore(maxBtn,icons.firstChild)}let isNowMax=dlg.classList.contains("p-dialog-maximized")||dlg.classList.contains("cas-modal-maximized");if(dlg.getAttribute("data-cas-maximized")!==(isNowMax?"1":"0"))dlg.setAttribute("data-cas-maximized",isNowMax?"1":"0");if(!dlg.querySelector(":scope > .p-dialog-footer")&&!dlg.querySelector("form, button[type='submit']")){let ftr=document.createElement("div");ftr.className="p-dialog-footer cas-auto-modal-footer";ftr.style.cssText="display:flex;justify-content:flex-end;align-items:center;gap:0.5rem;";let cBtn=document.createElement("button");cBtn.type="button";cBtn.className="p-button p-component p-button-text p-button-sm";cBtn.innerHTML='<span class="p-button-label">Tutup</span>';cBtn.addEventListener("click",()=>{let hc=dlg.querySelector(":scope > .p-dialog-header .p-dialog-header-close");if(hc)hc.click()});ftr.appendChild(cBtn);dlg.appendChild(ftr)}});try{let sbEl=document.querySelector(".cms-sidebar");if(sbEl&&window.innerWidth>900){let sbW=Math.round(sbEl.getBoundingClientRect().width||260);document.documentElement.style.setProperty("--cas-sidebar-offset",sbW+"px")}else{document.documentElement.style.setProperty("--cas-sidebar-offset","0px")}}catch{}try{document.querySelectorAll('.p-tag, .p-badge:not(.p-badge-dot), .p-chip, .status-pill, .cms-status-pill, .cms-status-btn, .badge').forEach(el=>{if(el.dataset.casRectNorm==="1")return;if(el.tagName==="IMG"||el.classList.contains("cas-avatar")||el.classList.contains("cms-user-avatar")||el.classList.contains("avatar")||el.classList.contains("p-inputswitch-slider")||el.classList.contains("cas-floating-chat-launcher")||el.classList.contains("cas-floating-chat-dot")||el.classList.contains("cas-bell-badge")||el.classList.contains("cas-nav-beacon")||el.classList.contains("cas-floating-chat-unread")||el.classList.contains("cas-live-dot")||el.classList.contains("cas-account-online-dot")||el.classList.contains("p-dialog-header-icon")||el.classList.contains("p-button-icon-only")||el.id==="cas-floating-chat-btn"||el.closest(".p-inputswitch")||el.closest('[role="switch"]')||el.closest(".cas-avatar"))return;el.style.setProperty("border-radius","6px","important");el.dataset.casRectNorm="1"})}catch{}};enhanceDom();let enhanceRaf=0,obs=new MutationObserver(()=>{if(!enhanceRaf)enhanceRaf=requestAnimationFrame(()=>{enhanceRaf=0;enhanceDom()})}),mainEl=document.body;obs.observe(mainEl,{childList:!0,subtree:!0});window.addEventListener("scroll",hideTip,!0);document.addEventListener("click",hideTip);return()=>{if(enhanceRaf)cancelAnimationFrame(enhanceRaf);obs.disconnect();window.removeEventListener("scroll",hideTip,!0);document.removeEventListener("click",hideTip)}},[n,qSearch,i]);let j=(0,t.useMemo)(()=>(function(e,a){let{isSuperadmin:t}=(0,R.deriveRoles)(e),r=function(e){let{isSuperadmin:a,isTestingVendor:it}=(0,R.deriveRoles)(e);return it?"testing":a?"superadmin":String(e?.role_bdb||e?.requested_role_bdb||"").toLowerCase()||"viewer"}(e),s=new Map;(a||[]).forEach(e=>s.set(`${String(e.role).toLowerCase()}|${e.menu_key}`,e.allowed));let n=[];for(let e of D.MENU_CATALOG){let a=e.items.filter(e=>(0,D.isMenuAllowed)(e,r,s,t)).map(e=>{let a=e.children?.filter(e=>(0,D.isMenuAllowed)(e,r,s,t)).map(e=>({key:e.key,label:e.label,icon:e.icon,to:e.to,disabled:e.disabled,badge:e.badge,title:e.title}));return{key:e.key,label:e.label,icon:e.icon,to:e.to,disabled:e.disabled,badge:e.badge,title:e.title,children:a?.length?a:void 0}});a.length&&n.push({label:e.label,items:a})}return n})(c,d),[c,d]),v=(0,t.useMemo)(()=>(0,R.deriveRoles)(c).label,[c]),isPublicShare="undefined"!=typeof window&&(new URLSearchParams(window.location.search).has("share")||window.location.pathname.startsWith("/sharese-publik")),isSysSettingsPage=["/cms/pengaturan/email","/cms/pengaturan/login-otp","/cms/pengaturan/maintenance","/cms/pengaturan/pusat-bantuan","/cms/master/alur-dokumen","/cms/master/organisasi-role","/cms/master/menu"].some(p=>n===p||n.startsWith(p+"/")),customViewContent=(()=>{if(n==="/cms/dashboard/coserse"){const _dr=(0,R.deriveRoles)(c);const _canCos=_dr.isSuperadmin||j.some(sec=>sec.items.some(it=>it.key==="coserse"));if(!_canCos){return(0,a.jsx)("div",{style:{padding:"2rem",maxWidth:"560px",margin:"2.5rem auto"},children:(0,a.jsxs)("div",{style:{background:"var(--cas-surface, #fff)",border:"1px solid var(--cas-border-strong, #e2e8f0)",borderRadius:"16px",padding:"2rem",textAlign:"center",boxShadow:"0 10px 25px -5px rgba(15,23,42,0.08)"},children:[(0,a.jsx)("div",{style:{fontSize:"2.2rem",marginBottom:"0.75rem"},children:"🔒"}),(0,a.jsx)("h2",{style:{margin:"0 0 0.5rem",fontSize:"1.15rem",fontWeight:800,color:"var(--cas-text-primary, #0f172a)"},children:"Akses Coserse Dibatasi"}),(0,a.jsx)("p",{style:{margin:"0 0 1.25rem",fontSize:"0.86rem",color:"var(--cas-text-muted, #64748b)",lineHeight:1.6},children:"Fitur Coserse 1.0 saat ini hanya tersedia untuk peran yang memiliki izin pada Kelola Akses Menu."}),(0,a.jsx)("button",{type:"button",onClick:()=>casNav(s,"/cms/dashboard/main"),style:{padding:"0.55rem 1.2rem",borderRadius:"10px",border:"none",background:"#b91c1c",color:"#fff",fontSize:"0.84rem",fontWeight:700,cursor:"pointer"},children:"Kembali ke Dashboard"})]})});}return(0,a.jsx)(CasCoserseFullPage,{user:c,isReadOnly:!!_dr.isTestingVendor});}if(n==="/cms/report/anev-ctcc")return(0,a.jsx)("div",{style:{padding:"2rem",maxWidth:"680px",margin:"2rem auto"},children:(0,a.jsxs)("div",{style:{background:"var(--cas-surface)",border:"1px solid var(--cas-border-strong)",borderRadius:"16px",padding:"2rem",textAlign:"center",boxShadow:"0 10px 25px -5px rgba(15,23,42,0.08)"},children:[(0,a.jsx)("div",{style:{fontSize:"2.2rem",marginBottom:"0.75rem"},children:"🛠️"}),(0,a.jsx)("h2",{style:{margin:"0 0 0.5rem",fontSize:"1.15rem",fontWeight:800,color:"var(--cas-text-primary)"},children:"Lamp. Anev Periodik Sedang Dinonaktifkan Sementara"}),(0,a.jsx)("p",{style:{margin:"0 0 1.25rem",fontSize:"0.86rem",color:"var(--cas-text-muted)",lineHeight:1.6},children:"Mesin pengolah dokumen laporan sedang dalam pemeliharaan keamanan untuk mencegah celah akses. Silakan gunakan menu Kinerja Perkara atau Ringkasan Dashboard."}),(0,a.jsx)("button",{type:"button",onClick:()=>casNav(s,"/cms/report/kinerja-perkara"),style:{padding:"0.55rem 1.2rem",borderRadius:"10px",border:"none",background:"#b91c1c",color:"#fff",fontSize:"0.84rem",fontWeight:700,cursor:"pointer"},children:"Buka Kinerja Perkara →"})]})});if(n==="/cms/sharese-obrolan"||(n==="/cms/broadcaster"&&activeView==="obrolan"))return(0,a.jsx)(CasObrolanFullPage,{user:c,searchStr:qSearch});if(n==="/cms/sharese-koneksi"||(n==="/cms/broadcaster"&&activeView==="koneksi"))return(0,a.jsx)(CasKoneksiFullPage,{user:c,searchStr:qSearch});if(n==="/cms/sharese-notifikasi"||(n==="/cms/broadcaster"&&activeView==="notifikasi"))return(0,a.jsx)(CasNotifikasiFullPage,{user:c,searchStr:qSearch});if(n==="/cms/sharese-insight"||(n==="/cms/broadcaster"&&activeView==="insight"))return(0,a.jsx)(CasInsightFullPage,{user:c,searchStr:qSearch});if(n==="/cms/pusat-bantuan"||(n==="/cms/broadcaster"&&activeView==="pusat-bantuan"))return(0,a.jsx)(CasPusatBantuanFullPage,{user:c,searchStr:qSearch});if(n==="/cms/bug-report"||(n==="/cms/broadcaster"&&activeView==="bug-report"))return(0,a.jsx)(CasBugReportFullPage,{user:c,searchStr:qSearch});if(n==="/cms/profile-keamanan"||n==="/cms/sharese-keamanan"||(n==="/cms/broadcaster"&&activeView==="keamanan")||(n==="/cms/profile"&&activeView==="keamanan"))return(0,a.jsx)(CasKeamananPengaturanFullPage,{user:c,searchStr:qSearch});return null})();if(i&&isPublicShare&&!c){const hasNativeGate=n.startsWith("/cms/panduan")||n.startsWith("/cms/broadcaster")||n.startsWith("/cms/sharese-");return(0,a.jsx)("div",{className:"cms-public-share-root",style:{minHeight:"100vh",background:"#121316",color:"#f8fafc"},children:hasNativeGate?e:(0,a.jsx)(CasPublicShareseGateway,{shareHash:spMain.get("share")||""})})}return i?(0,a.jsxs)("div",{className:`cms-shell${h?" cms-collapsed":""}`,children:[(0,a.jsx)(l,{id:"fld-0-gigr76s0g8t-17",name:"field_0_gigr76s0g8t_17",sections:j,open:m,onNavigate:()=>f(!1)}),m&&(0,a.jsx)("div",{className:"cms-overlay",onClick:()=>f(!1)}),(0,a.jsxs)("div",{className:"cms-main",children:[(0,a.jsx)("style",{dangerouslySetInnerHTML:{__html:"html body .p-dialog.p-dialog-maximized:not(.p-confirm-dialog),html body .p-dialog.p-dialog-maximized,html body .cas-modal.cas-modal-maximized,html body .cas-std-modal.p-dialog-maximized,html body .cas-std-modal.cas-modal-maximized,html body [data-cas-maximized=\"1\"],html body [data-cas-maximized=\"true\"]{position:fixed!important;inset:0!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;min-width:100vw!important;min-height:100vh!important;max-width:100vw!important;max-height:100vh!important;margin:0!important;padding:0!important;border-radius:0!important;border:none!important;transform:none!important;display:flex!important;flex-direction:column!important;z-index:99999!important;box-sizing:border-box!important;box-shadow:none!important}html body .p-dialog-mask:has(.p-dialog-maximized),html body .p-dialog-mask:has(.cas-modal-maximized),html body .p-dialog-mask:has([data-cas-maximized=\"1\"]),html body .p-dialog-mask:has([data-cas-maximized=\"true\"]){padding:0!important;margin:0!important;inset:0!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;max-width:100vw!important;max-height:100vh!important;z-index:99998!important}html body .p-dialog.p-dialog-maximized>.p-dialog-content,html body .cas-modal.cas-modal-maximized>.p-dialog-content,html body [data-cas-maximized=\"1\"]>.p-dialog-content,html body [data-cas-maximized=\"true\"]>.p-dialog-content,html body .p-dialog.p-dialog-maximized>.cas-std-modal-body,html body .cas-modal.cas-modal-maximized>.cas-std-modal-body{flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}html body .p-dialog>.p-dialog-content,html body .cas-std-modal-body{min-height:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}html body .p-dialog>.p-dialog-content>*,html body .cas-std-modal-body>*{flex-shrink:0!important}html body .p-dialog .p-datatable:not(.p-datatable-scrollable),html body .cas-std-modal .p-datatable:not(.p-datatable-scrollable){overflow:visible!important;height:auto!important}html body .p-dialog.p-dialog-maximized>.p-dialog-footer,html body .cas-modal.cas-modal-maximized>.p-dialog-footer,html body [data-cas-maximized=\"1\"]>.p-dialog-footer,html body [data-cas-maximized=\"true\"]>.p-dialog-footer{flex-shrink:0!important;margin-top:auto!important}.cas-filter-popover,.lp-kelompok-popover,.lp-satker-popover,.lp-crime-popover,.lp-period-popover-v2,.cas-peta-filter-popover,.kp-filter-popover,.pt-period-popover,.bb-period-popover{width:30rem!important;max-width:calc(100vw - 2rem)!important;max-height:min(27.5rem,calc(100vh - 14.5rem))!important;display:flex!important;flex-direction:column!important;box-sizing:border-box!important;border-radius:10px!important;padding:0.75rem 0.85rem!important;background:var(--cas-bg-surface,#fff)!important;border:1px solid var(--cas-border-card,#dbe3ee)!important;box-shadow:0 14px 36px rgba(15,23,42,.24)!important;z-index:2500!important}@media(max-width:900px){.cms-header-fixed{left:0!important;right:0!important;width:100%!important}.cms-main{width:100%!important;min-width:0!important;-webkit-overflow-scrolling:touch!important;overflow-y:auto!important}.cms-sticky-top{position:static!important;top:auto!important;z-index:auto!important}}@media(max-width:640px){.cms-topbar{padding:0 0.75rem!important;gap:0.4rem!important;height:3.5rem!important}.cms-user-meta{display:none!important}.cms-user-avatar{width:2rem!important;height:2rem!important;font-size:0.8rem!important}.cms-breadcrumb{padding:0.4rem 0.75rem!important;gap:0.35rem!important;font-size:0.76rem!important;overflow-x:auto!important;width:100%!important;box-sizing:border-box!important;-webkit-overflow-scrolling:touch!important;scrollbar-width:none!important}.cms-breadcrumb::-webkit-scrollbar{display:none}.cms-bc-back{padding:0.25rem 0.5rem!important;font-size:0.75rem!important;flex-shrink:0!important;white-space:nowrap!important}.cms-breadcrumb ol{flex-wrap:nowrap!important;white-space:nowrap!important}.cms-content{padding-left:0.75rem!important;padding-right:0.75rem!important;padding-bottom:5rem!important;width:100%!important;box-sizing:border-box!important}}@media(max-width:768px){.p-datatable{max-width:100%!important}.p-datatable .p-datatable-wrapper{overflow-x:auto!important;-webkit-overflow-scrolling:touch!important}.p-datatable-header{padding:0.75rem!important;flex-direction:column!important;align-items:stretch!important;gap:0.5rem!important}}"}}),(0,a.jsxs)("div",{ref:y,className:"cms-header-fixed",children:[k&&(0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"center",gap:"0.6rem",flexWrap:"wrap",background:"#991b1b",borderBottom:"2px solid #ca8a04",color:"#fff",padding:"0.5rem 1rem",fontSize:"0.84rem",fontWeight:600},children:[(0,a.jsx)(B.UserCog,{size:16}),(0,a.jsxs)("span",{children:["Anda sedang masuk sebagai ",(0,a.jsx)("strong",{children:c?.name||c?.email})," (",(0,R.deriveRoles)(c).label,") — sesi superadmin ",(0,a.jsx)("strong",{children:k.user?.name})," tersimpan."]}),(0,a.jsx)("button",{type:"button",onClick:function(){(0,R.stopImpersonation)()&&(window.location.href="/cms/master/user")},style:{background:"#fff",color:"#991b1b",border:"none",borderRadius:6,padding:"0.25rem 0.75rem",fontWeight:700,fontSize:"0.78rem",cursor:"pointer"},children:"Kembali ke Akun Saya"})]}),(0,a.jsx)(L,{id:"fld-0-gigr76s0g8t-18",name:"field_0_gigr76s0g8t_18",user:c,roleLabel:v,onToggleSidebar:()=>f(e=>!e),onToggleCollapse:function(){g(e=>{let a=!e;try{localStorage.setItem("cms_sidebar_collapsed",a?"1":"0")}catch{}return a})}}),(0,a.jsx)($,{id:"fld-0-gigr76s0g8t-19",name:"field_0_gigr76s0g8t_19",})]}),(0,a.jsxs)("main",{className:"cms-content",style:(n==="/cms/dashboard/coserse")?{padding:0,overflow:"hidden",height:"calc(100vh - var(--cms-header-h, 58px))"}:(n==="/cms/sharese-obrolan"||(n==="/cms/broadcaster"&&activeView==="obrolan"))?{paddingBottom:"0.5rem"}:void 0,children:[!customViewContent&&isSysSettingsPage&&(0,a.jsx)(CasKelolaPengaturanTabs,{user:c,pathname:n}),customViewContent||(n==="/cms/panduan"?(0,a.jsx)("div",{style:{display:"contents"},children:e},"panduan_"+activeMode):e)]}),(0,a.jsx)(TacticalMessengerWidget,{}),(0,a.jsx)(CasCommandPalette,{sections:j,pathname:n}),(0,a.jsx)(CasMobileBottomDock,{sections:j,pathname:n,onOpenDrawer:()=>f(e=>!e)})]})]}):null}],93989)}]);
+
+/* === WAVE 11: CAS FULL-APP I18N ENGINE + GLOBAL AUTO-SKELETON LOADER === */
+;(function () {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  if (window.__casWave11Init) return;
+  window.__casWave11Init = true;
+
+  /* =========================================================
+   * A. FULL-APP REAL-TIME ID <-> EN TRANSLATION ENGINE
+   * ========================================================= */
+  var DICT = {
+    // Sidebar Groups & Navigation
+    "DASHBOARD": "DASHBOARD",
+    "Ringkasan": "Overview",
+    "Peta Kejahatan": "Crime Map",
+    "Coserse": "Coserse AI",
+    "SHARESE": "SHARESE",
+    "Profile": "Profile",
+    "Profil": "Profile",
+    "Profil Saya": "My Profile",
+    "Feed": "Feed",
+    "Obrolan": "Chat",
+    "Koneksi": "Connections",
+    "Notifikasi": "Notifications",
+    "Insight": "Insights",
+    "Moderasi": "Moderation",
+    "Keamanan": "Security",
+    "LAPORAN": "REPORTS",
+    "Laporan": "Reports",
+    "Laporan Polisi": "Police Reports",
+    "Daftar LP": "Report List",
+    "Arsip Limpah": "Transferred Archive",
+    "Kinerja Perkara": "Case Performance",
+    "Lamp. Anev Periodik": "Periodic Eval. Annex",
+    "Nonaktif": "Inactive",
+    "REGISTER": "REGISTRY",
+    "Pihak Terlibat": "Involved Parties",
+    "Pihak Sering Terlibat": "Frequent Parties",
+    "Barang Bukti": "Evidence",
+    "SUSOPSGAS": "SPECIAL OPS",
+    "Rekap": "Summary",
+    "Kelola": "Manage",
+    "PORTAL INTEGRASI": "INTEGRATION PORTAL",
+    "Portal Integrasi": "Integration Portal",
+    "Masuk": "Inbound",
+    "Keluar": "Sign Out",
+    "Tarik Data": "Data Pull",
+    "Portal Integrasi Masuk": "Inbound Integration Portal",
+    "Portal Integrasi Keluar": "Outbound Integration Portal",
+    "MASTER DATA": "MASTER DATA",
+    "Master Data": "Master Data",
+    "Pengguna": "Users",
+    "Kelola Pengguna": "User Management",
+    "Kelola Pengaturan": "Settings Management",
+    "Pengaturan": "Settings",
+    "Satuan Kerja": "Police Units",
+    "Satker": "Police Unit",
+    "Jenis Kejahatan": "Crime Types",
+    "Status Perkara": "Case Statuses",
+    "Peran & Akses": "Roles & Access",
+    "Log Audit": "Audit Logs",
+    "Aktivitas": "Activity",
+    "Panduan": "Guide",
+    "Menu": "Menu",
+    "Beranda": "Home",
+    "LP": "Reports",
+    "Kinerja": "Metrics",
+
+    // Topbar, Network, Account & Notifications
+    "Sangat Baik": "Excellent",
+    "Baik": "Good",
+    "Cukup": "Fair",
+    "Lambat": "Slow",
+    "Terputus": "Offline",
+    "Menghubungkan": "Connecting",
+    "Tersambung": "Online",
+    "Cari menu...": "Search menu...",
+    "Cari cepat menu, halaman, atau modul CAS...": "Quick search menus, pages, or CAS modules...",
+    "Refresh halaman": "Refresh page",
+    "Muat ulang": "Reload",
+    "Muat Ulang": "Reload",
+    "Tandai semua dibaca": "Mark all as read",
+    "Tandai Semua Dibaca": "Mark All Read",
+    "Semua": "All",
+    "Belum dibaca": "Unread",
+    "Belum Dibaca": "Unread",
+    "Tidak ada notifikasi": "No notifications",
+    "Belum ada notifikasi": "No notifications yet",
+    "Koneksi Jaringan": "Network Connection",
+    "Status Jaringan": "Network Status",
+    "Kualitas": "Quality",
+    "Latensi": "Latency",
+    "Unduh": "Download",
+    "Unggah": "Upload",
+    "Ping diperbarui tiap 15 detik, unduh/unggah tiap 45 detik. Estimasi kasar dari server BDB, bukan speedtest presisi.": "Ping updates every 15s, download/upload every 45s. Rough estimate from BDB server, not a precision speedtest.",
+    "Kembali ke Akun Saya": "Return to My Account",
+    "Akun & Navigasi": "Account & Navigation",
+    "Tampilan": "Appearance",
+    "Bahasa": "Language",
+    "Tema": "Theme",
+    "Terang": "Light",
+    "Gelap": "Dark",
+    "Keluar...": "Signing out...",
+
+    // Dashboard Ringkasan & Kinerja Perkara
+    "Nasional": "National",
+    "Terkini": "Latest",
+    "Disematkan": "Pinned",
+    "Buka Feed": "Open Feed",
+    "Buka Feed ->": "Open Feed ->",
+    "Cari No. LP, nama, atau NIK...": "Search Report No., name, or ID...",
+    "Cari": "Search",
+    "Diperbarui": "Updated",
+    "Filter Perkara": "Case Filter",
+    "Filter Aktif": "Active Filters",
+    "Filter": "Filter",
+    "Sembunyikan Detail": "Hide Details",
+    "Tampilkan Detail": "Show Details",
+    "Cara Perhitungan": "Calculation Method",
+    "Refresh Sekarang": "Refresh Now",
+    "Ekspor": "Export",
+    "Ekspor Excel": "Export Excel",
+    "Ekspor CSV": "Export CSV",
+    "Ekspor PDF": "Export PDF",
+    "Cetak": "Print",
+    "Profil Risiko Kejahatan": "Crime Risk Profile",
+    "Jumlah Penduduk": "Population",
+    "JUMLAH PENDUDUK": "POPULATION",
+    "Tingkat Risiko Kejahatan": "Crime Risk Level",
+    "TINGKAT RISIKO KEJAHATAN": "CRIME RISK LEVEL",
+    "Indeks Waktu Kejahatan": "Crime Clock Index",
+    "INDEKS WAKTU KEJAHATAN": "CRIME CLOCK INDEX",
+    "Berisiko menjadi korban kejahatan": "At risk of becoming a crime victim",
+    "Rata-rata selang waktu terjadi kejahatan": "Average interval between crimes",
+    "Selang Waktu": "Crime Clock",
+    "Risiko / 100rb": "Risk / 100k",
+    "Indeks": "Index",
+    "Indeks Kinerja": "Performance Index",
+    "Sesuai Kinerja": "Per Case Metrics",
+    "CC Aktual + Tunggakan": "Actual CC + Backlog",
+    "Rumus Baru Kinerja": "New Performance Formula",
+    "Tren Bulanan": "Monthly Trend",
+    "Distribusi Kejahatan": "Crime Distribution",
+    "Top Satker": "Top Units",
+    "Sebaran Wilayah": "Regional Distribution",
+    "Peringkat Satker": "Unit Ranking",
+    "Perbandingan Tahun": "Year Comparison",
+    "Semua Status": "All Statuses",
+    "Semua Satker": "All Units",
+    "Semua Tahun": "All Years",
+    "Semua Jenis": "All Types",
+    "Semua Bulan": "All Months",
+    "Semua Kategori": "All Categories",
+    "Tanggal Awal": "Start Date",
+    "Tanggal Akhir": "End Date",
+    "Periode": "Period",
+    "Tahun": "Year",
+    "Bulan": "Month",
+    "Hari Ini": "Today",
+    "Minggu Ini": "This Week",
+    "Bulan Ini": "This Month",
+    "Tahun Ini": "This Year",
+    "Tunggakan": "Backlog",
+    "Aktual": "Actual",
+    "Total": "Total",
+    "TOTAL": "TOTAL",
+    "SATKER": "POLICE UNIT",
+    "NO": "NO",
+    "Aksi": "Action",
+    "AKSI": "ACTION",
+    "Status": "Status",
+    "STATUS": "STATUS",
+    "Keterangan": "Notes",
+    "Tanggal": "Date",
+    "Nama": "Name",
+    "Jenis": "Type",
+    "Kategori": "Category",
+    "Wilayah": "Region",
+    "Provinsi": "Province",
+    "Kabupaten/Kota": "Regency/City",
+
+    // Common Buttons, Modals & Form Controls
+    "Simpan": "Save",
+    "Simpan Perubahan": "Save Changes",
+    "Menyimpan...": "Saving...",
+    "Batal": "Cancel",
+    "Tutup": "Close",
+    "Hapus": "Delete",
+    "Ubah": "Edit",
+    "Edit": "Edit",
+    "Tambah": "Add",
+    "Buat Baru": "Create New",
+    "Lihat": "View",
+    "Lihat Detail": "View Details",
+    "Detail": "Details",
+    "Kembali": "Back",
+    "Lanjut": "Next",
+    "Selanjutnya": "Next",
+    "Sebelumnya": "Previous",
+    "Terapkan": "Apply",
+    "Atur Ulang": "Reset",
+    "Reset": "Reset",
+    "Konfirmasi": "Confirm",
+    "Setujui": "Approve",
+    "Tolak": "Reject",
+    "Kirim": "Send",
+    "Salin": "Copy",
+    "Tersalin": "Copied",
+    "Unggah": "Upload",
+    "Pilih File": "Choose File",
+    "Pilih Foto": "Choose Photo",
+    "Unduh": "Download",
+    "Memuat...": "Loading...",
+    "Memuat data...": "Loading data...",
+    "Memuat rincian...": "Loading details...",
+    "Memuat data admin...": "Loading admin data...",
+    "Tidak ada data": "No data available",
+    "Data tidak ditemukan": "No matching records found",
+    "Belum ada data": "No data yet",
+    "Berhasil disimpan": "Saved successfully",
+    "Gagal memuat data": "Failed to load data",
+
+    // Profile & Sharese Social
+    "Lihat Foto Profil": "View Profile Photo",
+    "Ganti Foto Profil": "Change Profile Photo",
+    "Lihat Foto Sampul": "View Cover Photo",
+    "Ganti Foto Sampul": "Change Cover Photo",
+    "Foto Profil": "Profile Photo",
+    "Foto Sampul": "Cover Photo",
+    "Edit Profil": "Edit Profile",
+    "Edit Sampul": "Edit Cover",
+    "Edit tema foto sampul": "Edit cover photo theme",
+    "Terapkan Sampul": "Apply Cover",
+    "Pilih Tema Taktis CAS:": "Choose CAS Tactical Theme:",
+    "Isi Penuh Sampul (Cover)": "Fill Cover",
+    "Muat Utuh (Fit)": "Fit Entire Image",
+    "Reset (100%)": "Reset (100%)",
+    "Ukuran Gambar (Zoom)": "Image Zoom",
+    "Geser Atas / Bawah (Vertikal)": "Vertical Pan",
+    "Geser Kiri / Kanan (Horizontal)": "Horizontal Pan",
+    "Pratinjau Foto CAS": "CAS Photo Preview",
+    "Tentang": "About",
+    "Postingan": "Posts",
+    "Pengalaman": "Experience",
+    "Pendidikan": "Education",
+    "Keahlian": "Skills",
+    "Tambahkan Bagian": "Add Section",
+    "Pengaturan Akun": "Account Settings",
+    "Keamanan Akun": "Account Security",
+    "Ganti Password": "Change Password",
+    "Ubah Password": "Change Password",
+    "Reset Password": "Reset Password",
+    "Perangkat Aktif": "Active Devices",
+    "Sesi Aktif": "Active Sessions",
+    "Hubungkan": "Connect",
+    "Terhubung": "Connected",
+    "Kirim Pesan": "Send Message",
+    "Ikuti": "Follow",
+    "Mengikuti": "Following",
+    "Pengikut": "Followers",
+    "Menunggu": "Pending",
+    "Permintaan Koneksi": "Connection Requests",
+    "Saran Koneksi": "Suggested Connections",
+    "Buat Postingan": "Create Post",
+    "Tulis sesuatu...": "Write something...",
+    "Suka": "Like",
+    "Komentar": "Comment",
+    "Bagikan": "Share",
+    "Tulis komentar...": "Write a comment...",
+    "Pesan": "Messages",
+    "Ketik pesan...": "Type a message...",
+
+    // Portal Integrasi & Master Data
+    "Daftar Portal Integrasi Masuk": "Inbound Integration Portal Registry",
+    "Tambah Portal Integrasi Masuk": "Add Inbound Integration Portal",
+    "Konfigurasi Kredensial": "Credential Configuration",
+    "Kontrol & Log Sinkronisasi Portal": "Portal Sync Control & Logs",
+    "Staging Data LP (Raw Inbound)": "LP Data Staging (Raw Inbound)",
+    "LP Belum Termapping": "Unmapped Police Reports",
+    "Cek Duplikat & Rekonsiliasi Satker": "Duplicate Check & Unit Reconciliation",
+    "Master Tidak Termapping": "Unmapped Master References",
+    "Sedang Dibuka": "Currently Open",
+    "Auto-Sync Aktif": "Auto-Sync Active",
+    "Perbaiki Tree": "Repair Tree",
+    "Gap Referensi": "Reference Gaps",
+    "Cari nama portal / instansi / kode...": "Search portal name / agency / code...",
+    "TOTAL PORTAL MASUK": "TOTAL INBOUND PORTALS",
+    "PORTAL BERSTATUS AKTIF": "ACTIVE PORTALS",
+    "TOTAL LOG EKSEKUSI (PERMANEN)": "TOTAL EXECUTION LOGS (PERMANENT)",
+    "LOG GAGAL / PERLU MITIGASI": "FAILED LOGS / NEEDS MITIGATION",
+    "ENDPOINT & METODE SINKRON": "ENDPOINT & SYNC METHOD",
+    "KAPABILITAS DI DALAM PORTAL": "PORTAL CAPABILITIES",
+
+    // Coserse AI
+    "Obrolan Baru": "New Chat",
+    "New Conversation": "New Chat",
+    "RIWAYAT PERCAKAPAN": "CONVERSATION HISTORY",
+    "Riwayat Percakapan": "Conversation History",
+    "Memori & Skills": "Memory & Skills",
+    "Kontrol Admin": "Admin Control",
+    "Memori Pribadi & Skills Aktif": "Personal Memory & Active Skills",
+    "Kontrol Admin & Keamanan Coserse 1.1.0": "Coserse 1.1.0 Admin Control & Security",
+    "Mulai chat dengan Copilot Ai untuk anggota Serse kamu": "Start chatting with your Reserse AI Copilot",
+    "Profiling Pihak & NIK": "Subject & ID Profiling",
+    "Audit LP & Anomali Satker": "Report Audit & Unit Anomalies",
+    "Ekstraksi Berkas Mindik": "Case File Extraction",
+    "Konsultasi KUHP Baru & Wassidik": "Penal Code & Oversight Advisory",
+    "Profiling NIK": "ID Profiling",
+    "Analisis LP Nyasar": "Misrouted LP Audit",
+    "Upload Berkas Mindik": "Upload Case File",
+    "Cek Status Perkara": "Check Case Status",
+    "Konsultasi Pasal UU 1/2023": "Penal Code UU 1/2023",
+    "Ke Bawah": "Scroll Down",
+    "Cetak / PDF": "Print / PDF",
+    "Mendengarkan...": "Listening...",
+    "Kirim Suara": "Send Voice",
+    "Input Suara": "Voice Input",
+    "Input Suara (Bahasa Indonesia)": "Voice Input (English)",
+    "Kirim pesan": "Send message",
+    "Tanya apa saja, tempel tabel/gambar (Ctrl+V), atau seret .docx / .pdf / .csv / .xlsx...": "Ask anything, paste tables/images (Ctrl+V), or drag .docx / .pdf / .csv / .xlsx...",
+    "Belum ada memori pribadi tersimpan.": "No personal memories saved yet.",
+    "Memori Saya": "My Memory",
+    "Skill Modular Coserse 1.1.0": "Coserse 1.1.0 Modular Skills",
+    "Buka di Side Canvas": "Open in Side Canvas",
+    "Mode Lihat (Read-Only) • Role Testing": "View Mode (Read-Only) • Testing Role",
+    "Gulir ke pesan terbaru": "Scroll to latest message",
+    "Buka/Tutup Riwayat Percakapan": "Toggle Conversation History"
+  };
+
+  // Lowercase lookup map for case-insensitive fallback on short UI labels
+  var DICT_LOWER = {};
+  Object.keys(DICT).forEach(function (k) {
+    DICT_LOWER[k.toLowerCase()] = DICT[k];
+  });
+
+  var PATTERNS = [
+    [/^Tahun\s+(\d{4})$/i, "Year $1"],
+    [/^(\d+)\s+Baru$/i, "$1 New"],
+    [/^([\d.,]+)\s+(?:Org|Orang)$/i, "$1 People"],
+    [/^(\d+)m\s+(\d+)d$/i, "$1m $2s"],
+    [/^(\d+)\s+Menit\s+(\d+)\s+Detik$/i, "$1 Min $2 Sec"],
+    [/^Selang\s+(\d+)\s+Menit\s+(\d+)\s+Detik$/i, "Every $1 Min $2 Sec"],
+    [/^Data per:\s*(.+)$/i, "Data as of: $1"],
+    [/^Periode\s+(.+?)\s+s\/d\s+(.+)$/i, "Period $1 to $2"],
+    [/^Halo,\s*(.+)$/i, "Hello, $1"],
+    [/^Menampilkan\s+([\d.,]+)\s*[-–]\s*([\d.,]+)\s+dari\s+([\d.,]+)(.*)$/i, "Showing $1-$2 of $3$4"],
+    [/^Halaman\s+(\d+)\s+dari\s+(\d+)$/i, "Page $1 of $2"],
+    [/^Total\s+([\d.,]+)\s+data$/i, "Total $1 records"],
+    [/^(\d+)\s+mnt lalu$/i, "$1m ago"],
+    [/^(\d+)\s+jam lalu$/i, "$1h ago"],
+    [/^(\d+)\s+hari lalu$/i, "$1d ago"],
+    [/^Baru saja$/i, "Just now"],
+    [/^(\d+)\s+notifikasi belum dibaca$/i, "$1 unread notifications"],
+    [/^([\d.,]+)\s+Portal$/i, "$1 Portal"],
+    [/^([\d.,]+)\s+Aktif$/i, "$1 Active"],
+    [/^([\d.,]+)\s+Catatan$/i, "$1 Records"],
+    [/^([\d.,]+)\s+Perkara$/i, "$1 Cases"],
+    [/^([\d.,]+)\s+Pengguna$/i, "$1 Users"],
+    [/^([\d.,]+)\s+Koneksi$/i, "$1 Connections"],
+    [/^([\d.,]+)\s+Pengikut$/i, "$1 Followers"],
+    [/^Filter Perkara\s*\((\d+)\)$/i, "Case Filter ($1)"],
+    [/^Cari\s+(.+)\.\.\.$/i, "Search $1..."],
+    [/^Memuat\s+(.+)\.\.\.$/i, "Loading $1..."]
+  ];
+
+  var SKIP_TAGS = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, CODE: 1, PRE: 1, TEXTAREA: 1, SVG: 1, CANVAS: 1 };
+  var origTextMap = new WeakMap();
+  var currentLang = "id";
+  try { currentLang = localStorage.getItem("bdb_lang") || "id"; } catch (_e) {}
+
+  function translateText(raw) {
+    if (!raw || typeof raw !== "string") return raw;
+    var trimmed = raw.trim();
+    if (!trimmed || trimmed.length > 150) return raw;
+    // Skip LP numbers, handles, emails, URLs, pure digits
+    if (/^(?:@|https?:\/\/|LP\/|\d[\d.,:%\/-]*$)/.test(trimmed)) return raw;
+    var hit = DICT[trimmed];
+    if (!hit) hit = DICT_LOWER[trimmed.toLowerCase()];
+    if (!hit) {
+      for (var i = 0; i < PATTERNS.length; i++) {
+        if (PATTERNS[i][0].test(trimmed)) {
+          hit = trimmed.replace(PATTERNS[i][0], PATTERNS[i][1]);
+          break;
+        }
+      }
+    }
+    if (!hit) return raw;
+    var lead = raw.slice(0, raw.indexOf(trimmed));
+    var tail = raw.slice(raw.indexOf(trimmed) + trimmed.length);
+    return lead + hit + tail;
+  }
+
+  function isSkippedNode(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (SKIP_TAGS[el.tagName]) return true;
+    if (el.isContentEditable) return true;
+    if (el.closest && el.closest("[data-no-i18n], .cs-msg-text, .cs-bubble-text, .cas-user-post-body, .cas-chat-msg-body")) return true;
+    return false;
+  }
+
+  function processElementAttrs(el, lang) {
+    if (!el || el.nodeType !== 1 || isSkippedNode(el)) return;
+    var attrs = [
+      ["placeholder", "casOrigPh"],
+      ["title", "casOrigTitle"],
+      ["aria-label", "casOrigAria"]
+    ];
+    for (var i = 0; i < attrs.length; i++) {
+      var attr = attrs[i][0], key = attrs[i][1];
+      var cur = el.getAttribute(attr);
+      if (lang === "en") {
+        if (!cur) continue;
+        var orig = el.dataset[key];
+        if (!orig) {
+          var tr = translateText(cur);
+          if (tr !== cur) {
+            el.dataset[key] = cur;
+            el.setAttribute(attr, tr);
+          }
+        } else {
+          var tr2 = translateText(orig);
+          if (cur !== tr2) el.setAttribute(attr, tr2);
+        }
+      } else {
+        if (el.dataset[key]) {
+          el.setAttribute(attr, el.dataset[key]);
+          delete el.dataset[key];
+        }
+      }
+    }
+  }
+
+  function walkAndTranslate(root, lang) {
+    if (!root) return;
+    if (root.nodeType === 1) processElementAttrs(root, lang);
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, null);
+    var node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeType === 1) {
+        if (SKIP_TAGS[node.tagName]) continue;
+        processElementAttrs(node, lang);
+      } else if (node.nodeType === 3) {
+        var parent = node.parentElement;
+        if (!parent || isSkippedNode(parent)) continue;
+        var val = node.nodeValue;
+        if (!val || !val.trim()) continue;
+        var rec = origTextMap.get(node);
+        if (lang === "en") {
+          if (!rec) {
+            var en = translateText(val);
+            if (en !== val) {
+              origTextMap.set(node, { orig: val, lastEn: en });
+              node.nodeValue = en;
+            }
+          } else if (val !== rec.lastEn) {
+            // React updated this text node to a fresh Indonesian value
+            rec.orig = val;
+            var en2 = translateText(val);
+            rec.lastEn = en2;
+            if (en2 !== val) node.nodeValue = en2;
+          }
+        } else {
+          if (rec) {
+            if (val === rec.lastEn) node.nodeValue = rec.orig;
+            origTextMap.delete(node);
+          }
+        }
+      }
+    }
+  }
+
+  /* =========================================================
+   * B. GLOBAL AUTO-SKELETON LOADER (ALL MODULES, REACT-SAFE)
+   * ========================================================= */
+  var LOADING_RE = /^(?:memuat(?:s+[a-z0-9s]{0,28})?|loading(?:s+[a-z0-9s]{0,28})?).{0,3}$/i;
+
+  function makeTableGhostHtml() {
+    var rows = "";
+    for (var i = 0; i < 6; i++) {
+      var w1 = 68 + ((i * 13) % 26);
+      var w2 = 55 + ((i * 17) % 34);
+      rows +=
+        '<div class="cas-skel-table-row">' +
+        '  <div class="cas-skel-line" style="width:28px;height:12px"></div>' +
+        '  <div class="cas-skel-line" style="width:' + w1 + '%;height:12px"></div>' +
+        '  <div class="cas-skel-line" style="width:' + w2 + '%;height:12px"></div>' +
+        '  <div class="cas-skel-line" style="width:60%;height:12px"></div>' +
+        '  <div class="cas-skel-pill" style="width:54px;height:18px"></div>' +
+        '</div>';
+    }
+    return '<div class="cas-table-skel-ghost" aria-hidden="true">' + rows + '</div>';
+  }
+
+  function makeBlockSkelHtml() {
+    return (
+      '<div class="cas-skel-wrap cas-auto-skel" aria-hidden="true">' +
+      '  <div class="cas-skel-row">' +
+      '    <div class="cas-skel-avatar"></div>' +
+      '    <div style="flex:1;display:flex;flex-direction:column;gap:7px">' +
+      '      <div class="cas-skel-title" style="width:42%"></div>' +
+      '      <div class="cas-skel-line" style="width:74%"></div>' +
+      '    </div>' +
+      '    <div class="cas-skel-pill"></div>' +
+      '  </div>' +
+      '  <div class="cas-skel-line" style="width:92%"></div>' +
+      '  <div class="cas-skel-line" style="width:66%"></div>' +
+      '</div>'
+    );
+  }
+
+  function enhanceSkeletons() {
+    // 1. Upgrade PrimeReact DataTable & TreeTable loading overlays
+    document.querySelectorAll(".p-datatable-loading-overlay, .p-treetable-loading-overlay").forEach(function (ov) {
+      if (!ov.querySelector(".cas-table-skel-ghost")) {
+        var holder = document.createElement("div");
+        holder.innerHTML = makeTableGhostHtml();
+        if (holder.firstChild) ov.appendChild(holder.firstChild);
+      }
+    });
+
+    // 2. Clean up any previously upgraded loading host whose real content has now rendered
+    document.querySelectorAll('[data-cas-skel-active="1"]').forEach(function (el) {
+      var hasRealChild = false;
+      var textOnly = "";
+      for (var i = 0; i < el.childNodes.length; i++) {
+        var c = el.childNodes[i];
+        if (c.nodeType === 1 && !c.classList.contains("cas-auto-skel")) {
+          hasRealChild = true;
+          break;
+        } else if (c.nodeType === 3) {
+          textOnly += c.nodeValue || "";
+        }
+      }
+      if (hasRealChild || !LOADING_RE.test(textOnly.trim())) {
+        el.removeAttribute("data-cas-skel-active");
+        el.querySelectorAll(":scope > .cas-auto-skel").forEach(function (sk) { sk.remove(); });
+      }
+    });
+
+    // 3. Upgrade bare "Memuat..." / "Loading..." containers inside main content & dialogs
+    var scope = document.querySelectorAll(".cms-content div, .cms-content p, .p-dialog-content div, #cs-settings-body div");
+    for (var j = 0; j < scope.length; j++) {
+      var el = scope[j];
+      if (el.getAttribute("data-cas-skel-active") === "1") continue;
+      if (el.children.length > 0) continue;
+      if (el.closest("button, a, .p-button, .cms-topbar, .cms-sidebar, .cas-account-pop, .cas-auto-skel")) continue;
+      var txt = (el.textContent || "").trim();
+      if (!txt || txt.length > 36 || !LOADING_RE.test(txt)) continue;
+      // Only upgrade block-level containers (not tiny status badges)
+      var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+      if (rect && rect.width > 0 && rect.width < 95) continue;
+      el.setAttribute("data-cas-skel-active", "1");
+      var wrap = document.createElement("div");
+      wrap.innerHTML = makeBlockSkelHtml();
+      if (wrap.firstChild) el.appendChild(wrap.firstChild);
+    }
+  }
+
+  /* =========================================================
+   * C. ROUTE TRANSITION CRIMSON HAIRLINE PROGRESS
+   * ========================================================= */
+  var barTimer = null;
+  function pulseRouteProgress() {
+    var bar = document.getElementById("cas-route-progress");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "cas-route-progress";
+      document.body.appendChild(bar);
+    }
+    if (barTimer) clearTimeout(barTimer);
+    bar.style.transition = "none";
+    bar.style.width = "16%";
+    bar.classList.add("is-active");
+    void bar.offsetWidth;
+    bar.style.transition = "width 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease";
+    bar.style.width = "78%";
+    barTimer = setTimeout(function () {
+      bar.style.width = "100%";
+      setTimeout(function () {
+        bar.classList.remove("is-active");
+        setTimeout(function () { bar.style.width = "0%"; }, 220);
+      }, 150);
+    }, 340);
+  }
+
+  var rafPending = false;
+  function scheduleSync() {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(function () {
+      rafPending = false;
+      try { enhanceSkeletons(); } catch (_e) {}
+      try {
+        if (currentLang === "en") walkAndTranslate(document.body, "en");
+      } catch (_e) {}
+    });
+  }
+
+  function applyLang(nextLang) {
+    currentLang = nextLang === "en" ? "en" : "id";
+    document.documentElement.lang = currentLang;
+    try { walkAndTranslate(document.body, currentLang); } catch (_e) {}
+  }
+
+  window.__casI18n = {
+    getLang: function () { return currentLang; },
+    apply: applyLang,
+    t: function (idStr) { return currentLang === "en" ? translateText(idStr) : idStr; }
+  };
+  window.__casSkeleton = { refresh: enhanceSkeletons, pulseRoute: pulseRouteProgress };
+
+  function boot() {
+    if (!document.body) { setTimeout(boot, 50); return; }
+    if (currentLang === "en") applyLang("en");
+    enhanceSkeletons();
+
+    var obs = new MutationObserver(function () { scheduleSync(); });
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+    window.addEventListener("cas-lang-change", function (ev) {
+      applyLang(ev && ev.detail ? ev.detail : (localStorage.getItem("bdb_lang") || "id"));
+    });
+    window.addEventListener("cas-url-change", function () {
+      pulseRouteProgress();
+      setTimeout(scheduleSync, 120);
+      setTimeout(scheduleSync, 450);
+    });
+    window.addEventListener("popstate", function () {
+      pulseRouteProgress();
+      setTimeout(scheduleSync, 120);
+    });
+    window.addEventListener("storage", function (ev) {
+      if (ev && ev.key === "bdb_lang") applyLang(ev.newValue || "id");
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();

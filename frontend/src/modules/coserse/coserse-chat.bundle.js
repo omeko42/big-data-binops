@@ -4000,21 +4000,294 @@
       bar.appendChild(btn);
     });
   }
+  function isEnLang() {
+    try { return localStorage.getItem('bdb_lang') === 'en'; } catch (_e) { return false; }
+  }
+  var toastTimer = null;
+  function showCsToast(msg, kind) {
+    var existing = document.getElementById('cs-toast');
+    if (existing) existing.remove();
+    var el = document.createElement('div');
+    el.id = 'cs-toast';
+    el.className = 'cs-toast' + (kind ? ' is-' + kind : '');
+    el.setAttribute('role', 'status');
+    el.textContent = msg;
+    document.body.appendChild(el);
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      if (el && el.parentNode) el.remove();
+    }, 3600);
+  }
+  window.__coserseToast = showCsToast;
+
   var activeRec = null;
+  var voiceState = {
+    stream: null,
+    audioCtx: null,
+    analyser: null,
+    rafId: 0,
+    timerId: 0,
+    startedAt: 0,
+    finalText: '',
+    interimText: '',
+    baseInput: '',
+    stopping: false,
+    autoSendOnStop: false,
+    btn: null
+  };
+
+  function ensureVoiceBar() {
+    var bar = document.getElementById('cs-voice-bar');
+    if (bar) return bar;
+    var dockInner = document.querySelector('.cs-dock-inner');
+    var capsule = document.querySelector('.cs-capsule');
+    if (!dockInner) return null;
+    bar = document.createElement('div');
+    bar.id = 'cs-voice-bar';
+    bar.className = 'cs-voice-bar is-idle-wave';
+    bar.innerHTML =
+      '<span class="cs-voice-dot"></span>' +
+      '<div class="cs-voice-eq" aria-hidden="true">' +
+      '  <span class="cs-eq-bar"></span><span class="cs-eq-bar"></span><span class="cs-eq-bar"></span><span class="cs-eq-bar"></span><span class="cs-eq-bar"></span>' +
+      '</div>' +
+      '<div class="cs-voice-meta">' +
+      '  <div class="cs-voice-status"><span id="cs-voice-label">Mendengarkan...</span> <span class="cs-voice-timer" id="cs-voice-timer">00:00</span></div>' +
+      '  <div class="cs-voice-preview" id="cs-voice-preview">Silakan berbicara sekarang...</div>' +
+      '</div>' +
+      '<div class="cs-voice-actions">' +
+      '  <button type="button" class="cs-voice-btn is-send" id="cs-voice-send">Kirim</button>' +
+      '  <button type="button" class="cs-voice-btn is-cancel" id="cs-voice-cancel">Batal</button>' +
+      '</div>';
+    if (capsule && capsule.parentNode === dockInner) {
+      dockInner.insertBefore(bar, capsule);
+    } else {
+      dockInner.appendChild(bar);
+    }
+    bar.querySelector('#cs-voice-send').addEventListener('click', function () {
+      stopVoiceInput(true, false);
+    });
+    bar.querySelector('#cs-voice-cancel').addEventListener('click', function () {
+      stopVoiceInput(false, true);
+    });
+    return bar;
+  }
+
+  function formatSec(sec) {
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function cleanupAudioMeter() {
+    if (voiceState.rafId) { cancelAnimationFrame(voiceState.rafId); voiceState.rafId = 0; }
+    if (voiceState.timerId) { clearInterval(voiceState.timerId); voiceState.timerId = 0; }
+    if (voiceState.stream) {
+      try { voiceState.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (_e) {}
+      voiceState.stream = null;
+    }
+    if (voiceState.audioCtx) {
+      try { voiceState.audioCtx.close(); } catch (_e) {}
+      voiceState.audioCtx = null;
+    }
+    voiceState.analyser = null;
+  }
+
+  function stopVoiceInput(shouldSend, isCancel) {
+    voiceState.stopping = true;
+    voiceState.autoSendOnStop = Boolean(shouldSend);
+    var btn = voiceState.btn || document.getElementById('cs-mic-btn');
+    var bar = document.getElementById('cs-voice-bar');
+    var ta = document.querySelector('#cs-input, textarea.cs-textarea, textarea');
+    var captured = (voiceState.finalText + ' ' + voiceState.interimText).trim();
+    if (activeRec) {
+      try { isCancel ? activeRec.abort() : activeRec.stop(); } catch (_e) {}
+      activeRec = null;
+    }
+    cleanupAudioMeter();
+    if (btn) btn.classList.remove('is-recording');
+    if (bar) { bar.classList.remove('is-open'); bar.classList.add('is-idle-wave'); }
+    if (isCancel) {
+      if (ta) {
+        ta.value = voiceState.baseInput || '';
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      showCsToast(isEnLang() ? 'Voice input cancelled.' : 'Input suara dibatalkan.', 'warn');
+      return;
+    }
+    if (ta && captured) {
+      var merged = (voiceState.baseInput ? voiceState.baseInput.trim() + ' ' : '') + captured;
+      ta.value = merged;
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      ta.focus();
+      if (shouldSend) {
+        var sb = document.getElementById('cs-send-btn');
+        if (sb && !sb.disabled) {
+          showCsToast(isEnLang() ? 'Sending voice prompt...' : 'Mengirim pesan suara...', 'ok');
+          setTimeout(function () { sb.click(); }, 60);
+        }
+      } else {
+        showCsToast(isEnLang() ? 'Voice transcript ready in composer.' : 'Transkrip suara masuk ke kolom chat.', 'ok');
+      }
+    } else if (shouldSend) {
+      showCsToast(isEnLang() ? 'No speech captured yet. Please speak closer to mic.' : 'Belum ada suara tertangkap. Coba bicara lebih dekat ke mikrofon.', 'warn');
+    }
+  }
+
+  function startAudioMeter(bar) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      if (!activeRec) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+      voiceState.stream = stream;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctx = new AC();
+      voiceState.audioCtx = ctx;
+      var src = ctx.createMediaStreamSource(stream);
+      var analyser = ctx.createAnalyser();
+      analyser.fftSize = 64;
+      src.connect(analyser);
+      voiceState.analyser = analyser;
+      var data = new Uint8Array(analyser.frequencyBinCount);
+      var bars = bar ? bar.querySelectorAll('.cs-eq-bar') : [];
+      if (bar) bar.classList.remove('is-idle-wave');
+      function tick() {
+        if (!voiceState.analyser) return;
+        analyser.getByteFrequencyData(data);
+        for (var i = 0; i < bars.length; i++) {
+          var v = data[i * 2 + 1] || 0;
+          var scale = Math.max(0.22, Math.min(1.15, (v / 170) + 0.18));
+          bars[i].style.transform = 'scaleY(' + scale.toFixed(2) + ')';
+        }
+        voiceState.rafId = requestAnimationFrame(tick);
+      }
+      tick();
+    }).catch(function () {
+      // Keep smooth fallback wave animation even if getUserMedia analyser is unavailable
+    });
+  }
+
   function toggleVoiceInput(btn) {
+    var en = isEnLang();
+    if (btn && btn.closest && btn.closest('[data-readonly="true"]')) {
+      showCsToast(en ? 'Read-only mode cannot use voice input.' : 'Mode Lihat (Read-Only) tidak dapat memakai input suara.', 'warn');
+      return;
+    }
+    if (activeRec) {
+      stopVoiceInput(false, false);
+      return;
+    }
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { alert('Browser Anda belum mendukung input suara (gunakan Chrome / Edge).'); return; }
-    if (activeRec) { try { activeRec.stop(); } catch (_e) {} activeRec = null; btn.classList.remove('is-recording'); return; }
+    if (!SR) {
+      showCsToast(en ? 'Voice input requires Chrome or Edge over HTTPS.' : 'Input suara butuh browser Chrome / Edge pada koneksi HTTPS.', 'err');
+      return;
+    }
+    var ta = document.querySelector('#cs-input, textarea.cs-textarea, textarea');
+    var bar = ensureVoiceBar();
+    voiceState.btn = btn;
+    voiceState.stopping = false;
+    voiceState.autoSendOnStop = false;
+    voiceState.finalText = '';
+    voiceState.interimText = '';
+    voiceState.baseInput = ta ? ta.value : '';
+    voiceState.startedAt = Date.now();
+
+    var lbl = document.getElementById('cs-voice-label');
+    var prev = document.getElementById('cs-voice-preview');
+    var tmr = document.getElementById('cs-voice-timer');
+    var sendV = document.getElementById('cs-voice-send');
+    var cancelV = document.getElementById('cs-voice-cancel');
+    if (lbl) lbl.textContent = en ? 'Listening (EN)...' : 'Mendengarkan (ID)...';
+    if (prev) prev.textContent = en ? 'Speak now — live transcript appears here...' : 'Silakan berbicara — teks muncul langsung di sini...';
+    if (tmr) tmr.textContent = '00:00';
+    if (sendV) sendV.textContent = en ? 'Send' : 'Kirim';
+    if (cancelV) cancelV.textContent = en ? 'Cancel' : 'Batal';
+    if (bar) { bar.classList.add('is-open'); bar.classList.add('is-idle-wave'); }
+    if (btn) btn.classList.add('is-recording');
+
     var rec = new SR();
-    rec.lang = 'id-ID'; rec.interimResults = false; rec.maxAlternatives = 1;
-    activeRec = rec; btn.classList.add('is-recording');
-    rec.onresult = function (ev) {
-      var transcript = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
-      var ta = document.querySelector('#cs-input, textarea.cs-textarea, textarea');
-      if (ta && transcript) { ta.value = (ta.value ? ta.value.trim() + ' ' : '') + transcript; ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); }
+    rec.lang = en ? 'en-US' : 'id-ID';
+    rec.interimResults = true;
+    rec.continuous = true;
+    rec.maxAlternatives = 1;
+    activeRec = rec;
+
+    voiceState.timerId = setInterval(function () {
+      var el = document.getElementById('cs-voice-timer');
+      if (el) el.textContent = formatSec(Math.floor((Date.now() - voiceState.startedAt) / 1000));
+    }, 500);
+    startAudioMeter(bar);
+
+    rec.onstart = function () {
+      showCsToast(en ? 'Microphone active — speak now.' : 'Mikrofon aktif — silakan bicara sekarang.', 'ok');
     };
-    rec.onerror = rec.onend = function () { activeRec = null; btn.classList.remove('is-recording'); };
-    try { rec.start(); } catch (_e) { activeRec = null; btn.classList.remove('is-recording'); }
+    rec.onresult = function (ev) {
+      var fin = '', intr = '';
+      for (var i = 0; i < ev.results.length; i++) {
+        var r = ev.results[i];
+        var txt = r && r[0] ? r[0].transcript : '';
+        if (r.isFinal) fin += txt + ' ';
+        else intr += txt;
+      }
+      voiceState.finalText = fin.trim();
+      voiceState.interimText = intr.trim();
+      var liveTxt = (voiceState.finalText + ' ' + voiceState.interimText).trim();
+      var prevEl = document.getElementById('cs-voice-preview');
+      if (prevEl && liveTxt) prevEl.textContent = liveTxt;
+      if (ta && liveTxt) {
+        ta.value = (voiceState.baseInput ? voiceState.baseInput.trim() + ' ' : '') + liveTxt;
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    };
+    rec.onerror = function (ev) {
+      var code = ev && ev.error ? ev.error : 'unknown';
+      var errMsg = en ? 'Voice input error (' + code + ').' : 'Gagal merekam suara (' + code + ').';
+      if (code === 'not-allowed' || code === 'service-not-allowed') {
+        errMsg = en
+          ? 'Microphone permission blocked. Click the lock icon in the address bar to allow Mic.'
+          : 'Izin mikrofon diblokir browser. Klik ikon gembok di address bar lalu izinkan Mikrofon.';
+      } else if (code === 'audio-capture') {
+        errMsg = en
+          ? 'No microphone detected on this device.'
+          : 'Mikrofon tidak terdeteksi di perangkat ini. Pastikan mic terpasang.';
+      } else if (code === 'network') {
+        errMsg = en
+          ? 'Browser Speech-to-Text could not reach STT server (check VPN/internet), or type directly.'
+          : 'Layanan Speech-to-Text browser terhambat jaringan/VPN. Cek koneksi internet atau ketik langsung.';
+      } else if (code === 'no-speech') {
+        errMsg = en
+          ? 'No speech detected. Speak closer to the microphone and try again.'
+          : 'Suara tidak terdeteksi. Dekatkan mikrofon lalu coba bicara lagi.';
+      } else if (code === 'aborted') {
+        return;
+      }
+      showCsToast(errMsg, 'err');
+      activeRec = null;
+      cleanupAudioMeter();
+      if (btn) btn.classList.remove('is-recording');
+      if (bar) bar.classList.remove('is-open');
+    };
+    rec.onend = function () {
+      if (voiceState.stopping) return;
+      activeRec = null;
+      cleanupAudioMeter();
+      if (btn) btn.classList.remove('is-recording');
+      if (bar) bar.classList.remove('is-open');
+      var captured = (voiceState.finalText + ' ' + voiceState.interimText).trim();
+      if (captured && ta) {
+        ta.value = (voiceState.baseInput ? voiceState.baseInput.trim() + ' ' : '') + captured;
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+        ta.focus();
+        showCsToast(en ? 'Voice captured — press Enter or click Send.' : 'Suara tertangkap — tekan Enter atau klik Kirim.', 'ok');
+      }
+    };
+    try {
+      rec.start();
+    } catch (eStart) {
+      activeRec = null;
+      cleanupAudioMeter();
+      if (btn) btn.classList.remove('is-recording');
+      if (bar) bar.classList.remove('is-open');
+      showCsToast((en ? 'Could not start mic: ' : 'Gagal menyalakan mikrofon: ') + (eStart && eStart.message ? eStart.message : eStart), 'err');
+    }
   }
   function ensureSettingsV2Tabs() {
     var nav = document.getElementById('cs-settings-tabs');
@@ -4107,5 +4380,107 @@
     var lrnBtn = ev.target && ev.target.closest ? ev.target.closest('[data-lrn-id]') : null;
     if (lrnBtn) { fetch('/api/bdb/coserse/learning/' + lrnBtn.getAttribute('data-lrn-id') + '/promote', { method: 'POST', headers: authHeaders(), credentials: 'include', body: JSON.stringify({ approve: lrnBtn.getAttribute('data-ok') === '1' }) }).then(function () { renderAdminControlTab(); }); return; }
   });
+  // Wave 11: Make EVERY Coserse button genuinely reactive with tactile feedback (zero decorative buttons)
+  document.addEventListener('click', function (ev) {
+    var en = isEnLang();
+    var target = ev.target;
+    if (!target || !target.closest) return;
+
+    // 1. Clickable Engine Status Chip -> Active health probe + feedback
+    var chip = target.closest('#cs-engine-chip');
+    if (chip) {
+      chip.classList.add('is-checking');
+      showCsToast(en ? 'Checking Coserse AI engine connection...' : 'Memeriksa koneksi mesin Coserse AI...', 'warn');
+      fetch('/api/bdb/coserse/health', { headers: authHeaders(), credentials: 'include' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          chip.classList.remove('is-checking');
+          if (d && (d.ok || d.status === 'ok' || d.online)) {
+            var dot = chip.querySelector('.cs-dot');
+            var lbl = chip.querySelector('span:last-child');
+            if (dot) { dot.classList.remove('err'); dot.classList.add('ok'); }
+            if (lbl) lbl.textContent = en ? 'Online' : 'Tersambung';
+            showCsToast(en ? 'Coserse 1.1.0 Online • Dual-Model Ready' : 'Coserse 1.1.0 Online • Dual-Model Aktif', 'ok');
+          } else {
+            showCsToast(en ? 'Coserse engine did not respond healthy.' : 'Mesin Coserse sedang menyambung ulang.', 'err');
+          }
+        })
+        .catch(function () {
+          chip.classList.remove('is-checking');
+          showCsToast(en ? 'Cannot reach Coserse AI backend.' : 'Gagal menghubungi server Coserse AI.', 'err');
+        });
+      return;
+    }
+
+    // 2. Quick prompt pill -> Flash capsule & confirm ready
+    var pill = target.closest('.cs-pill');
+    if (pill && pill.getAttribute('data-action') !== 'upload') {
+      var cap = document.querySelector('.cs-capsule');
+      if (cap) {
+        cap.classList.remove('is-flash');
+        void cap.offsetWidth;
+        cap.classList.add('is-flash');
+      }
+      showCsToast(en ? 'Prompt loaded — press Enter or click Send.' : 'Prompt siap — tekan Enter atau klik Kirim.', 'ok');
+      return;
+    }
+
+    // 3. Send button clicked while input empty & no attachment -> shake capsule + helpful hint
+    var sendB = target.closest('#cs-send-btn');
+    if (sendB) {
+      var ta = document.querySelector('#cs-input, textarea.cs-textarea, textarea');
+      var hasAtt = document.querySelector('#cs-attachment-chip, .cs-att-chip');
+      var hasAttVis = hasAtt && hasAtt.style.display !== 'none' && hasAtt.textContent.trim().length > 0;
+      if (ta && !ta.value.trim() && !hasAttVis && !sendB.classList.contains('is-streaming')) {
+        var cap2 = document.querySelector('.cs-capsule');
+        if (cap2) {
+          cap2.classList.remove('is-shake');
+          void cap2.offsetWidth;
+          cap2.classList.add('is-shake');
+        }
+        ta.focus();
+        showCsToast(en ? 'Type a message or click the microphone to speak.' : 'Ketik pesan atau klik ikon mikrofon untuk chat suara.', 'warn');
+      }
+      return;
+    }
+
+    // 4. Message Action Buttons (Copy / Regenerate / Thumbs Up / Thumbs Down / Side Canvas)
+    var actBtn = target.closest('.cs-msg-act-btn');
+    if (actBtn) {
+      var title = (actBtn.getAttribute('title') || '').toLowerCase();
+      var act = (actBtn.getAttribute('data-act') || actBtn.getAttribute('data-action') || '').toLowerCase();
+      if (actBtn.getAttribute('data-v2-canvas') === '1') {
+        showCsToast(en ? 'Opened in Side Canvas.' : 'Dibuka di Side Canvas.', 'ok');
+      } else if (act.indexOf('copy') > -1 || title.indexOf('salin') > -1 || title.indexOf('copy') > -1) {
+        showCsToast(en ? 'Response copied to clipboard.' : 'Jawaban disalin ke clipboard.', 'ok');
+      } else if (act.indexOf('regen') > -1 || title.indexOf('ulang') > -1) {
+        showCsToast(en ? 'Regenerating response...' : 'Membuat ulang jawaban...', 'ok');
+      } else if (act.indexOf('up') > -1 || act.indexOf('like') > -1 || title.indexOf('bagus') > -1 || title.indexOf('membantu') > -1) {
+        showCsToast(en ? 'Positive feedback recorded.' : 'Terima kasih — penilaian positif tercatat.', 'ok');
+      } else if (act.indexOf('down') > -1 || act.indexOf('dislike') > -1 || title.indexOf('kurang') > -1) {
+        showCsToast(en ? 'Feedback recorded for improvement.' : 'Masukan tercatat untuk peningkatan Coserse.', 'warn');
+      }
+      return;
+    }
+
+    // 5. Memory & Admin buttons tactile toast
+    if (target.id === 'cs-mem-add') {
+      showCsToast(en ? 'Saving personal memory...' : 'Menyimpan memori pribadi...', 'ok');
+    } else if (target.closest('[data-del-mem]')) {
+      showCsToast(en ? 'Removing memory...' : 'Menghapus memori...', 'warn');
+    } else if (target.id === 'cs-ks-toggle') {
+      showCsToast(en ? 'Updating Emergency Kill-Switch...' : 'Memperbarui Emergency Kill-Switch...', 'warn');
+    }
+  });
+
+  // Keep mic tooltip & placeholder synced with CAS language switch
+  function syncCoserseLang() {
+    var en = isEnLang();
+    var mic = document.getElementById('cs-mic-btn');
+    if (mic) mic.title = en ? 'Voice Input (English)' : 'Input Suara (Bahasa Indonesia)';
+  }
+  window.addEventListener('cas-lang-change', syncCoserseLang);
+  setTimeout(syncCoserseLang, 400);
+
   setInterval(function () { loadProactiveInsights(); injectCanvasButtons(); ensureSettingsV2Tabs(); }, 1200);
 })();
