@@ -1119,73 +1119,76 @@ a {
   color: #f8fafc !important;
 }
 
-/* Kinerja Perkara 9 Cards: Exact Semantic Colors (Light & Dark) */
+/* Kinerja Perkara 9 Cards: Authentic Bareskrim Reserse Palette (Merah · Emas · Hitam/Abu Baja · Hijau Selesai) */
 /* 1. CP AKTUAL */
 .dash-panel-clickable .dash-minicard:nth-child(1),
 :root[data-theme="dark"] .dash-panel-clickable .dash-minicard:nth-child(1) {
-  border-top-color: #f43f5e !important;
+  border-top-color: #b91c1c !important;
 }
 /* 2. CP TUNGGAKAN */
 .dash-panel-clickable .dash-minicard:nth-child(2),
 :root[data-theme="dark"] .dash-panel-clickable .dash-minicard:nth-child(2) {
-  border-top-color: #f59e0b !important;
+  border-top-color: #ca8a04 !important;
 }
 /* 3. PR (LAMA) */
 .dash-panel-clickable .dash-minicard:nth-child(3),
 :root[data-theme="dark"] .dash-panel-clickable .dash-minicard:nth-child(3) {
-  border-top-color: #6366f1 !important;
+  border-top-color: #475569 !important;
 }
 /* 4. PR (BARU) */
 .dash-panel-clickable .dash-minicard:nth-child(4),
 :root[data-theme="dark"] .dash-panel-clickable .dash-minicard:nth-child(4) {
-  border-top-color: #3b82f6 !important;
+  border-top-color: #1e293b !important;
+}
+:root[data-theme="dark"] .dash-panel-clickable .dash-minicard:nth-child(4) {
+  border-top-color: #94a3b8 !important;
 }
 /* 5. CC AKTUAL */
 .dash-panel-clickable .dash-minicard:nth-child(5),
 :root[data-theme="dark"] .dash-panel-clickable .dash-minicard:nth-child(5) {
-  border-top-color: #10b981 !important;
+  border-top-color: #15803d !important;
 }
 /* 6. CC TUNGGAKAN */
 .dash-panel-clickable .dash-minicard:nth-child(6),
 :root[data-theme="dark"] .dash-panel-clickable .dash-minicard:nth-child(6) {
-  border-top-color: #059669 !important;
+  border-top-color: #166534 !important;
 }
 /* 7. CR (LAMA) */
 .dash-panel-clickable .dash-minicard:nth-child(7),
 :root[data-theme="dark"] .dash-panel-clickable .dash-minicard:nth-child(7) {
-  border-top-color: #8b5cf6 !important;
+  border-top-color: #475569 !important;
 }
 /* 8. CR (BARU) */
 .dash-panel-clickable .dash-minicard:nth-child(8),
 :root[data-theme="dark"] .dash-panel-clickable .dash-minicard:nth-child(8) {
-  border-top-color: #06b6d4 !important;
+  border-top-color: #ca8a04 !important;
 }
 /* 9. INDEKS KINERJA */
 .dash-panel-clickable .dash-minicard:nth-child(9),
 :root[data-theme="dark"] .dash-panel-clickable .dash-minicard:nth-child(9) {
-  border-top-color: #dc2626 !important;
+  border-top-color: #991b1b !important;
 }
 
-/* Profil Risiko Kejahatan Cards: Exact Semantic Colors (Light & Dark) */
+/* Profil Risiko Kejahatan Cards: Authentic Reserse Palette (Hitam/Abu · Merah · Emas) */
 /* 1. JUMLAH PENDUDUK */
 .dash-section:not(.dash-panel-clickable) .dash-integrasi-grid .dash-minicard:nth-child(1),
 :root[data-theme="dark"] .dash-section:not(.dash-panel-clickable) .dash-integrasi-grid .dash-minicard:nth-child(1) {
-  border-top-color: #3b82f6 !important;
+  border-top-color: #334155 !important;
 }
 /* 2. TINGKAT RISIKO KEJAHATAN */
 .dash-section:not(.dash-panel-clickable) .dash-integrasi-grid .dash-minicard:nth-child(2),
 :root[data-theme="dark"] .dash-section:not(.dash-panel-clickable) .dash-integrasi-grid .dash-minicard:nth-child(2) {
-  border-top-color: #ef4444 !important;
+  border-top-color: #b91c1c !important;
 }
 /* 3. CRIME CLOCK */
 .dash-section:not(.dash-panel-clickable) .dash-integrasi-grid .dash-minicard:nth-child(3),
 :root[data-theme="dark"] .dash-section:not(.dash-panel-clickable) .dash-integrasi-grid .dash-minicard:nth-child(3) {
-  border-top-color: #0ea5e9 !important;
+  border-top-color: #ca8a04 !important;
 }
 /* 4. STATUS TERTINGGI */
 .dash-section:not(.dash-panel-clickable) .dash-integrasi-grid .dash-minicard:nth-child(4),
 :root[data-theme="dark"] .dash-section:not(.dash-panel-clickable) .dash-integrasi-grid .dash-minicard:nth-child(4) {
-  border-top-color: #8b5cf6 !important;
+  border-top-color: #475569 !important;
 }
 
 /* LP Fact Card Modern */
@@ -8628,10 +8631,11 @@ main.cms-content {
 :root {
   --cas-ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
   --cas-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --cas-crimson-glow: rgba(239, 68, 68, 0.34);
-  --cas-cyan-glow: rgba(14, 165, 233, 0.24);
-  --cas-emerald-glow: rgba(16, 185, 129, 0.28);
-  --cas-amber-glow: rgba(245, 158, 11, 0.24);
+  --cas-crimson-glow: rgba(185, 28, 28, 0.34);
+  --cas-gold-glow: rgba(202, 138, 4, 0.28);
+  --cas-steel-glow: rgba(51, 65, 85, 0.24);
+  --cas-emerald-glow: rgba(21, 128, 61, 0.26);
+  --cas-amber-glow: rgba(202, 138, 4, 0.24);
 }
 
 /* --- 1. Signature Keyframes (MotionFormat DNA) --- */
@@ -8717,13 +8721,13 @@ main.cms-content {
   }
 }
 
-/* --- 2. Directional Ambient Canvas (Light & Dark Command Surfaces) --- */
+/* --- 2. Directional Ambient Canvas (Reserse Light Slate & Deep Obsidian Dark) --- */
 .cms-shell,
 .cms-main {
   background:
-    radial-gradient(900px 420px at 8% -4%, rgba(239, 68, 68, 0.055), transparent 62%),
-    radial-gradient(880px 460px at 94% 12%, rgba(14, 165, 233, 0.065), transparent 60%),
-    linear-gradient(180deg, #f4f7fb 0%, #eef2f8 100%) !important;
+    radial-gradient(900px 420px at 8% -4%, rgba(185, 28, 28, 0.045), transparent 62%),
+    radial-gradient(880px 460px at 94% 12%, rgba(202, 138, 4, 0.04), transparent 60%),
+    linear-gradient(180deg, #f5f6f8 0%, #edeff3 100%) !important;
 }
 
 :root[data-theme="dark"] .cms-shell,
@@ -8731,10 +8735,10 @@ main.cms-content {
 [data-theme="dark"] .cms-shell,
 [data-theme="dark"] .cms-main {
   background:
-    radial-gradient(860px 440px at 14% -6%, rgba(239, 68, 68, 0.11), transparent 60%),
-    radial-gradient(960px 520px at 92% 8%, rgba(56, 189, 248, 0.1), transparent 62%),
-    radial-gradient(700px 420px at 50% 100%, rgba(30, 58, 138, 0.14), transparent 70%),
-    linear-gradient(180deg, #070d19 0%, #0a1222 52%, #080f1d 100%) !important;
+    radial-gradient(860px 440px at 14% -6%, rgba(185, 28, 28, 0.11), transparent 60%),
+    radial-gradient(920px 500px at 92% 8%, rgba(202, 138, 4, 0.065), transparent 62%),
+    radial-gradient(700px 420px at 50% 100%, rgba(30, 41, 59, 0.2), transparent 70%),
+    linear-gradient(180deg, #090c11 0%, #0d121a 52%, #080b10 100%) !important;
 }
 
 /* --- 3. Editorial Typography & Universal Tabular Numerals --- */
@@ -8761,14 +8765,14 @@ main.cms-content {
   font-variant-numeric: tabular-nums;
 }
 
-/* --- 4. Elevated Command Sidebar --- */
+/* --- 4. Elevated Command Sidebar (Hitam Arang Reserse · Merah · Emas) --- */
 .cms-sidebar {
   background:
-    radial-gradient(280px 260px at 15% 0%, rgba(239, 68, 68, 0.14), transparent 72%),
-    radial-gradient(260px 300px at 90% 95%, rgba(14, 165, 233, 0.1), transparent 72%),
-    linear-gradient(180deg, #0c1426 0%, #09101f 55%, #060b16 100%) !important;
-  border-right: 1px solid rgba(148, 163, 184, 0.12) !important;
-  box-shadow: 4px 0 28px rgba(2, 6, 23, 0.24) !important;
+    radial-gradient(280px 240px at 15% 0%, rgba(185, 28, 28, 0.14), transparent 72%),
+    radial-gradient(260px 280px at 90% 95%, rgba(202, 138, 4, 0.075), transparent 72%),
+    linear-gradient(180deg, #10141c 0%, #0b0e14 55%, #07090d 100%) !important;
+  border-right: 1px solid rgba(148, 163, 184, 0.13) !important;
+  box-shadow: 4px 0 28px rgba(0, 0, 0, 0.32) !important;
 }
 
 .cms-brand {
@@ -8812,11 +8816,11 @@ main.cms-content {
 }
 
 .cms-menu-item.active {
-  background: linear-gradient(135deg, #f43f5e 0%, #ef4444 48%, #dc2626 100%) !important;
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 55%, #881313 100%) !important;
   color: #ffffff !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.26),
-    0 8px 22px -6px rgba(239, 68, 68, 0.58) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 8px 20px -6px rgba(153, 27, 27, 0.62) !important;
   transform: translateX(0);
 }
 
@@ -8828,8 +8832,8 @@ main.cms-content {
   bottom: 20%;
   width: 3px;
   border-radius: 0 4px 4px 0;
-  background: linear-gradient(180deg, #fda4af, #ef4444);
-  box-shadow: 0 0 10px rgba(244, 63, 94, 0.85);
+  background: linear-gradient(180deg, #facc15, #ca8a04);
+  box-shadow: 0 0 10px rgba(202, 138, 4, 0.85);
 }
 
 .cms-menu-item.active-parent {
@@ -8908,13 +8912,15 @@ main.cms-content {
 }
 
 .cms-user-avatar {
-  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.22), 0 4px 10px rgba(15, 23, 42, 0.16);
-  transition: transform 0.2s var(--cas-ease-out-expo), box-shadow 0.2s ease;
+  border: 2px solid #ca8a04 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22) !important;
+  transition: transform 0.2s var(--cas-ease-out-expo), border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .cms-user:hover .cms-user-avatar {
   transform: scale(1.05);
-  box-shadow: 0 0 0 2.5px rgba(239, 68, 68, 0.45), 0 6px 14px rgba(239, 68, 68, 0.2);
+  border-color: #b91c1c !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.3) !important;
 }
 
 /* Live Connection & Telemetry Beacon */
@@ -8983,21 +8989,21 @@ main.cms-content {
 :root[data-theme="dark"] .dash-hero-card,
 [data-theme="dark"] .dash-hero-card {
   background:
-    radial-gradient(260px 150px at 96% 8%, color-mix(in srgb, var(--dash-accent, #38bdf8) 18%, transparent), transparent 72%),
-    linear-gradient(180deg, rgba(22, 34, 59, 0.92) 0%, rgba(15, 24, 43, 0.96) 100%) !important;
-  border-color: rgba(148, 163, 184, 0.16) !important;
+    radial-gradient(260px 150px at 96% 8%, color-mix(in srgb, var(--dash-accent, #b91c1c) 16%, transparent), transparent 72%),
+    linear-gradient(180deg, rgba(22, 27, 38, 0.94) 0%, rgba(14, 18, 26, 0.98) 100%) !important;
+  border-color: rgba(148, 163, 184, 0.15) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 14px 30px -14px rgba(2, 6, 23, 0.72) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 14px 30px -14px rgba(0, 0, 0, 0.72) !important;
 }
 
 :root[data-theme="dark"] .dash-hero-card:hover,
 [data-theme="dark"] .dash-hero-card:hover {
-  border-color: color-mix(in srgb, var(--dash-accent, #38bdf8) 48%, rgba(255, 255, 255, 0.14)) !important;
+  border-color: color-mix(in srgb, var(--dash-accent, #ca8a04) 45%, rgba(255, 255, 255, 0.14)) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 18px 36px -12px rgba(2, 6, 23, 0.85),
-    0 0 24px -8px color-mix(in srgb, var(--dash-accent, #38bdf8) 38%, transparent) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 18px 36px -12px rgba(0, 0, 0, 0.85),
+    0 0 22px -8px color-mix(in srgb, var(--dash-accent, #ca8a04) 32%, transparent) !important;
 }
 
 /* Today CT / CC Editorial Gradient Cards */
@@ -9033,17 +9039,17 @@ main.cms-content {
 }
 
 .dash-today-card.ct {
-  background: linear-gradient(135deg, #f43f5e 0%, #dc2626 55%, #991b1b 100%) !important;
+  background: linear-gradient(135deg, #b91c1c 0%, #991b1b 58%, #450a0a 100%) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 14px 28px -10px rgba(220, 38, 38, 0.48) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 14px 28px -10px rgba(153, 27, 27, 0.5) !important;
 }
 
 .dash-today-card.cc {
-  background: linear-gradient(135deg, #10b981 0%, #16a34a 55%, #15803d 100%) !important;
+  background: linear-gradient(135deg, #15803d 0%, #166534 58%, #14532d 100%) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 14px 28px -10px rgba(22, 163, 74, 0.46) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 14px 28px -10px rgba(21, 128, 61, 0.44) !important;
   animation-delay: 75ms;
 }
 
@@ -9106,8 +9112,8 @@ main.cms-content {
 
 :root[data-theme="dark"] .dash-minicard:hover,
 [data-theme="dark"] .dash-minicard:hover {
-  background: rgba(24, 38, 67, 0.92) !important;
-  border-color: rgba(56, 189, 248, 0.32) !important;
+  background: rgba(24, 30, 44, 0.94) !important;
+  border-color: rgba(202, 138, 4, 0.36) !important;
 }
 
 .dash-kasus-item {
@@ -9160,9 +9166,9 @@ main.cms-content {
 }
 
 .p-paginator .p-paginator-pages .p-paginator-page.p-highlight {
-  background: linear-gradient(135deg, #f43f5e, #dc2626) !important;
-  border-color: #ef4444 !important;
-  box-shadow: 0 4px 12px -3px rgba(239, 68, 68, 0.5) !important;
+  background: linear-gradient(135deg, #dc2626, #991b1b) !important;
+  border-color: #b91c1c !important;
+  box-shadow: 0 4px 12px -3px rgba(153, 27, 27, 0.5) !important;
 }
 
 .p-paginator .p-paginator-pages .p-paginator-page,
@@ -9224,21 +9230,21 @@ main.cms-content {
     0 32px 72px -12px rgba(0, 0, 0, 0.72) !important;
 }
 
-/* --- 10. Login Split-Screen Editorial Command Cover --- */
+/* --- 10. Login Split-Screen — Bareskrim Reserse (Hitam Arang · Merah · Emas) --- */
 .bdb-split-brand {
   background:
-    radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px),
-    radial-gradient(125% 115% at 14% 8%, #182b49 0%, #0b1526 52%, #060c17 100%) !important;
+    radial-gradient(rgba(148, 163, 184, 0.13) 1px, transparent 1px),
+    radial-gradient(125% 115% at 14% 8%, #181d27 0%, #0d1016 52%, #07090d 100%) !important;
   background-size: 24px 24px, 100% 100% !important;
 }
 
 .bdb-split-brand::before {
-  background: radial-gradient(circle, rgba(244, 63, 94, 0.42) 0%, rgba(239, 68, 68, 0) 70%) !important;
+  background: radial-gradient(circle, rgba(185, 28, 28, 0.36) 0%, rgba(153, 27, 27, 0) 70%) !important;
   animation: casAuraDrift 14s ease-in-out infinite;
 }
 
 .bdb-split-brand::after {
-  background: radial-gradient(circle, rgba(14, 165, 233, 0.32) 0%, rgba(14, 165, 233, 0) 70%) !important;
+  background: radial-gradient(circle, rgba(202, 138, 4, 0.17) 0%, rgba(202, 138, 4, 0) 70%) !important;
   animation: casAuraDriftAlt 17s ease-in-out infinite;
 }
 
@@ -9247,15 +9253,15 @@ main.cms-content {
 }
 
 .bdb-split-logo {
-  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.5));
 }
 
 .bdb-split-accent {
-  background: linear-gradient(90deg, #ff6a45, #ef4444, #f59e0b, #ef4444) !important;
-  background-size: 220% 100% !important;
+  background: linear-gradient(90deg, #dc2626 0%, #991b1b 55%, #ca8a04 100%) !important;
+  background-size: 200% 100% !important;
   width: 88px !important;
   height: 4px !important;
-  box-shadow: 0 0 18px rgba(239, 68, 68, 0.55);
+  box-shadow: 0 0 16px rgba(185, 28, 28, 0.55);
   animation: casAccentFlow 6s ease infinite;
 }
 
@@ -9263,19 +9269,22 @@ main.cms-content {
   padding: 0.52rem 0.75rem;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.14);
   backdrop-filter: blur(8px);
   transition: transform 0.22s var(--cas-ease-out-expo), background-color 0.22s ease, border-color 0.22s ease;
 }
 
 .bdb-split-features li:hover {
   transform: translateX(4px);
-  background: rgba(255, 255, 255, 0.065);
-  border-color: rgba(248, 113, 113, 0.34);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(202, 138, 4, 0.42);
 }
 
 .bdb-split-features .dot {
-  box-shadow: 0 0 14px rgba(239, 68, 68, 0.35);
+  color: #facc15 !important;
+  background: rgba(185, 28, 28, 0.26) !important;
+  border: 1px solid rgba(202, 138, 4, 0.28);
+  box-shadow: 0 0 12px rgba(153, 27, 27, 0.4);
 }
 
 .bdb-account-card {
@@ -9284,7 +9293,7 @@ main.cms-content {
   border-radius: 18px !important;
   border: 1px solid rgba(148, 163, 184, 0.22) !important;
   box-shadow:
-    0 24px 55px -16px rgba(15, 23, 42, 0.14),
+    0 24px 55px -16px rgba(15, 23, 42, 0.15),
     0 4px 12px -4px rgba(15, 23, 42, 0.06) !important;
   animation: casRiseIn 0.48s var(--cas-ease-out-expo) 80ms both;
 }
@@ -9295,17 +9304,17 @@ main.cms-content {
   top: 0;
   left: 0;
   right: 0;
-  height: 3.5px;
-  background: linear-gradient(90deg, #ef4444 0%, #f59e0b 52%, #0ea5e9 100%);
+  height: 4px;
+  background: linear-gradient(90deg, #b91c1c 0%, #7f1d1d 42%, #334155 76%, #0f172a 100%);
 }
 
 .bdb-primary-button {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #f43f5e 0%, #ef4444 50%, #dc2626 100%) !important;
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 52%, #881313 100%) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 12px 26px -8px rgba(239, 68, 68, 0.56) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 12px 26px -8px rgba(153, 27, 27, 0.56) !important;
   transition: transform 0.2s var(--cas-ease-out-expo), box-shadow 0.22s ease, filter 0.2s ease !important;
 }
 
@@ -9316,7 +9325,7 @@ main.cms-content {
   bottom: 0;
   left: 0;
   width: 38%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.24), transparent);
   transform: translateX(-140%) skewX(-22deg);
   pointer-events: none;
 }
@@ -9328,8 +9337,8 @@ main.cms-content {
 .bdb-primary-button:hover:not(:disabled) {
   transform: translateY(-2px) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    0 16px 32px -8px rgba(239, 68, 68, 0.64) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 16px 32px -8px rgba(153, 27, 27, 0.66) !important;
 }
 
 .bdb-primary-button:active:not(:disabled) {
@@ -9631,10 +9640,10 @@ body {
 
 :root[data-theme="dark"] .dash-minicard.cas-kpi-tile,
 [data-theme="dark"] .dash-minicard.cas-kpi-tile {
-  background: linear-gradient(180deg, rgba(22, 35, 61, 0.85) 0%, rgba(14, 24, 44, 0.94) 100%) !important;
+  background: linear-gradient(180deg, rgba(22, 27, 38, 0.9) 0%, rgba(14, 18, 26, 0.96) 100%) !important;
   border-color: rgba(148, 163, 184, 0.14) !important;
-  border-top: 3px solid var(--tile-accent, #38bdf8) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 20px -12px rgba(2, 6, 23, 0.65) !important;
+  border-top: 3px solid var(--tile-accent, #ca8a04) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 20px -12px rgba(0, 0, 0, 0.68) !important;
 }
 
 .dash-minicard.cas-kpi-tile:hover {
