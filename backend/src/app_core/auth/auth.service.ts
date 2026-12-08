@@ -1275,7 +1275,7 @@ export class AuthService {
 
     async requestProfileSecurityOtp(authUser: User, dto: any) {
         const action = String(dto?.action || '').trim();
-        const allowedActions = ['set_primary_email', 'disable_totp', 'enable_totp', 'enable_pin', 'change_pin', 'disable_pin', 'enable_email_otp', 'disable_email_otp', 'self_deactivate', 'change_password'];
+        const allowedActions = ['set_primary_email', 'disable_totp', 'enable_totp', 'enable_pin', 'change_pin', 'disable_pin', 'enable_email_otp', 'disable_email_otp', 'self_deactivate', 'change_password', 'override_password'];
         if (!allowedActions.includes(action)) {
             throw new BadRequestException({
                 errors: { action: ['Aksi keamanan tidak valid'] }
@@ -1823,6 +1823,159 @@ export class AuthService {
             meta: { method, without_old_password: true }
         });
         return { message: 'Password berhasil diubah melalui verifikasi ' + method };
+    }
+
+    /** Daftar metode 2FA aktif milik user yang sedang login (dipakai modal verifikasi Superadmin Override Password). */
+    async getOwnMfaMethods(authUser: User) {
+        const userRepo = this.dataSource.getRepository(User);
+        const user = await userRepo
+            .createQueryBuilder('user')
+            .addSelect(['user.totp_secret', 'user.security_pin_hash'])
+            .where('user.id = :id', { id: Number(authUser.id) })
+            .getOne();
+        if (!user) throw new NotFoundException('Pengguna tidak ditemukan.');
+
+        let passkeyCount = 0;
+        try {
+            const devices = await this.passkeyGetDevices(authUser);
+            passkeyCount = Array.isArray(devices) ? devices.length : 0;
+        } catch {
+            passkeyCount = 0;
+        }
+
+        const recipientEmail = user.email_polri || user.email || null;
+        return {
+            has_pin: Boolean((user as any).security_pin_hash),
+            has_totp: Boolean(user.totp_secret),
+            has_email_otp: Boolean(recipientEmail),
+            has_passkey: passkeyCount > 0,
+            email: recipientEmail,
+            username: user.username
+        };
+    }
+
+    /**
+     * KHUSUS SUPERADMIN: Override ganti password akun pengguna lain secara langsung (tanpa SMTP email),
+     * wajib melewati verifikasi 2FA milik Superadmin sendiri (PIN / TOTP / OTP Email / Passkey).
+     * Secara default `must_change_password = true` agar user langsung diminta mengganti password saat login.
+     */
+    async superadminOverrideUserPassword(authUser: User, targetUserId: number, dto: any) {
+        const actorRole = String((authUser as any)?.role_bdb || '').trim().toLowerCase();
+        if (actorRole !== 'superadmin') {
+            throw new ForbiddenException('Hanya Superadmin yang dapat melakukan Overide Ganti Password.');
+        }
+
+        const targetId = Number(targetUserId);
+        if (!Number.isInteger(targetId) || targetId <= 0) {
+            throw new BadRequestException({ errors: { target: ['ID pengguna tujuan tidak valid.'] } });
+        }
+        if (Number(authUser.id) === targetId) {
+            throw new BadRequestException({ errors: { target: ['Tidak bisa override password akun sendiri melalui fitur ini.'] } });
+        }
+
+        const newPassword = String(dto?.new_password || dto?.newPassword || '').trim();
+        const confirmPassword = String(dto?.confirm_password || dto?.confirmPassword || newPassword).trim();
+        const method = String(dto?.method || '').trim().toLowerCase();
+        const mustChange = dto?.must_change_password !== false && dto?.mustChangePassword !== false;
+
+        if (newPassword.length < 8) {
+            throw new BadRequestException({ errors: { new_password: ['Password baru minimal 8 karakter.'] } });
+        }
+        if (newPassword !== confirmPassword) {
+            throw new BadRequestException({ errors: { confirm_password: ['Konfirmasi password baru tidak cocok.'] } });
+        }
+        if (!['otp_email', 'totp_authenticator', 'pin', 'passkey_webauthn'].includes(method)) {
+            throw new BadRequestException({ errors: { method: ['Pilih metode otentikasi 2FA Superadmin yang valid.'] } });
+        }
+
+        const userRepo = this.dataSource.getRepository(User);
+        const [admin, target] = await Promise.all([
+            userRepo
+                .createQueryBuilder('user')
+                .addSelect(['user.password', 'user.totp_secret', 'user.security_pin_hash'])
+                .where('user.id = :id', { id: Number(authUser.id) })
+                .getOne(),
+            userRepo.findOne({ where: { id: targetId } })
+        ]);
+        if (!admin) throw new NotFoundException('Akun Superadmin tidak ditemukan.');
+        if (!target) throw new NotFoundException('Pengguna tujuan tidak ditemukan.');
+
+        if (method === 'otp_email') {
+            const otpId = String(dto?.otp_id || '').trim();
+            const otpToken = String(dto?.otp_token || '').trim();
+            if (!otpId || !otpToken) {
+                throw new BadRequestException({ errors: { otp_token: ['Kode OTP Email Superadmin wajib diisi.'] } });
+            }
+            const payload = this.decryptSecurityPayload(otpId);
+            if (!payload || !['override_password', 'change_password'].includes(String(payload.action || '')) || Number(payload.user_id) !== Number(admin.id)) {
+                throw new BadRequestException({ errors: { otp_token: ['Sesi OTP tidak valid untuk override password.'] } });
+            }
+            if (!payload.expired_at || Date.now() > new Date(payload.expired_at).getTime()) {
+                throw new BadRequestException({ errors: { otp_token: ['Kode OTP sudah kedaluwarsa. Silakan kirim ulang OTP.'] } });
+            }
+            const okOtp = await bcrypt.compare(otpToken, String(payload.otp || ''));
+            if (!okOtp) {
+                throw new BadRequestException({ errors: { otp_token: ['Kode OTP Email salah.'] } });
+            }
+        } else if (method === 'totp_authenticator') {
+            const totpToken = String(dto?.totp_token || '').trim();
+            if (!admin.totp_secret) {
+                throw new BadRequestException({ errors: { totp_token: ['Authenticator App (TOTP) belum aktif pada akun Superadmin Anda.'] } });
+            }
+            const okTotp = authenticator.verify({ token: totpToken, secret: admin.totp_secret });
+            if (!okTotp) {
+                throw new BadRequestException({ errors: { totp_token: ['Kode Authenticator (TOTP) salah atau kedaluwarsa.'] } });
+            }
+        } else if (method === 'pin') {
+            const pin = String(dto?.pin || '').trim();
+            if (!(admin as any).security_pin_hash) {
+                throw new BadRequestException({ errors: { pin: ['PIN Keamanan belum aktif pada akun Superadmin Anda.'] } });
+            }
+            const okPin = await bcrypt.compare(pin, String((admin as any).security_pin_hash));
+            if (!okPin) {
+                throw new BadRequestException({ errors: { pin: ['PIN Keamanan 6 digit salah.'] } });
+            }
+        } else if (method === 'passkey_webauthn') {
+            if (!dto?.credential) {
+                throw new BadRequestException({ errors: { passkey: ['Verifikasi Passkey / Biometrik Superadmin diperlukan.'] } });
+            }
+            await this.passkeyLoginVerify({ username: admin.username, credential: dto.credential }, {});
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+        await this.dataSource.query(
+            `UPDATE auth_users
+             SET password = $1,
+                 must_change_password = $2,
+                 failed_login_attempts = 0,
+                 locked_until = NULL,
+                 updated_at = now()
+             WHERE id = $3`,
+            [hashedPassword, mustChange, targetId]
+        );
+
+        await this.audit.log({
+            user: authUser,
+            action: 'OVERRIDE_PASSWORD_SUPERADMIN',
+            entity: 'user',
+            entityId: targetId,
+            outcome: 'SUCCESS',
+            meta: {
+                target_username: target.username || null,
+                target_email: target.email_polri || target.email || null,
+                method,
+                must_change_password: mustChange
+            }
+        });
+
+        return {
+            id: targetId,
+            username: target.username,
+            name: target.name,
+            email: target.email_polri || target.email,
+            must_change_password: mustChange,
+            message: `Password akun ${target.name || target.username} berhasil di-override.`
+        };
     }
 
     // ==========================================

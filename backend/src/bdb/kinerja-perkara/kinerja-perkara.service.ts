@@ -1150,10 +1150,40 @@ export class KinerjaPerkaraService implements OnModuleInit {
                 create temporary table tmp_kps_refresh
                 on commit drop
                 as
+                with latest_internal_pel as (
+                    select distinct on (p.lp_id)
+                        p.lp_id,
+                        p.tanggal_dokumen::date as pel_dok_tgl,
+                        p.created_at::date as pel_created_tgl
+                    from bdb_lp_pelimpahan p
+                    where p.satker_tujuan_id is not null
+                      and p.satker_eksternal_id is null
+                    order by p.lp_id, coalesce(p.tanggal_dokumen, p.created_at) desc, p.id desc
+                ),
+                pel_effective as (
+                    select
+                        lip.lp_id,
+                        case
+                            when lip.pel_dok_tgl is not null then lip.pel_dok_tgl
+                            when sp.spdp_tgl is not null and sp.spdp_tgl < lip.pel_created_tgl then sp.spdp_tgl
+                            else lip.pel_created_tgl
+                        end as effective_pel_tgl
+                    from latest_internal_pel lip
+                    left join lateral (
+                        select d.tanggal_dokumen::date as spdp_tgl
+                        from bdb_dokumen d
+                        join bdb_document_type_master dt on dt.id = d.document_type_id
+                        where d.lp_id = lip.lp_id
+                          and dt.code = 'SPDP'
+                          and d.tanggal_dokumen is not null
+                        order by d.tanggal_dokumen desc, d.id desc
+                        limit 1
+                    ) sp on true
+                )
                 select
                     lp.id as lp_id,
                     coalesce(lp.unit_satker_id, lp.satker_id) as satker_id,
-                    ${DATE_EXPR} as tanggal_mulai_penanganan,
+                    eff_start.dt as tanggal_mulai_penanganan,
                     case when lp.tanggal_selesai > (now() + make_interval(hours => 9))::date then (now() + make_interval(hours => 9))::date else lp.tanggal_selesai end as tanggal_selesai,
                     lp.tingkat_kesulitan,
                     (lp.tingkat_kesulitan is null) as kesulitan_belum_dipilih,
@@ -1164,7 +1194,7 @@ export class KinerjaPerkaraService implements OnModuleInit {
                         when 'Sangat Sulit' then 120
                         else 30
                     end as batas_hari,
-                    (${DATE_EXPR} + (
+                    (eff_start.dt + (
                         case lp.tingkat_kesulitan
                             when 'Mudah' then 30
                             when 'Sedang' then 60
@@ -1184,6 +1214,17 @@ export class KinerjaPerkaraService implements OnModuleInit {
                 from bdb_laporan_polisi lp
                 left join bdb_status_master st
                     on st.id = lp.status_id
+                left join pel_effective pe
+                    on pe.lp_id = lp.id
+                cross join lateral (
+                    select case
+                        when pe.effective_pel_tgl is not null
+                         and pe.effective_pel_tgl >= ${DATE_EXPR}
+                         and pe.effective_pel_tgl <= coalesce(lp.tanggal_selesai, (now() + make_interval(hours => 9))::date)
+                        then pe.effective_pel_tgl
+                        else ${DATE_EXPR}
+                    end as dt
+                ) eff_start
                 left join lateral (
                     select d.data->>'alasan_penghentian' as alasan_penghentian
                     from bdb_dokumen d

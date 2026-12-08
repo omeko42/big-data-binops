@@ -248,6 +248,20 @@ export class AuthController {
         return res.sendSuccess(await this.authService.changePasswordWithMfa(authUser, dto));
     }
 
+    @Get('profile/security/mfa-methods')
+    @UseGuards(AuthGuard)
+    @UseInterceptors(CurrentUserInterceptor)
+    async getOwnMfaMethods(@CurrentUser() authUser, @Res() res) {
+        return res.sendSuccess(await this.authService.getOwnMfaMethods(authUser));
+    }
+
+    @Post('superadmin/override-password/:id')
+    @UseGuards(AuthGuard)
+    @UseInterceptors(CurrentUserInterceptor)
+    async superadminOverrideUserPassword(@CurrentUser() authUser, @Param('id') id: string, @Body() dto: any, @Res() res) {
+        return res.sendSuccess(await this.authService.superadminOverrideUserPassword(authUser, parseInt(id, 10), dto));
+    }
+
     @Post('forgot-password/request')
     async forgotPasswordRequest(@Body() dto: ForgotPasswordRequestDto, @Res() res) {
         return res.sendSuccess(await this.authService.forgotPasswordRequest(dto));

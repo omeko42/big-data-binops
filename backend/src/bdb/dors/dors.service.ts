@@ -794,20 +794,41 @@ export class DorsService implements OnModuleInit {
                 await onPageDone();
                 startPage = 2;
             }
+            const maxSkippedPages = 10;
+            if (!Array.isArray(state.skipped_pages)) state.skipped_pages = [];
             for (let p = startPage; p <= state.pages; p++) {
                 if (this.stopRequested) {
                     state.status = 'error';
                     state.error = 'Sinkronisasi dihentikan manual oleh pengguna.';
                     break;
                 }
-                const j = await this.fetchPageWithRetry(cfg, src, f, t, p, 2, showby);
+                let j: any;
+                try {
+                    j = await this.fetchPageWithRetry(cfg, src, f, t, p, 2, showby);
+                } catch (pageErr: any) {
+                    const msg = String(pageErr?.message || '');
+                    const isPoisonedPage = /HTTP 501\b|Trailing data/i.test(msg);
+                    if (isPoisonedPage && state.skipped_pages.length < maxSkippedPages) {
+                        state.skipped_pages.push({ page: p, error: msg.slice(0, 220) });
+                        this.logger.warn(`DORS ${src.key} (${f}..${t}) melewati halaman rusak ${p}/${state.pages}: ${msg.slice(0, 180)}`);
+                        state.last_success_page = p;
+                        await onPageDone();
+                        continue;
+                    }
+                    throw pageErr;
+                }
                 const rows = Array.isArray(j?.data) ? j.data : [];
                 state.upserted += await this.insertNewRows(rows, model, scope, batch);
                 state.fetched += rows.length;
                 state.last_success_page = p;
                 await onPageDone();
             }
-            state.status = 'done';
+            if (!this.stopRequested) {
+                state.status = 'done';
+                if (state.skipped_pages.length > 0) {
+                    state.error = `Selesai dgn melewati ${state.skipped_pages.length} halaman rusak dari DORS (hal. ${state.skipped_pages.map((x: any) => x.page).join(', ')})`;
+                }
+            }
         } catch (e: any) {
             // checkpoint (last_success_page) TETAP tersimpan apa adanya -- percobaan berikutnya
             // (atau klik "Tarik Sekarang" ulang) lanjut dari sini, bukan dari halaman 1.

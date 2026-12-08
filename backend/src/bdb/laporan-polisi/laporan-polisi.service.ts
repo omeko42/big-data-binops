@@ -505,17 +505,28 @@ export class LaporanPolisiService {
             if (!kw) continue;
             const isReskrimKeyword = ['RESKRIM', 'KRIMUM', 'KRIMSUS', 'NARKOBA', 'TIPID', 'PPA', 'SIBER'].some((k) => kw.includes(k));
             const ret = await this.dataSource.query(
-                `update bdb_laporan_polisi lp
-                 set unit_satker_id = c.id, unit_satker_nama = c.deskripsi, unit_satker_kode = c.kode, updated_at = now()
-                 from bdb_satker c
-                 where lp.penanganan_level in ('Polda','Polres','Mabes','Polsek')
-                   and lp.unit_satker_id is null
-                   ${isReskrimKeyword ? "and (lp.kategori is distinct from 'pelanggaran' and lp.no_laporan not ilike '%/GAR/%')" : ""}
-                   and upper(regexp_replace(lp.unit_nama,'[^A-Za-z0-9]','','g')) = $1
-                   and c.parent_id = lp.satker_id
-                   and c.dors_mapping_aktif = true and coalesce(c.is_synthetic, false) = false
-                   and (regexp_replace(upper(c.deskripsi),'[^A-Z0-9]','','g') like '%' || $2 || '%'
-                        or regexp_replace(upper(coalesce(c.nama_satker_dors,'')),'[^A-Z0-9]','','g') like '%' || $2 || '%')
+                `with matched as (
+                    select lp.id as lp_id, c.id as unit_id, c.deskripsi as unit_nama, c.kode as unit_kode
+                    from bdb_laporan_polisi lp
+                    join lateral (
+                        select s.id, s.deskripsi, s.kode
+                        from bdb_satker s
+                        where s.parent_id = lp.satker_id
+                          and s.dors_mapping_aktif = true and coalesce(s.is_synthetic, false) = false
+                          and (regexp_replace(upper(s.deskripsi),'[^A-Z0-9]','','g') like '%' || $2 || '%'
+                               or regexp_replace(upper(coalesce(s.nama_satker_dors,'')),'[^A-Z0-9]','','g') like '%' || $2 || '%')
+                        order by coalesce(s.kinerja_aktif, false) desc, s.id desc
+                        limit 1
+                    ) c on true
+                    where lp.penanganan_level in ('Polda','Polres','Mabes','Polsek')
+                      and lp.unit_satker_id is null
+                      ${isReskrimKeyword ? "and (lp.kategori is distinct from 'pelanggaran' and lp.no_laporan not ilike '%/GAR/%')" : ""}
+                      and upper(regexp_replace(lp.unit_nama,'[^A-Za-z0-9]','','g')) = $1
+                 )
+                 update bdb_laporan_polisi lp
+                 set unit_satker_id = m.unit_id, unit_satker_nama = m.unit_nama, unit_satker_kode = m.unit_kode, updated_at = now()
+                 from matched m
+                 where lp.id = m.lp_id
                  returning lp.id`,
                 [unit, kw]
             );
@@ -543,10 +554,11 @@ export class LaporanPolisiService {
                         where s.parent_id = lp.satker_id 
                           and s.dors_mapping_aktif = true and coalesce(s.is_synthetic, false) = false
                           and (s.deskripsi ilike '%SAMAPTA%' or s.deskripsi ilike '%SABHARA%')
-                        order by case 
+                        order by coalesce(s.kinerja_aktif, false) desc,
+                          case 
                           when upper(regexp_replace(coalesce(lp.unit_nama,''),'[^A-Za-z0-9]','','g')) like '%SAMAPTA%' and upper(s.deskripsi) like '%SAMAPTA%' then 1
                           when upper(regexp_replace(coalesce(lp.unit_nama,''),'[^A-Za-z0-9]','','g')) like '%SABHARA%' and upper(s.deskripsi) like '%SABHARA%' then 1
-                          else 2 end, s.id
+                          else 2 end, s.id desc
                         limit 1
                     ) as resolved_unit_id
                 from bdb_laporan_polisi lp
@@ -985,12 +997,13 @@ export class LaporanPolisiService {
                     or (unit_cfg.keyword in ('SABHARA','SAMAPTA') and (norm.label like '%SAMAPTA%' or norm.label like '%SABHARA%'))
                   )
                 order by tc.id,
+                  coalesce(u.kinerja_aktif, false) desc,
                   case 
                     when unit_cfg.keyword in ('SABHARA','SAMAPTA') and tc.target_unit like '%SAMAPTA%' and norm.label like '%SAMAPTA%' then 1
                     when unit_cfg.keyword in ('SABHARA','SAMAPTA') and tc.target_unit like '%SABHARA%' and norm.label like '%SABHARA%' then 1
                     when norm.label like '%' || unit_cfg.keyword || '%' then 2
                     else 3
-                  end, u.id
+                  end, u.id desc
             ),
             resolved_coverage as materialized (
                 select
