@@ -8616,6 +8616,757 @@ main.cms-content {
   color: var(--cas-table-head-fg, #fff) !important;
 }
 
+/* ==========================================================================
+   CAS VISUAL & MOTION SYSTEM — MOTIONFORMAT EDITION (2026-12-09)
+   Inspired by MotionFormat 7-Pillar Craft:
+   - Directional Ambient Lighting & Layered Surface Depth (Light + Dark)
+   - Editorial Data Typography & Universal Tabular Numerals
+   - Signature "Bidang Naik" Entrance, Specular Light Accents & Live Beacons
+   - GPU-Composited Micro-Interactions + prefers-reduced-motion Safeguard
+   ========================================================================== */
+
+:root {
+  --cas-ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --cas-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --cas-crimson-glow: rgba(239, 68, 68, 0.34);
+  --cas-cyan-glow: rgba(14, 165, 233, 0.24);
+  --cas-emerald-glow: rgba(16, 185, 129, 0.28);
+  --cas-amber-glow: rgba(245, 158, 11, 0.24);
+}
+
+/* --- 1. Signature Keyframes (MotionFormat DNA) --- */
+@keyframes casRiseIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes casModalIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes casBeaconRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(16, 185, 129, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+@keyframes casStatusGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.18), 0 2px 8px rgba(16, 185, 129, 0.12);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.08), 0 4px 14px rgba(16, 185, 129, 0.22);
+  }
+}
+
+@keyframes casAuraDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-18px, 14px, 0) scale(1.06);
+  }
+}
+
+@keyframes casAuraDriftAlt {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(16px, -12px, 0) scale(1.08);
+  }
+}
+
+@keyframes casAccentFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes casSheenSweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-22deg);
+  }
+}
+
+/* --- 2. Directional Ambient Canvas (Light & Dark Command Surfaces) --- */
+.cms-shell,
+.cms-main {
+  background:
+    radial-gradient(900px 420px at 8% -4%, rgba(239, 68, 68, 0.055), transparent 62%),
+    radial-gradient(880px 460px at 94% 12%, rgba(14, 165, 233, 0.065), transparent 60%),
+    linear-gradient(180deg, #f4f7fb 0%, #eef2f8 100%) !important;
+}
+
+:root[data-theme="dark"] .cms-shell,
+:root[data-theme="dark"] .cms-main,
+[data-theme="dark"] .cms-shell,
+[data-theme="dark"] .cms-main {
+  background:
+    radial-gradient(860px 440px at 14% -6%, rgba(239, 68, 68, 0.11), transparent 60%),
+    radial-gradient(960px 520px at 92% 8%, rgba(56, 189, 248, 0.1), transparent 62%),
+    radial-gradient(700px 420px at 50% 100%, rgba(30, 58, 138, 0.14), transparent 70%),
+    linear-gradient(180deg, #070d19 0%, #0a1222 52%, #080f1d 100%) !important;
+}
+
+/* --- 3. Editorial Typography & Universal Tabular Numerals --- */
+.cms-page-title {
+  letter-spacing: -0.025em !important;
+  font-weight: 850 !important;
+}
+
+.dash-panel-title,
+.bdb-split-title,
+.bdb-form-heading h1 {
+  letter-spacing: -0.022em !important;
+}
+
+.dash-hero-value,
+.dash-today-card .v,
+.lp-stat .n,
+.cms-card-value,
+.dash-minicard,
+.p-datatable .p-datatable-tbody > tr > td,
+.p-treetable .p-treetable-tbody > tr > td,
+.p-paginator,
+.cms-status-pop-row .v {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- 4. Elevated Command Sidebar --- */
+.cms-sidebar {
+  background:
+    radial-gradient(280px 260px at 15% 0%, rgba(239, 68, 68, 0.14), transparent 72%),
+    radial-gradient(260px 300px at 90% 95%, rgba(14, 165, 233, 0.1), transparent 72%),
+    linear-gradient(180deg, #0c1426 0%, #09101f 55%, #060b16 100%) !important;
+  border-right: 1px solid rgba(148, 163, 184, 0.12) !important;
+  box-shadow: 4px 0 28px rgba(2, 6, 23, 0.24) !important;
+}
+
+.cms-brand {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent) !important;
+}
+
+.cms-brand-logo-img {
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
+  transition: transform 0.25s var(--cas-ease-out-expo);
+}
+
+.cms-brand:hover .cms-brand-logo-img {
+  transform: scale(1.04);
+}
+
+.cms-brand-name {
+  letter-spacing: 0.015em !important;
+}
+
+.cms-menu-title {
+  color: #7c8ea8 !important;
+  letter-spacing: 0.09em !important;
+  font-size: 0.64rem !important;
+}
+
+.cms-menu-item {
+  position: relative;
+  border-radius: 10px !important;
+  transition:
+    background-color 0.2s var(--cas-ease-out-expo),
+    color 0.2s var(--cas-ease-out-expo),
+    transform 0.2s var(--cas-ease-out-expo),
+    box-shadow 0.22s var(--cas-ease-out-expo) !important;
+}
+
+.cms-menu-item:hover:not(.active) {
+  background: rgba(148, 163, 184, 0.11) !important;
+  color: #f8fafc !important;
+  transform: translateX(3px);
+}
+
+.cms-menu-item.active {
+  background: linear-gradient(135deg, #f43f5e 0%, #ef4444 48%, #dc2626 100%) !important;
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 8px 22px -6px rgba(239, 68, 68, 0.58) !important;
+  transform: translateX(0);
+}
+
+.cms-menu-item.active::before {
+  content: "";
+  position: absolute;
+  left: -0.6rem;
+  top: 20%;
+  bottom: 20%;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: linear-gradient(180deg, #fda4af, #ef4444);
+  box-shadow: 0 0 10px rgba(244, 63, 94, 0.85);
+}
+
+.cms-menu-item.active-parent {
+  background: rgba(30, 41, 59, 0.82) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.cms-submenu {
+  border-left: 1.5px solid rgba(148, 163, 184, 0.22) !important;
+}
+
+/* --- 5. Frosted Glass Topbar & Breadcrumb Strip --- */
+.cms-topbar {
+  background: rgba(255, 255, 255, 0.84) !important;
+  backdrop-filter: blur(14px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(165%) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22) !important;
+  box-shadow: 0 4px 20px -10px rgba(15, 23, 42, 0.1) !important;
+}
+
+.cms-breadcrumb {
+  background: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(12px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18) !important;
+}
+
+:root[data-theme="dark"] .cms-topbar,
+[data-theme="dark"] .cms-topbar {
+  background: rgba(11, 18, 32, 0.82) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+  box-shadow: 0 8px 24px -10px rgba(2, 6, 23, 0.65) !important;
+}
+
+:root[data-theme="dark"] .cms-breadcrumb,
+[data-theme="dark"] .cms-breadcrumb {
+  background: rgba(13, 21, 38, 0.76) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+}
+
+.cms-icon-btn,
+.cms-logout,
+.cms-bc-back {
+  border-radius: 9px !important;
+  transition:
+    transform 0.18s var(--cas-ease-out-expo),
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.2s ease !important;
+}
+
+.cms-icon-btn:hover,
+.cms-logout:hover,
+.cms-bc-back:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+.cms-icon-btn:active,
+.cms-logout:active,
+.cms-bc-back:active {
+  transform: scale(0.96);
+}
+
+.cms-logout:hover {
+  background: #fef2f2 !important;
+  border-color: #fecaca !important;
+  color: #dc2626 !important;
+}
+
+:root[data-theme="dark"] .cms-logout:hover,
+[data-theme="dark"] .cms-logout:hover {
+  background: rgba(239, 68, 68, 0.18) !important;
+  border-color: rgba(248, 113, 113, 0.4) !important;
+  color: #fca5a5 !important;
+}
+
+.cms-user-avatar {
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.22), 0 4px 10px rgba(15, 23, 42, 0.16);
+  transition: transform 0.2s var(--cas-ease-out-expo), box-shadow 0.2s ease;
+}
+
+.cms-user:hover .cms-user-avatar {
+  transform: scale(1.05);
+  box-shadow: 0 0 0 2.5px rgba(239, 68, 68, 0.45), 0 6px 14px rgba(239, 68, 68, 0.2);
+}
+
+/* Live Connection & Telemetry Beacon */
+.dash-dot.live {
+  background: #10b981 !important;
+  animation: casBeaconRing 2.1s cubic-bezier(0.24, 0, 0.38, 1) infinite !important;
+}
+
+.cms-status-btn.q-excellent,
+.cms-status-btn.q-good {
+  animation: casStatusGlow 3.2s ease-in-out infinite;
+}
+
+.cms-status-pop {
+  border-radius: 14px !important;
+  animation: casModalIn 0.2s var(--cas-ease-out-expo) both;
+}
+
+/* --- 6. Dashboard Hero Cards & Today CT/CC Signature Cards --- */
+.dash-hero-card {
+  border-radius: 16px !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  background:
+    radial-gradient(240px 140px at 96% 8%, color-mix(in srgb, var(--dash-accent, #2563eb) 9%, transparent), transparent 72%),
+    linear-gradient(180deg, #ffffff 0%, #fcfdff 100%) !important;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 10px 24px -10px rgba(15, 23, 42, 0.09) !important;
+  transition:
+    transform 0.26s var(--cas-ease-out-expo),
+    box-shadow 0.28s var(--cas-ease-out-expo),
+    border-color 0.22s ease !important;
+  animation: casRiseIn 0.42s var(--cas-ease-out-expo) both;
+}
+
+.dash-hero-card:nth-child(2) { animation-delay: 45ms; }
+.dash-hero-card:nth-child(3) { animation-delay: 90ms; }
+.dash-hero-card:nth-child(4) { animation-delay: 135ms; }
+.dash-hero-card:nth-child(5) { animation-delay: 180ms; }
+.dash-hero-card:nth-child(6) { animation-delay: 225ms; }
+
+.dash-hero-card::before {
+  height: 3.5px !important;
+  background: linear-gradient(90deg, var(--dash-accent, #2563eb), color-mix(in srgb, var(--dash-accent, #2563eb) 55%, #ffffff)) !important;
+  opacity: 0.95;
+}
+
+.dash-hero-card:hover {
+  transform: translateY(-3px) !important;
+  border-color: color-mix(in srgb, var(--dash-accent, #2563eb) 36%, rgba(148, 163, 184, 0.3)) !important;
+  box-shadow:
+    0 16px 34px -12px rgba(15, 23, 42, 0.16),
+    0 6px 16px -8px color-mix(in srgb, var(--dash-accent, #2563eb) 30%, transparent) !important;
+}
+
+.dash-hero-card .dash-icon-badge {
+  transition: transform 0.26s var(--cas-ease-spring), box-shadow 0.26s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.dash-hero-card:hover .dash-icon-badge {
+  transform: scale(1.08) rotate(-2deg);
+  box-shadow: 0 6px 14px -4px color-mix(in srgb, var(--dash-accent, #2563eb) 35%, transparent);
+}
+
+:root[data-theme="dark"] .dash-hero-card,
+[data-theme="dark"] .dash-hero-card {
+  background:
+    radial-gradient(260px 150px at 96% 8%, color-mix(in srgb, var(--dash-accent, #38bdf8) 18%, transparent), transparent 72%),
+    linear-gradient(180deg, rgba(22, 34, 59, 0.92) 0%, rgba(15, 24, 43, 0.96) 100%) !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 14px 30px -14px rgba(2, 6, 23, 0.72) !important;
+}
+
+:root[data-theme="dark"] .dash-hero-card:hover,
+[data-theme="dark"] .dash-hero-card:hover {
+  border-color: color-mix(in srgb, var(--dash-accent, #38bdf8) 48%, rgba(255, 255, 255, 0.14)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 18px 36px -12px rgba(2, 6, 23, 0.85),
+    0 0 24px -8px color-mix(in srgb, var(--dash-accent, #38bdf8) 38%, transparent) !important;
+}
+
+/* Today CT / CC Editorial Gradient Cards */
+.dash-today-card {
+  border-radius: 16px !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  transition:
+    transform 0.26s var(--cas-ease-out-expo),
+    box-shadow 0.28s var(--cas-ease-out-expo),
+    filter 0.2s ease !important;
+  animation: casRiseIn 0.44s var(--cas-ease-out-expo) both;
+}
+
+.dash-today-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 48%);
+  pointer-events: none;
+}
+
+.dash-today-card::after {
+  content: "";
+  position: absolute;
+  width: 110px;
+  height: 110px;
+  right: -26px;
+  bottom: -36px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 70%);
+  pointer-events: none;
+  transition: transform 0.35s var(--cas-ease-out-expo);
+}
+
+.dash-today-card.ct {
+  background: linear-gradient(135deg, #f43f5e 0%, #dc2626 55%, #991b1b 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 14px 28px -10px rgba(220, 38, 38, 0.48) !important;
+}
+
+.dash-today-card.cc {
+  background: linear-gradient(135deg, #10b981 0%, #16a34a 55%, #15803d 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 14px 28px -10px rgba(22, 163, 74, 0.46) !important;
+  animation-delay: 75ms;
+}
+
+.dash-today-card:hover {
+  transform: translateY(-3px) !important;
+  filter: brightness(1.03);
+}
+
+.dash-today-card:hover::after {
+  transform: scale(1.22);
+}
+
+/* --- 7. CMS Cards, Minicards, Kasus Items & LP Status Cards --- */
+.cms-card {
+  border-radius: 14px !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 10px 26px -12px rgba(15, 23, 42, 0.08) !important;
+  transition:
+    border-color 0.22s ease,
+    box-shadow 0.26s var(--cas-ease-out-expo),
+    transform 0.24s var(--cas-ease-out-expo) !important;
+}
+
+:root[data-theme="dark"] .cms-card,
+[data-theme="dark"] .cms-card {
+  background: linear-gradient(180deg, rgba(19, 30, 52, 0.94) 0%, rgba(14, 23, 41, 0.97) 100%) !important;
+  border-color: rgba(148, 163, 184, 0.14) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 14px 32px -16px rgba(2, 6, 23, 0.72) !important;
+}
+
+.dash-panel-clickable:hover {
+  transform: translateY(-2px) !important;
+  border-color: rgba(59, 130, 246, 0.35) !important;
+  box-shadow: 0 18px 34px -14px rgba(15, 23, 42, 0.16) !important;
+}
+
+.dash-minicard {
+  border-radius: 12px !important;
+  transition:
+    transform 0.22s var(--cas-ease-out-expo),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.22s ease !important;
+}
+
+.dash-minicard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px -8px rgba(15, 23, 42, 0.14);
+}
+
+:root[data-theme="dark"] .dash-minicard,
+[data-theme="dark"] .dash-minicard {
+  background: rgba(15, 25, 46, 0.78) !important;
+  border-color: rgba(148, 163, 184, 0.14) !important;
+}
+
+:root[data-theme="dark"] .dash-minicard:hover,
+[data-theme="dark"] .dash-minicard:hover {
+  background: rgba(24, 38, 67, 0.92) !important;
+  border-color: rgba(56, 189, 248, 0.32) !important;
+}
+
+.dash-kasus-item {
+  border-radius: 11px !important;
+  transition:
+    transform 0.22s var(--cas-ease-out-expo),
+    border-color 0.2s ease,
+    box-shadow 0.22s ease,
+    background-color 0.2s ease !important;
+}
+
+.dash-kasus-item:hover {
+  transform: translateY(-2px) !important;
+  border-color: rgba(59, 130, 246, 0.38) !important;
+  box-shadow: 0 10px 22px -10px rgba(15, 23, 42, 0.16) !important;
+}
+
+.lp-stat {
+  border-radius: 13px !important;
+  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.05);
+  transition:
+    transform 0.22s var(--cas-ease-out-expo),
+    box-shadow 0.24s var(--cas-ease-out-expo),
+    border-color 0.2s ease !important;
+  animation: casRiseIn 0.36s var(--cas-ease-out-expo) both;
+}
+
+.lp-stat:hover {
+  transform: translateY(-3px) !important;
+  box-shadow: 0 12px 24px -10px rgba(15, 23, 42, 0.16) !important;
+}
+
+.lp-stat.active {
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.28), 0 10px 22px -10px rgba(239, 68, 68, 0.3) !important;
+}
+
+:root[data-theme="dark"] .lp-stat,
+[data-theme="dark"] .lp-stat {
+  background: linear-gradient(180deg, rgba(20, 31, 54, 0.94), rgba(14, 23, 41, 0.96)) !important;
+  border-color: rgba(148, 163, 184, 0.15) !important;
+}
+
+/* --- 8. Crisp DataTables, Filter Bars & Pagination --- */
+.p-datatable .p-datatable-tbody > tr {
+  transition: background-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.p-datatable .p-datatable-tbody > tr:hover > td:first-child {
+  box-shadow: inset 3px 0 0 var(--cas-primary, #ef4444);
+}
+
+.p-paginator .p-paginator-pages .p-paginator-page.p-highlight {
+  background: linear-gradient(135deg, #f43f5e, #dc2626) !important;
+  border-color: #ef4444 !important;
+  box-shadow: 0 4px 12px -3px rgba(239, 68, 68, 0.5) !important;
+}
+
+.p-paginator .p-paginator-pages .p-paginator-page,
+.p-paginator .p-paginator-first,
+.p-paginator .p-paginator-prev,
+.p-paginator .p-paginator-next,
+.p-paginator .p-paginator-last {
+  transition: background-color 0.15s ease, transform 0.15s var(--cas-ease-out-expo), color 0.15s ease !important;
+}
+
+.p-paginator .p-paginator-pages .p-paginator-page:active {
+  transform: scale(0.93);
+}
+
+/* --- 9. Tactile Buttons, Inputs & Dialog Entrance --- */
+.p-button,
+.att-btn,
+.dash-refresh-btn {
+  transition:
+    transform 0.18s var(--cas-ease-out-expo),
+    box-shadow 0.2s var(--cas-ease-out-expo),
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    filter 0.18s ease !important;
+}
+
+.p-button:not(:disabled):hover,
+.att-btn:not(:disabled):hover,
+.dash-refresh-btn:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+.p-button:not(:disabled):active,
+.att-btn:not(:disabled):active,
+.dash-refresh-btn:not(:disabled):active {
+  transform: scale(0.98) translateY(0);
+}
+
+.p-inputtext:enabled:focus,
+.p-dropdown:not(.p-disabled).p-focus,
+.p-inputtextarea:enabled:focus,
+.bdb-input:focus {
+  border-color: var(--cas-primary, #ef4444) !important;
+  box-shadow: 0 0 0 3.5px rgba(239, 68, 68, 0.16) !important;
+}
+
+.p-dialog:not(.cas-modal-maximized) {
+  border-radius: 16px !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  box-shadow: 0 28px 65px -16px rgba(2, 6, 23, 0.34) !important;
+  animation: casModalIn 0.24s var(--cas-ease-out-expo) both;
+}
+
+:root[data-theme="dark"] .p-dialog:not(.cas-modal-maximized),
+[data-theme="dark"] .p-dialog:not(.cas-modal-maximized) {
+  border-color: rgba(148, 163, 184, 0.18) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 32px 72px -12px rgba(0, 0, 0, 0.72) !important;
+}
+
+/* --- 10. Login Split-Screen Editorial Command Cover --- */
+.bdb-split-brand {
+  background:
+    radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+    radial-gradient(125% 115% at 14% 8%, #182b49 0%, #0b1526 52%, #060c17 100%) !important;
+  background-size: 24px 24px, 100% 100% !important;
+}
+
+.bdb-split-brand::before {
+  background: radial-gradient(circle, rgba(244, 63, 94, 0.42) 0%, rgba(239, 68, 68, 0) 70%) !important;
+  animation: casAuraDrift 14s ease-in-out infinite;
+}
+
+.bdb-split-brand::after {
+  background: radial-gradient(circle, rgba(14, 165, 233, 0.32) 0%, rgba(14, 165, 233, 0) 70%) !important;
+  animation: casAuraDriftAlt 17s ease-in-out infinite;
+}
+
+.bdb-split-brand-inner {
+  animation: casRiseIn 0.55s var(--cas-ease-out-expo) both;
+}
+
+.bdb-split-logo {
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.45));
+}
+
+.bdb-split-accent {
+  background: linear-gradient(90deg, #ff6a45, #ef4444, #f59e0b, #ef4444) !important;
+  background-size: 220% 100% !important;
+  width: 88px !important;
+  height: 4px !important;
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.55);
+  animation: casAccentFlow 6s ease infinite;
+}
+
+.bdb-split-features li {
+  padding: 0.52rem 0.75rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  backdrop-filter: blur(8px);
+  transition: transform 0.22s var(--cas-ease-out-expo), background-color 0.22s ease, border-color 0.22s ease;
+}
+
+.bdb-split-features li:hover {
+  transform: translateX(4px);
+  background: rgba(255, 255, 255, 0.065);
+  border-color: rgba(248, 113, 113, 0.34);
+}
+
+.bdb-split-features .dot {
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.35);
+}
+
+.bdb-account-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  box-shadow:
+    0 24px 55px -16px rgba(15, 23, 42, 0.14),
+    0 4px 12px -4px rgba(15, 23, 42, 0.06) !important;
+  animation: casRiseIn 0.48s var(--cas-ease-out-expo) 80ms both;
+}
+
+.bdb-account-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3.5px;
+  background: linear-gradient(90deg, #ef4444 0%, #f59e0b 52%, #0ea5e9 100%);
+}
+
+.bdb-primary-button {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #f43f5e 0%, #ef4444 50%, #dc2626 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 12px 26px -8px rgba(239, 68, 68, 0.56) !important;
+  transition: transform 0.2s var(--cas-ease-out-expo), box-shadow 0.22s ease, filter 0.2s ease !important;
+}
+
+.bdb-primary-button::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: translateX(-140%) skewX(-22deg);
+  pointer-events: none;
+}
+
+.bdb-primary-button:hover:not(:disabled)::after {
+  animation: casSheenSweep 0.78s var(--cas-ease-out-expo) forwards;
+}
+
+.bdb-primary-button:hover:not(:disabled) {
+  transform: translateY(-2px) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 16px 32px -8px rgba(239, 68, 68, 0.64) !important;
+}
+
+.bdb-primary-button:active:not(:disabled) {
+  transform: scale(0.985) translateY(0) !important;
+}
+
+/* --- 11. Floating Sharese Chat Launcher Glow --- */
+.cas-floating-chat-launcher {
+  transition: transform 0.24s var(--cas-ease-spring), box-shadow 0.24s ease !important;
+}
+
+.cas-floating-chat-launcher:hover {
+  transform: translateY(-3px) scale(1.04) !important;
+}
+
+/* --- 12. Accessibility: Respect Reduced Motion --- */
+@media (prefers-reduced-motion: reduce) {
+  .dash-hero-card,
+  .dash-today-card,
+  .lp-stat,
+  .bdb-split-brand::before,
+  .bdb-split-brand::after,
+  .bdb-split-brand-inner,
+  .bdb-split-accent,
+  .bdb-account-card,
+  .p-dialog,
+  .cms-status-pop,
+  .cms-status-btn.q-excellent,
+  .cms-status-btn.q-good,
+  .dash-dot.live,
+  .bdb-primary-button::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
 
 
 
