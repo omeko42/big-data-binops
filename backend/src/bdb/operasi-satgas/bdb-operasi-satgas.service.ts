@@ -56,7 +56,7 @@ export class BdbOperasiSatgasService {
         `);
     }
 
-    async addAttachments(id: number, files: UploadedFileLike[]) {
+    async addAttachments(id: number, files: UploadedFileLike[], _body?: any, _userId?: number) {
         await this.ensureAttachmentTable();
         if (!files?.length) return this.listAttachments(id);
         for (const f of files) {

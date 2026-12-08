@@ -397,6 +397,6 @@ export class JenisKejahatanService {
             added.alignment = { wrapText: true, vertical: 'top' };
         }
 
-        return (await wb.xlsx.writeBuffer()) as Buffer;
+        return Buffer.from((await wb.xlsx.writeBuffer()) as ArrayBuffer);
     }
 }

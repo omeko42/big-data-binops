@@ -610,7 +610,7 @@ export class BdbKasusMenonjolService {
     }
 
     // ===== Lampiran (MinIO) =====
-    async addAttachments(kasusId: number, userId: number | undefined, files: UploadedFileLike[]) {
+    async addAttachments(kasusId: number, userId: number | undefined, files: UploadedFileLike[], _body?: any) {
         const existing = await this.findOne(kasusId, userId); // scope-check
         await this.assertCanManageRow(existing, userId, 'menambahkan lampiran pada');
         if (!files?.length) return this.listAttachments(kasusId, userId);

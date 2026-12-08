@@ -28,19 +28,23 @@ export class BarangBuktiService implements OnApplicationBootstrap {
 
     async onApplicationBootstrap() {
         try {
-            await this.dataSource.query(`
-                CREATE INDEX IF NOT EXISTS idx_dors_bb_lp_id_id
-                ON bdb_dors_lp_barang_bukti (lp_id DESC, id DESC);
-            `);
-            await this.dataSource.query(`
-                CREATE INDEX IF NOT EXISTS idx_manual_bb_created
-                ON bdb_lp_barang_bukti_manual (created_at DESC);
-            `);
-            await this.dataSource.query(`
-                CREATE INDEX IF NOT EXISTS idx_lp_eff_satker_id_desc
-                ON bdb_laporan_polisi (coalesce(unit_satker_id, satker_id), id DESC)
-                WHERE deleted_at IS NULL;
-            `);
+            const ensureIdx = async (idxName: string, ddl: string) => {
+                const exists = await this.dataSource.query(`SELECT to_regclass($1) AS reg`, [`public.${idxName}`]);
+                if (exists?.[0]?.reg) return;
+                await this.dataSource.query(ddl);
+            };
+            await ensureIdx(
+                'idx_dors_bb_lp_id_id',
+                `CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_dors_bb_lp_id_id ON bdb_dors_lp_barang_bukti (lp_id DESC, id DESC);`
+            );
+            await ensureIdx(
+                'idx_manual_bb_created',
+                `CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_manual_bb_created ON bdb_lp_barang_bukti_manual (created_at DESC);`
+            );
+            await ensureIdx(
+                'idx_lp_eff_satker_id_desc',
+                `CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_lp_eff_satker_id_desc ON bdb_laporan_polisi (coalesce(unit_satker_id, satker_id), id DESC) WHERE deleted_at IS NULL;`
+            );
             await this.normalizeManualBarangBuktiToMasterDors();
         } catch (err: any) {
             this.logger.warn('BarangBuktiService index bootstrap warning: ' + (err?.message || err));
@@ -53,10 +57,16 @@ export class BarangBuktiService implements OnApplicationBootstrap {
      */
     private async normalizeManualBarangBuktiToMasterDors() {
         try {
-            await this.dataSource.query(`
-                ALTER TABLE bdb_lp_barang_bukti_manual ADD COLUMN IF NOT EXISTS satuan text;
-                ALTER TABLE bdb_dors_lp_barang_bukti ADD COLUMN IF NOT EXISTS satuan text;
-            `);
+            const ensureCol = async (tableName: string, colName: string) => {
+                const rows = await this.dataSource.query(
+                    `SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 AND column_name = $2 LIMIT 1`,
+                    [tableName, colName]
+                );
+                if (rows?.length) return;
+                await this.dataSource.query(`ALTER TABLE ${tableName} ADD COLUMN IF NOT EXISTS ${colName} text;`);
+            };
+            await ensureCol('bdb_lp_barang_bukti_manual', 'satuan');
+            await ensureCol('bdb_dors_lp_barang_bukti', 'satuan');
             this.summaryCache.clear();
             this.listCache.clear();
         } catch (e: any) {

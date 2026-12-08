@@ -484,7 +484,7 @@ export class BdbKasusAtensiService {
     }
 
     // ===== Lampiran (MinIO) =====
-    async addAttachments(kasusId: number, userId: number | undefined, files: UploadedFileLike[]) {
+    async addAttachments(kasusId: number, userId: number | undefined, files: UploadedFileLike[], _body?: any) {
         await this.findOne(kasusId, userId); // scope-check
         if (!files?.length) return this.listAttachments(kasusId, userId);
         for (const f of files) {

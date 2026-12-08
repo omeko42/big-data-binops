@@ -962,6 +962,20 @@ export class AnevService {
                     const defaultSatFallback = regCrimeGroups?.some((g) => g.includes('NARKOBA'))
                         ? 'SATRESNARKOBA'
                         : (regCrimeGroups?.includes('TIPIDPPAPPO') ? 'SATRESPPADANPPO' : 'SATRESKRIM');
+                    const equivalentRootIds = new Set<number>([activeRoot.id]);
+                    if (isPolresLevel) {
+                        const rootMKey = this.canonicalPolresMergeKey({ nama: activeRoot.deskripsi });
+                        const rootBase = rootMKey.replace(/^(POLRES\s+METRO|POLRESTABES|POLRESTA|POLRES|POLRESTRO)\s+/i, '').replace(/\s+KOTA$/i, '').trim();
+                        for (const [sid, sNode] of satkerMap.entries()) {
+                            if (sNode.parent_id === activeRoot.parent_id && (this.isPolresSatkerNode(sNode) || this.isPolresContainerName(sNode.deskripsi))) {
+                                const sibMKey = this.canonicalPolresMergeKey({ nama: sNode.deskripsi });
+                                const sibBase = sibMKey.replace(/^(POLRES\s+METRO|POLRESTABES|POLRESTA|POLRES|POLRESTRO)\s+/i, '').replace(/\s+KOTA$/i, '').trim();
+                                if (sibMKey === rootMKey || (rootBase && sibBase === rootBase)) {
+                                    equivalentRootIds.add(sid);
+                                }
+                            }
+                        }
+                    }
                     const allRegIds: number[] = [];
                     const excludedRegIds: number[] = [];
                     for (const [id, sNode] of satkerMap.entries()) {
@@ -1664,6 +1678,102 @@ export class AnevService {
         const u = String(nama || '').toUpperCase().replace(/^\[DUPLIKAT NONAKTIF\]\s*/i, '').replace(/\s+/g, ' ').trim();
         if (!u || this.isPolsekSatkerName(u) || /^(SAT|UNIT|SI|BAG|SUBBAG)\b/.test(u)) return false;
         return /^(POLRESTRO|RESTRO|POLRESTABES|RESTABES|POLRESTA|RESTA|POLRES|RES)\b/.test(u);
+    }
+
+    isPolresSatkerNode(n: any): boolean {
+        const t = String(n?.tipe_satker || '').trim().toUpperCase();
+        const d = String(n?.nama || n?.deskripsi || n?.singkatan_canonical || '').replace(/^\[DUPLIKAT NONAKTIF\]\s*/i, '').trim().toUpperCase();
+        if (['POLRES', 'POLRESTA', 'POLRESTABES', 'POLRES METRO', 'POLRESTRO'].includes(t)) return true;
+        return /^(POLRES|POLRESTA|POLRESTABES|POLRESTRO|RESTRO|RESTABES|RESTA|RES)\b/.test(d);
+    }
+
+    isPolsekSatkerNode(n: any): boolean {
+        const t = String(n?.tipe_satker || '').trim().toUpperCase();
+        const d = String(n?.nama || n?.deskripsi || n?.singkatan_canonical || '').replace(/^\[DUPLIKAT NONAKTIF\]\s*/i, '').trim().toUpperCase();
+        if (['POLSEK', 'POLSEKTA', 'POLSEKTRO', 'POLSUBSEKTOR'].includes(t)) return true;
+        return /^(POLSEK|POLSEKTA|POLSEKTRO|POLSUBSEKTOR|SEKTRO|SEKTA|SEK|SUBSEKTOR)\b/.test(d);
+    }
+
+    canonicalPolresMergeKey(n: any): string {
+        let s = String(n?.nama_canonical || n?.nama || n?.deskripsi || n?.singkatan_canonical || '').trim().toUpperCase();
+        s = s.replace(/^\[DUPLIKAT NONAKTIF\]\s*/i, '');
+        s = s
+            .replace(/^RESTRO\b/, 'POLRES METRO')
+            .replace(/^RESTABES\b/, 'POLRESTABES')
+            .replace(/^RESTA\b/, 'POLRESTA')
+            .replace(/^RES\s+METRO\b/, 'POLRES METRO')
+            .replace(/^RES\b/, 'POLRES')
+            .replace(/\bJAKPUS\b/g, 'JAKARTA PUSAT')
+            .replace(/\bJAKBAR\b/g, 'JAKARTA BARAT')
+            .replace(/\bJAKTIM\b/g, 'JAKARTA TIMUR')
+            .replace(/\bJAKSEL\b/g, 'JAKARTA SELATAN')
+            .replace(/\bJAKUT\b/g, 'JAKARTA UTARA')
+            .replace(/\bSUKARNO\s+HATTA\b/g, 'SOEKARNO HATTA')
+            .replace(/\bBUKIT\s+TINGGI\b/g, 'BUKITTINGGI')
+            .replace(/\bKEP\b/g, 'KEPULAUAN')
+            .replace(/\bPEGAF\b/g, 'PEGUNUNGAN ARFAK')
+            .replace(/\bTOBA\s+SAMOSIR\b/g, 'TOBA')
+            .replace(/\s+/g, ' ')
+            .trim();
+        return s;
+    }
+
+    normalizeSatkerDisplayName(raw: any, parentPoldaNama = ''): string {
+        if (!raw) return '';
+        let s = String(raw).trim().toUpperCase().replace(/\s+/g, ' ');
+        s = s.replace(/^\[DUPLIKAT NONAKTIF\]\s*/i, '');
+        if (/^KORTASTIPIDKOR\b/.test(s)) return 'KORTASTIPIDKOR POLRI';
+        if (/^(DITTIPIDUM|DIREKTORAT\s+TINDAK\s+PIDANA\s+UMUM)\b/.test(s)) return 'DITTIPIDUM BARESKRIM POLRI';
+        if (/^(DITTIPIDEKSUS|DIREKTORAT\s+TINDAK\s+PIDANA\s+EKONOMI)\b/.test(s)) return 'DITTIPIDEKSUS BARESKRIM POLRI';
+        if (/^(DITTIPIDNARKOBA|DIREKTORAT\s+TINDAK\s+PIDANA\s+NARKOBA)\b/.test(s)) return 'DITTIPIDNARKOBA BARESKRIM POLRI';
+        if (/^(DITTIPIDTER|DIREKTORAT\s+TINDAK\s+PIDANA\s+TERTENTU)\b/.test(s)) return 'DITTIPIDTER BARESKRIM POLRI';
+        if (/^(DITTIPIDSIBER|DIREKTORAT\s+TINDAK\s+PIDANA\s+SIBER)\b/.test(s)) return 'DITTIPIDSIBER BARESKRIM POLRI';
+        if (/^(DITTIPID\s*PPA|DIREKTORAT\s+TINDAK\s+PIDANA\s+PEREMPUAN)\b/.test(s)) return 'DITTIPID PPA DAN PPO BARESKRIM POLRI';
+        if (/^(RO\s*RENMIN|RORENMIN)\s+BARESKRIM\b/.test(s)) return 'RO RENMIN BARESKRIM POLRI';
+        if (/^(RO\s*WAS\s*SIDIK|ROWASSIDIK)\s+BARESKRIM\b/.test(s)) return 'RO WAS SIDIK BARESKRIM POLRI';
+        if (/^PUSIKNAS\s+BARESKRIM\b/.test(s)) return 'PUSIKNAS BARESKRIM POLRI';
+        if (/^(PUS\s*INAFIS|PUSINAFIS)\s+BARESKRIM\b/.test(s)) return 'PUS INAFIS BARESKRIM POLRI';
+
+        const isPoldaDir = /^(DIT|DIREKTORAT)\b/.test(s) && !/BARESKRIM|MABES/.test(s);
+        if (isPoldaDir) {
+            let shortPrefix: string | null = null;
+            if (/KRIMUM|PIDANA\s+UMUM/.test(s)) shortPrefix = 'DITKRIMUM';
+            else if (/KRIMSUS|KRIMINAL\s+KHUSUS/.test(s)) shortPrefix = 'DITKRIMSUS';
+            else if (/NARKOBA|NARKOTIKA/.test(s)) shortPrefix = 'DITNARKOBA';
+            else if (/SIBER|CYBER/.test(s)) shortPrefix = 'DITSIBER';
+            else if (/PPA|PPO/.test(s)) shortPrefix = 'DIT PPA DAN PPO';
+            else if (/LANTAS|LALU\s+LINTAS/.test(s)) shortPrefix = 'DIT LANTAS';
+            else if (/POLAIR/.test(s)) shortPrefix = 'DIT POLAIRUD';
+            else if (/SABHARA|SAMAPTA/.test(s)) shortPrefix = 'DIT SABHARA';
+            else if (/TAHTI/.test(s)) shortPrefix = 'DIT TAHTI';
+
+            if (shortPrefix) {
+                let poldaReg = '';
+                if (parentPoldaNama && /^POLDA\b/i.test(parentPoldaNama)) {
+                    poldaReg = this.abbrPetaSatker(parentPoldaNama, true);
+                } else {
+                    const tail = s
+                        .replace(/^(DIREKTORAT\s+RESERSE\s+(?:KRIMINAL\s+UMUM|KRIMINAL\s+KHUSUS|NARKOBA|SIBER|PPA(?:\s+DAN\s+|\s*-\s*|\s+)PPO)|DIT\s*RES\s*(?:KRIMUM|KRIMSUS|NARKOBA|SIBER|PPA(?:\s*DAN\s*|\s*-\s*|\s*)PPO|PPA)|DIT\s*(?:KRIMUM|KRIMSUS|NARKOBA|SIBER|PPA(?:\s*DAN\s*|\s*-\s*|\s*)PPO|LANTAS|POLAIRUD|POLAIR|SABHARA|SAMAPTA|TAHTI))\s*/i, '')
+                        .replace(/^POLDA\s+/i, '')
+                        .trim();
+                    poldaReg = this.abbrPetaSatker(tail, true)
+                        .replace(/\b([A-Z]+(?:\s+[A-Z]+)?)\s+POLDA\s+\1\b/g, '$1')
+                        .replace(/^POLDA\s+/i, '')
+                        .trim();
+                }
+                if (poldaReg) {
+                    return `${shortPrefix} POLDA ${poldaReg}`;
+                }
+                return shortPrefix;
+            }
+        }
+        return s
+            .replace(/\bPOLRES\s+METRO\s+JAKTIM\b/g, 'POLRES METRO JAKARTA TIMUR')
+            .replace(/\bPOLRES\s+METRO\s+JAKBAR\b/g, 'POLRES METRO JAKARTA BARAT')
+            .replace(/\bPOLRES\s+METRO\s+JAKSEL\b/g, 'POLRES METRO JAKARTA SELATAN')
+            .replace(/\bPOLRES\s+METRO\s+JAKUT\b/g, 'POLRES METRO JAKARTA UTARA')
+            .replace(/\bPOLRES\s+METRO\s+JAKPUS\b/g, 'POLRES METRO JAKARTA PUSAT')
+            .replace(/\bPOLRESTA\s+BANDARA\s+SUKARNO\s+HATTA\b/g, 'POLRESTA BANDARA SOEKARNO HATTA');
     }
 
     detectPolresSatuanType(nama: any): string | null {
@@ -2652,7 +2762,7 @@ export class AnevService {
         const snapNodeByKode = new Map();
         const snapNodeById = new Map();
         if (kinerjaSnap?.rekap_data?.children) {
-            for (const childGroup of Object.values(kinerjaSnap.rekap_data.children)) {
+            for (const childGroup of Object.values(kinerjaSnap.rekap_data.children) as any[]) {
                 const nodes = childGroup?.nodes;
                 if (Array.isArray(nodes)) {
                     for (const sn of nodes) {
@@ -3110,7 +3220,7 @@ export class AnevService {
             process.env.JWT_SECRET || ''
         );
 
-        const fetchKpApi = (path) => {
+        const fetchKpApi = (path: string): Promise<any> => {
             return new Promise((resolve) => {
                 http.get({
                     hostname: '127.0.0.1',

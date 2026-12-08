@@ -1948,7 +1948,7 @@ export class PihakTerlibatService implements OnApplicationBootstrap, OnModuleDes
         return result;
     }
 
-    private async recentGlobal(authUser: any, page: number, limit: number) {
+    async recentGlobal(authUser: any, page: number, limit: number) {
         // BDB-003 (CWE-639): endpoint WAJIB menerapkan scope satker user.
         // Sebelumnya endpoint ini mengembalikan data lintas-satker tanpa filter.
         const scope = await resolveScope(this.dataSource, authUser?.id ? Number(authUser.id) : undefined);
