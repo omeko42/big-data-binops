@@ -187,7 +187,7 @@
 
     function getStatusBadgeStyle(bucket) {
       if (bucket === "TAHAP2" || bucket === "P21") return { bg: "rgba(16,185,129,0.14)", border: "rgba(16,185,129,0.4)", color: "#059669" };
-      if (bucket === "HENTI_RJ") return { bg: "rgba(185, 28, 28,0.14)", border: "rgba(185, 28, 28,0.4)", color: "#6d28d9" };
+      if (bucket === "HENTI_RJ") return { bg: "rgba(185, 28, 28,0.14)", border: "rgba(185, 28, 28,0.4)", color: "#a16207" };
       if (bucket === "SPDP" || bucket === "TAHAP1" || bucket === "P19") return { bg: "rgba(245,158,11,0.15)", border: "rgba(245,158,11,0.4)", color: "#d97706" };
       if (bucket === "SIDIK") return { bg: "rgba(202, 138, 4,0.14)", border: "rgba(202, 138, 4,0.38)", color: "#b45309" };
       return { bg: "rgba(100,116,139,0.14)", border: "rgba(100,116,139,0.35)", color: "#475569" };
@@ -1311,7 +1311,7 @@
     var curFilter = tabFilters[activeTab] || tabFilters.SUSJOL;
     var moduleTabs = [
       { key: "SUSJOL", iconClass: "pi pi-bolt", label: "Kelola Susjol", count: susjolTotal, color: "#b45309", bgActive: "linear-gradient(135deg, #b45309, #0369a1)" },
-      { key: "SUSATENSI", iconClass: "pi pi-bell", label: "Kelola Susatensi", count: atensiTotal, color: "#b91c1c", bgActive: "linear-gradient(135deg, #b91c1c, #6d28d9)" },
+      { key: "SUSATENSI", iconClass: "pi pi-bell", label: "Kelola Susatensi", count: atensiTotal, color: "#b91c1c", bgActive: "linear-gradient(135deg, #b91c1c, #a16207)" },
       { key: "OPS_SATGAS", iconClass: "pi pi-flag", label: "Kelola Operasi / Satgas", count: opsTotal, color: "#d97706", bgActive: "linear-gradient(135deg, #d97706, #b45309)" },
       { key: "ARSIP_HAPUS", iconClass: "pi pi-inbox", label: "Permohonan Hapus & Arsip", count: arsipAllRows.length, pendingCount: arsipPendingRows.length, color: "#dc2626", bgActive: "linear-gradient(135deg, #dc2626, #b91c1c)" }
     ];

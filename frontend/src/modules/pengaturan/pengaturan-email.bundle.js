@@ -448,7 +448,7 @@ EMAIL_FAILOVER_MODE=${secondaryCfg.failover_mode}`;
 
       /* INFO BANNER */
       (0,t.jsxs)("div",{
-        style:{display:"flex",alignItems:"flex-start",gap:"0.65rem",background:"rgba(185, 28, 28,0.08)",border:"1px solid rgba(202, 138, 4, 0.3)",color:"var(--cas-text-primary, #1e3a8a)",borderRadius:10,padding:"0.8rem 1rem",fontSize:"0.82rem",marginBottom:"1.1rem",lineHeight:1.5},
+        style:{display:"flex",alignItems:"flex-start",gap:"0.65rem",background:"rgba(185, 28, 28,0.08)",border:"1px solid rgba(202, 138, 4, 0.3)",color:"var(--cas-text-primary, #1a1c24)",borderRadius:10,padding:"0.8rem 1rem",fontSize:"0.82rem",marginBottom:"1.1rem",lineHeight:1.5},
         children:[
           (0,t.jsx)("i",{className:"pi pi-info-circle",style:{fontSize:"1.05rem",color:"#b91c1c",marginTop:"0.12rem",flex:"0 0 auto"}}),
           (0,t.jsxs)("div",{children:[
