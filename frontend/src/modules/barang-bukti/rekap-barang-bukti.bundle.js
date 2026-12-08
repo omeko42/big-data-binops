@@ -2113,8 +2113,8 @@ function RekapBarangBuktiInner(){
                           justifyContent:"center",
                           borderRadius:6,
                           border:isDors?"1px solid #93c5fd":"1px solid var(--cas-border, #cbd5e1)",
-                          background:isDors?"#eff6ff":"var(--cas-bg-surface, #fff)",
-                          color:isDors?"#1d4ed8":"var(--cas-text-primary, #0f172a)",
+                          background:isDors?"rgba(185, 28, 28, 0.08)":"var(--cas-bg-surface, #fff)",
+                          color:isDors?"#b91c1c":"var(--cas-text-primary, #0f172a)",
                           cursor:"pointer"
                         },
                         children:(0,a.jsx)("i",{className:"pi pi-pencil",style:{fontSize:"0.74rem"}})
@@ -2259,12 +2259,12 @@ function RekapBarangBuktiInner(){
               children:[
                 editForm.isDorsRow&&(0,a.jsxs)("div",{
                   style:{
-                    background:"#eff6ff",
+                    background:"rgba(185, 28, 28, 0.08)",
                     border:"1px solid #bfdbfe",
                     borderRadius:8,
                     padding:"0.55rem 0.75rem",
                     fontSize:"0.74rem",
-                    color:"#1e40af",
+                    color:"#991b1b",
                     lineHeight:1.4
                   },
                   children:[
@@ -2463,7 +2463,7 @@ function RekapBarangBuktiInner(){
                       disabled:editSaving,
                       className:"att-btn primary",
                       style:{height:"36px",padding:"0 1.1rem",fontWeight:700},
-                      children:editSaving?"Menyimpan…":(editForm.isDorsRow?"Simpan Satuan":"Simpan Perubahan")
+                      children:editSaving?"Menyimpan…":(editForm.isDorsRow?"Simpan Satuan":"Simpan")
                     })
                   ]
                 })

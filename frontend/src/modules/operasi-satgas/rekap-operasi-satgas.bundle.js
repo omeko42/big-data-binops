@@ -7,15 +7,15 @@
     var apiAuth = m.apiAuth;
 
     var KAMUS_SATKER_PENYELENGGARA = [
-      { value: "Tipidum", label: "Tipidum (Dittipidum / Ditkrimum / Satreskrim)" },
-      { value: "Tipideksus", label: "Tipideksus (Dittipideksus / Ditkrimsus)" },
-      { value: "Tipidnarkoba", label: "Tipidnarkoba (Dittipidnarkoba / Ditnarkoba / Satnarkoba)" },
-      { value: "Tipidkor", label: "Tipidkor (Kortastipidkor / Ditkrimsus)" },
-      { value: "Tipidter", label: "Tipidter (Dittipidter / Ditkrimsus)" },
-      { value: "Tipidsiber", label: "Tipidsiber (Dittipidsiber / Ditsiber)" },
-      { value: "Tipidppappo", label: "Tipidppappo (Dittipidppappo / Ditppappo / Satppappo)" },
-      { value: "Krimum", label: "Krimum (Gabungan Tipidum & Tipidppappo)" },
-      { value: "Krimsus", label: "Krimsus (Gabungan Tipideksus, Tipidkor, Tipidter & Tipidsiber)" },
+      { value: "Tipidum", label: "Tipidum" },
+      { value: "Tipideksus", label: "Tipideksus" },
+      { value: "Tipidnarkoba", label: "Tipidnarkoba" },
+      { value: "Tipidkor", label: "Tipidkor" },
+      { value: "Tipidter", label: "Tipidter" },
+      { value: "Tipidsiber", label: "Tipidsiber" },
+      { value: "Tipidppappo", label: "Tipid PPA & PPO" },
+      { value: "Krimum", label: "Krimum (Pidum & PPA-PPO)" },
+      { value: "Krimsus", label: "Krimsus (Eksus, Kor, Ter, Siber)" },
       { value: "Robinopsnal Bareskrim Polri", label: "Robinopsnal Bareskrim Polri" },
       { value: "Satresmob", label: "Satresmob Bareskrim Polri" }
     ];
@@ -166,7 +166,7 @@
       if (bucket === "TAHAP2" || bucket === "P21") return { bg: "rgba(16,185,129,0.14)", border: "rgba(16,185,129,0.4)", color: "#059669" };
       if (bucket === "HENTI_RJ") return { bg: "rgba(202, 138, 4, 0.16)", border: "rgba(202, 138, 4, 0.16)", color: "#b45309" };
       if (bucket === "SPDP" || bucket === "TAHAP1" || bucket === "P19") return { bg: "rgba(245,158,11,0.15)", border: "rgba(245,158,11,0.4)", color: "#d97706" };
-      if (bucket === "SIDIK") return { bg: "rgba(2,132,199,0.14)", border: "rgba(2,132,199,0.38)", color: "#0284c7" };
+      if (bucket === "SIDIK") return { bg: "rgba(202, 138, 4,0.14)", border: "rgba(202, 138, 4,0.38)", color: "#b45309" };
       return { bg: "rgba(100,116,139,0.14)", border: "rgba(100,116,139,0.35)", color: "#475569" };
     }
 
@@ -626,14 +626,14 @@
           gap: "0.38rem",
           padding: "0.28rem 0.65rem",
           borderRadius: "6px",
-          border: lpCount > 0 ? "1px solid rgba(2,132,199,0.4)" : "1px solid #cbd5e1",
-          background: lpCount > 0 ? "linear-gradient(135deg, rgba(2,132,199,0.14), rgba(37,99,235,0.1))" : "#f1f5f9",
+          border: lpCount > 0 ? "1px solid rgba(202, 138, 4,0.4)" : "1px solid #cbd5e1",
+          background: lpCount > 0 ? "linear-gradient(135deg, rgba(202, 138, 4,0.14), rgba(185, 28, 28,0.1))" : "#f1f5f9",
           color: lpCount > 0 ? "#0369a1" : "#64748b",
           fontWeight: 800,
           fontSize: "0.75rem",
           cursor: "pointer",
           whiteSpace: "nowrap",
-          boxShadow: lpCount > 0 ? "0 1px 2px rgba(2,132,199,0.12)" : "none"
+          boxShadow: lpCount > 0 ? "0 1px 2px rgba(202, 138, 4,0.12)" : "none"
         },
         children: [
           jsx("i", { className: "pi pi-folder-open", style: { fontSize: "0.73rem" } }),
@@ -641,9 +641,9 @@
           satkerCount > 0 && jsxs("span", {
             style: {
               paddingLeft: "0.3rem",
-              borderLeft: "1px solid rgba(2,132,199,0.3)",
+              borderLeft: "1px solid rgba(202, 138, 4,0.3)",
               fontSize: "0.7rem",
-              color: "#0284c7"
+              color: "#b45309"
             },
             children: [satkerCount, " Satker"]
           })
@@ -762,8 +762,8 @@
 
     // Render Unified 4-Tab Switcher Bar
     var moduleTabs = [
-      { key: "SUSJOL", icon: "pi pi-bolt", label: "Susjol (Kasus Menonjol)", count: susjolTotal, color: "#0284c7", bgActive: "#b91c1c" },
-      { key: "SUSATENSI", icon: "pi pi-exclamation-circle", label: "Susatensi (Kasus Atensi)", count: atensiTotal, color: "#ca8a04", bgActive: "#b91c1c" },
+      { key: "SUSJOL", icon: "pi pi-bolt", label: "Susjol", count: susjolTotal, color: "#b45309", bgActive: "#b91c1c" },
+      { key: "SUSATENSI", icon: "pi pi-exclamation-circle", label: "Susatensi", count: atensiTotal, color: "#ca8a04", bgActive: "#b91c1c" },
       { key: "OPS_SATGAS", icon: "pi pi-flag", label: "Rekap LP Ops & Satgas", count: opsTotal, color: "#d97706", bgActive: "linear-gradient(135deg, #d97706, #b45309)" },
       { key: "GABUNGAN", icon: "pi pi-chart-bar", label: "Semua Gabungan (Susopsgas)", count: (susjolTotal + atensiTotal + opsTotal), color: "#059669", bgActive: "linear-gradient(135deg, #059669, #047857)" }
     ];
@@ -928,7 +928,7 @@
                 var kat = String(row._source_type || row.kategori || "").toUpperCase();
                 var isAtensi = kat === "ATENSI" || kat === "SUSATENSI";
                 var isOps = kat === "OPS_SATGAS" || kat === "OPERASI" || kat === "SATGAS";
-                var accent = row.is_pinned ? "#f59e0b" : isAtensi ? "#ca8a04" : isOps ? "#d97706" : "#0284c7";
+                var accent = row.is_pinned ? "#f59e0b" : isAtensi ? "#ca8a04" : isOps ? "#d97706" : "#b45309";
                 var dateStr = fmtDateId(row.tanggal_rilis || row.tanggal_atensi || row.tanggal_mulai || row.tanggal_dibentuk || row.first_tgl_laporan || row.created_at);
                 var satkerStr = inferSatker(row);
                 return jsxs("div", {
@@ -1349,8 +1349,8 @@
                 style: { height: "38px", padding: "0 0.7rem", borderRadius: "8px", fontSize: "0.82rem", fontWeight: 600 },
                 children: [
                   jsx("option", { value: "ALL", children: "Semua Kategori Susopsgas" }),
-                  jsx("option", { value: "SUSJOL", children: "Susjol (Kasus Menonjol)" }),
-                  jsx("option", { value: "SUSATENSI", children: "Susatensi (Kasus Atensi)" }),
+                  jsx("option", { value: "SUSJOL", children: "Susjol" }),
+                  jsx("option", { value: "SUSATENSI", children: "Susatensi" }),
                   jsx("option", { value: "OPS_SATGAS", children: "Operasi & Satgas" })
                 ]
               }),
@@ -1360,13 +1360,13 @@
                   jsxs("button", {
                     type: "button",
                     onClick: function() { updateFilter(activeTab, { viewMode: "table" }); },
-                    style: { padding: "0 0.75rem", border: "none", background: curFilter.viewMode === "table" ? "#0284c7" : "transparent", color: curFilter.viewMode === "table" ? "#fff" : "#475569", fontWeight: 700, fontSize: "0.76rem", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "0.35rem" },
+                    style: { padding: "0 0.75rem", border: "none", background: curFilter.viewMode === "table" ? "#b45309" : "transparent", color: curFilter.viewMode === "table" ? "#fff" : "#475569", fontWeight: 700, fontSize: "0.76rem", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "0.35rem" },
                     children: [jsx("i", { className: "pi pi-list", style: { fontSize: "0.76rem" } }), "Tabel"]
                   }),
                   jsxs("button", {
                     type: "button",
                     onClick: function() { updateFilter(activeTab, { viewMode: "card" }); },
-                    style: { padding: "0 0.75rem", border: "none", borderLeft: "1px solid #cbd5e1", background: curFilter.viewMode === "card" ? "#0284c7" : "transparent", color: curFilter.viewMode === "card" ? "#fff" : "#475569", fontWeight: 700, fontSize: "0.76rem", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "0.35rem" },
+                    style: { padding: "0 0.75rem", border: "none", borderLeft: "1px solid #cbd5e1", background: curFilter.viewMode === "card" ? "#b45309" : "transparent", color: curFilter.viewMode === "card" ? "#fff" : "#475569", fontWeight: 700, fontSize: "0.76rem", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "0.35rem" },
                     children: [jsx("i", { className: "pi pi-th-large", style: { fontSize: "0.75rem" } }), "Kartu"]
                   })
                 ]
@@ -1431,8 +1431,8 @@
                   jsxs("div", {
                     style: { display: "flex", alignItems: "center", gap: "0.65rem", flexWrap: "wrap" },
                     children: [
-                      jsx("i", { className: "pi pi-folder-open", style: { fontSize: "1.05rem", color: "#0284c7" } }),
-                      jsx("span", { style: { fontWeight: 800, fontSize: "1rem", letterSpacing: "0.01em" }, children: "Daftar Laporan Polisi (LP) & Detail Lampiran — Susopsgas" }),
+                      jsx("i", { className: "pi pi-folder-open", style: { fontSize: "1.05rem", color: "#b45309" } }),
+                      jsx("span", { style: { fontWeight: 800, fontSize: "1rem", letterSpacing: "0.01em" }, children: "Daftar LP & Lampiran" }),
                       jsx(Tag, {
                         value: String(drillRow._source_type || drillRow.kategori || "SUSJOL").toUpperCase().replace("OPS_SATGAS", "OPERASI & SATGAS").replace("SUSATENSI", "KASUS ATENSI").replace("SUSJOL", "KASUS MENONJOL"),
                         severity: "info"
@@ -1482,7 +1482,7 @@
                                 children: [
                                   jsxs("span", { children: [jsx("i", { className: "pi pi-building", style: { fontSize: "0.74rem", marginRight: "0.25rem" } }), "Satker: ", jsx("strong", { children: inferSatker(drillRow) })] }),
                                   (drillRow.latest_nomor_sprin || drillRow.nomor_dasar) && jsxs("span", { children: [jsx("i", { className: "pi pi-file-pdf", style: { fontSize: "0.74rem", marginRight: "0.25rem" } }), "No. Sprin: ", jsx("strong", { style: { color: "#b45309" }, children: drillRow.latest_nomor_sprin || drillRow.nomor_dasar })] }),
-                                  jsxs("span", { children: [jsx("i", { className: "pi pi-chart-bar", style: { fontSize: "0.74rem", marginRight: "0.25rem" } }), "Total LP: ", jsx("strong", { style: { color: "#0284c7" }, children: drillLps.length + " LP" }), " pada ", jsx("strong", { children: drillSatkerList.length + " Satker" })] })
+                                  jsxs("span", { children: [jsx("i", { className: "pi pi-chart-bar", style: { fontSize: "0.74rem", marginRight: "0.25rem" } }), "Total LP: ", jsx("strong", { style: { color: "#b45309" }, children: drillLps.length + " LP" }), " pada ", jsx("strong", { children: drillSatkerList.length + " Satker" })] })
                                 ]
                               })
                             ]
@@ -1519,7 +1519,7 @@
                       jsx("div", {
                         style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(6.8rem, 1fr))", gap: "0.45rem" },
                         children: [
-                          { key: "ALL", label: "Total LP", val: drillStatusCounts.ALL, color: "#0284c7" },
+                          { key: "ALL", label: "Total LP", val: drillStatusCounts.ALL, color: "#b45309" },
                           { key: "LIDIK", label: "Lidik", val: drillStatusCounts.LIDIK, color: "#475569" },
                           { key: "SIDIK", label: "Sidik", val: drillStatusCounts.SIDIK, color: "#0369a1" },
                           { key: "SPDP", label: "SPDP", val: drillStatusCounts.SPDP, color: "#d97706" },
@@ -1537,7 +1537,7 @@
                               padding: "0.45rem 0.55rem",
                               borderRadius: "8px",
                               border: isSel ? ("2px solid " + card.color) : "1px solid #cbd5e1",
-                              background: isSel ? "rgba(2,132,199,0.08)" : "#ffffff",
+                              background: isSel ? "rgba(202, 138, 4,0.08)" : "#ffffff",
                               cursor: "pointer",
                               textAlign: "center"
                             },
@@ -1564,8 +1564,8 @@
                             style: {
                               padding: "0.25rem 0.65rem",
                               borderRadius: "999px",
-                              border: drillSatkerFilter === "ALL" ? "1px solid #0284c7" : "1px solid #cbd5e1",
-                              background: drillSatkerFilter === "ALL" ? "#0284c7" : "#f1f5f9",
+                              border: drillSatkerFilter === "ALL" ? "1px solid #b45309" : "1px solid #cbd5e1",
+                              background: drillSatkerFilter === "ALL" ? "#b45309" : "#f1f5f9",
                               color: drillSatkerFilter === "ALL" ? "#fff" : "#334155",
                               fontSize: "0.73rem",
                               fontWeight: 700,
@@ -1582,8 +1582,8 @@
                               style: {
                                 padding: "0.25rem 0.65rem",
                                 borderRadius: "999px",
-                                border: active ? "1px solid #0284c7" : "1px solid #cbd5e1",
-                                background: active ? "#0284c7" : "#f8fafc",
+                                border: active ? "1px solid #b45309" : "1px solid #cbd5e1",
+                                background: active ? "#b45309" : "#f8fafc",
                                 color: active ? "#fff" : "#191b20",
                                 fontSize: "0.73rem",
                                 fontWeight: 700,
@@ -1600,7 +1600,7 @@
                           jsx(InputText, {
                             value: drillSearch,
                             onChange: function(ev) { setDrillSearch(ev.target.value); },
-                            placeholder: "Cari Nomor LP, Satker, Pasal, atau Status...",
+                            placeholder: "Cari No. LP, satker, pasal...",
                             style: { flex: 1, minWidth: "14rem", height: "36px", boxSizing: "border-box" }
                           }),
                           (drillStatusFilter !== "ALL" || drillSatkerFilter !== "ALL" || drillSearch) && jsx("button", {
@@ -1608,7 +1608,7 @@
                             onClick: function() { setDrillStatusFilter("ALL"); setDrillSatkerFilter("ALL"); setDrillSearch(""); },
                             className: "att-btn",
                             style: { height: "36px", padding: "0 0.75rem", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" },
-                            children: "Reset Filter LP"
+                            children: "Reset Filter"
                           })
                         ]
                       })
@@ -1619,8 +1619,8 @@
                   jsxs("div", {
                     style: { display: "flex", gap: "0.5rem", borderBottom: "2px solid #e2e8f0", paddingBottom: "0.4rem", flexWrap: "wrap" },
                     children: [
-                      { key: "LP", icon: "pi pi-list", label: "Daftar LP & Lampiran Penyidikan LP (" + filteredDrillLps.length + " LP)" },
-                      { key: "SPRIN", icon: "pi pi-file-pdf", label: "Riwayat Lampiran Sprin (Multi-Revisi) (" + drillSprinList.length + ")" },
+                      { key: "LP", icon: "pi pi-list", label: "LP & Lampiran (" + filteredDrillLps.length + " LP)" },
+                      { key: "SPRIN", icon: "pi pi-file-pdf", label: "Riwayat Sprin (" + drillSprinList.length + ")" },
                       { key: "DOKUMENTASI", icon: "pi pi-image", label: "Lampiran Dokumentasi Judul Kasus (" + drillDokList.length + ")" }
                     ].map(function(tItem) {
                       var isAct = drillTab === tItem.key;
@@ -1630,8 +1630,8 @@
                         style: {
                           padding: "0.5rem 0.95rem",
                           borderRadius: "8px",
-                          border: isAct ? "1px solid #0284c7" : "1px solid transparent",
-                          background: isAct ? "#0284c7" : "#f1f5f9",
+                          border: isAct ? "1px solid #b45309" : "1px solid transparent",
+                          background: isAct ? "#b45309" : "#f1f5f9",
                           color: isAct ? "#ffffff" : "#334155",
                           fontWeight: 800,
                           fontSize: "0.78rem",
@@ -1646,7 +1646,7 @@
                   }),
 
                   // Drilldown Tab Content
-                  drillLoading ? jsx("div", { style: { padding: "2rem", textAlign: "center", color: "#64748b", fontWeight: 600 }, children: "Memuat rincian LP dan berkas lampiran…" }) :
+                  drillLoading ? jsx("div", { style: { padding: "2rem", textAlign: "center", color: "#64748b", fontWeight: 600 }, children: "Memuat rincian LP…" }) :
                   drillTab === "LP" ? (
                     filteredDrillLps.length === 0 ? jsx("div", { style: { padding: "2rem", textAlign: "center", color: "#94a3b8" }, children: "Tidak ada Laporan Polisi yang cocok dengan filter." }) :
                     jsxs("div", {
@@ -1694,7 +1694,7 @@
                                         href: "/cms/laporan-polisi/" + lp.pid,
                                         target: "_blank",
                                         rel: "noreferrer",
-                                        style: { fontSize: "0.7rem", color: "#0284c7", fontWeight: 700, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "0.25rem", marginTop: "0.15rem" },
+                                        style: { fontSize: "0.7rem", color: "#b45309", fontWeight: 700, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "0.25rem", marginTop: "0.15rem" },
                                         children: [jsx("i", { className: "pi pi-external-link", style: { fontSize: "0.65rem" } }), "Buka Halaman Detail LP"]
                                       })
                                     ]
@@ -1779,9 +1779,9 @@
                                                     style: {
                                                       padding: "0.15rem 0.45rem",
                                                       borderRadius: "5px",
-                                                      border: "1px solid #0284c7",
-                                                      background: "rgba(2,132,199,0.1)",
-                                                      color: "#0284c7",
+                                                      border: "1px solid #b45309",
+                                                      background: "rgba(202, 138, 4,0.1)",
+                                                      color: "#b45309",
                                                       fontSize: "0.69rem",
                                                       fontWeight: 700,
                                                       cursor: "pointer",
@@ -1822,7 +1822,7 @@
                           children: [
                             jsxs("div", {
                               children: [
-                                jsxs("div", { style: { fontWeight: 800, fontSize: "0.84rem", color: "#92400e", display: "flex", alignItems: "center", gap: "0.35rem" }, children: [jsx("i", { className: "pi pi-file-pdf" }), "Riwayat Lampiran Surat Perintah (Sprin) — Multi-Revisi"] }),
+                                jsxs("div", { style: { fontWeight: 800, fontSize: "0.84rem", color: "#92400e", display: "flex", alignItems: "center", gap: "0.35rem" }, children: [jsx("i", { className: "pi pi-file-pdf" }), "Riwayat Sprin"] }),
                                 jsx("div", { style: { fontSize: "0.75rem", color: "#b45309" }, children: "Setiap perubahan / perpanjangan Sprin tercatat berurutan lengkap dengan Nomor Sprin, Periode Berlaku, dan Catatan Perubahan." })
                               ]
                             }),
@@ -1977,7 +1977,7 @@
               jsxs("div", {
                 style: { display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: "0.65rem", borderBottom: "1px solid var(--cas-border, #e2e8f0)" },
                 children: [
-                  jsxs("div", { style: { fontWeight: 800, fontSize: "0.95rem", color: "#d97706", display: "flex", alignItems: "center", gap: "0.4rem" }, children: [jsx("i", { className: "pi pi-file-pdf" }), "Tambah / Update Revisi Lampiran Sprin"] }),
+                  jsxs("div", { style: { fontWeight: 800, fontSize: "0.95rem", color: "#d97706", display: "flex", alignItems: "center", gap: "0.4rem" }, children: [jsx("i", { className: "pi pi-file-pdf" }), "Unggah Sprin"] }),
                   jsx("button", { type: "button", onClick: function() { setSprinQuickRow(null); }, style: { border: "none", background: "transparent", color: "var(--cas-text-secondary, #475569)", fontSize: "1rem", cursor: "pointer" }, children: jsx("i", { className: "pi pi-times" }) })
                 ]
               }),

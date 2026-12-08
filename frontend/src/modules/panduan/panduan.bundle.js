@@ -293,7 +293,7 @@ function CasSecureVideoPlayer({src:videoSrc,title:videoTitle,watermarkText,maxHe
               (0,t.jsxs)("button",{
                 type:"button",
                 onClick:()=>{let v=videoRef.current;if(v){setVErr("");setLoading(!0);v.load();v.play().catch(()=>{})}},
-                style:{display:"inline-flex",alignItems:"center",gap:"0.4rem",padding:"0.45rem 1rem",borderRadius:8,border:"1px solid #eab308",background:"#0284c7",color:"#fff",fontSize:"0.78rem",fontWeight:700,cursor:"pointer"},
+                style:{display:"inline-flex",alignItems:"center",gap:"0.4rem",padding:"0.45rem 1rem",borderRadius:8,border:"1px solid #eab308",background:"#b45309",color:"#fff",fontSize:"0.78rem",fontWeight:700,cursor:"pointer"},
                 children:[(0,t.jsx)("i",{className:"pi pi-refresh",style:{fontSize:"0.78rem"}}),"Muat Ulang Stream"]
               })
             ]
@@ -332,11 +332,11 @@ function CasSecureVideoPlayer({src:videoSrc,title:videoTitle,watermarkText,maxHe
                 (0,t.jsxs)("span",{style:{fontFamily:"monospace",fontSize:"0.75rem",color:"#94a3b8",fontWeight:700,marginLeft:"0.2rem"},children:[fmtVideoTime(curTime)," / ",fmtVideoTime(dur)]})
               ]}),
               (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.35rem",flexWrap:"wrap"},children:[
-                [0.75,1,1.25,1.5,2].map(sp=>(0,t.jsxs)("button",{type:"button",onClick:()=>changeSpeed(sp),style:{padding:"0.26rem 0.48rem",borderRadius:5,border:speed===sp?"1px solid #eab308":"1px solid #334155",background:speed===sp?"rgba(2,132,199,0.28)":"#0f172a",color:speed===sp?"#eab308":"#94a3b8",fontSize:"0.68rem",fontWeight:700,cursor:"pointer"},children:[sp,"x"]},sp)),
+                [0.75,1,1.25,1.5,2].map(sp=>(0,t.jsxs)("button",{type:"button",onClick:()=>changeSpeed(sp),style:{padding:"0.26rem 0.48rem",borderRadius:5,border:speed===sp?"1px solid #eab308":"1px solid #334155",background:speed===sp?"rgba(202, 138, 4,0.28)":"#0f172a",color:speed===sp?"#eab308":"#94a3b8",fontSize:"0.68rem",fontWeight:700,cursor:"pointer"},children:[sp,"x"]},sp)),
                 (0,t.jsxs)("button",{type:"button",onClick:togglePiP,title:"Picture-in-Picture",style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",padding:"0.28rem 0.58rem",borderRadius:6,border:"1px solid #334155",background:"#121316",color:"#cbd5e1",fontSize:"0.72rem",fontWeight:700,cursor:"pointer"},children:[
                   (0,t.jsx)("i",{className:"pi pi-clone",style:{fontSize:"0.7rem"}}),"PiP"
                 ]}),
-                (0,t.jsxs)("button",{type:"button",onClick:toggleFs,title:"Layar Penuh",style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.28rem 0.68rem",borderRadius:6,border:"1px solid #eab308",background:"#0284c7",color:"#f8fafc",fontSize:"0.72rem",fontWeight:700,cursor:"pointer"},children:[
+                (0,t.jsxs)("button",{type:"button",onClick:toggleFs,title:"Layar Penuh",style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.28rem 0.68rem",borderRadius:6,border:"1px solid #eab308",background:"#b45309",color:"#f8fafc",fontSize:"0.72rem",fontWeight:700,cursor:"pointer"},children:[
                   (0,t.jsx)("i",{className:expanded?"pi pi-window-minimize":"pi pi-window-maximize",style:{fontSize:"0.72rem"}}),
                   expanded?"Keluar Layar Penuh":"Layar Penuh"
                 ]})
@@ -354,7 +354,7 @@ function CasSecureVideoPlayer({src:videoSrc,title:videoTitle,watermarkText,maxHe
                 return(0,t.jsxs)("button",{
                   type:"button",
                   onClick:()=>seekToSec(ch.sec),
-                  style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",padding:"0.22rem 0.55rem",borderRadius:6,border:isCurrent?"1px solid #eab308":"1px solid #191b20",background:isCurrent?"rgba(2,132,199,0.25)":"#0f172a",color:isCurrent?"#eab308":"#cbd5e1",fontSize:"0.68rem",fontWeight:700,cursor:"pointer"},
+                  style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",padding:"0.22rem 0.55rem",borderRadius:6,border:isCurrent?"1px solid #eab308":"1px solid #191b20",background:isCurrent?"rgba(202, 138, 4,0.25)":"#0f172a",color:isCurrent?"#eab308":"#cbd5e1",fontSize:"0.68rem",fontWeight:700,cursor:"pointer"},
                   children:[
                     (0,t.jsx)("span",{style:{fontFamily:"monospace",color:"#eab308",fontWeight:800},children:ch.time}),
                     (0,t.jsx)("span",{children:ch.label})
@@ -409,7 +409,7 @@ function CasSecurePdfViewer({src:pdfSrc,title:pdfTitle,fileName,watermarkText,ma
   }:"dark"===readTheme?{
     bg:"#090d16",card:"#111827",text:"#f8fafc",sub:"#cbd5e1",border:"#191b20",accent:"#eab308"
   }:{
-    bg:"#f8fafc",card:"#ffffff",text:"#0f172a",sub:"#334155",border:"#e2e8f0",accent:"#2563eb"
+    bg:"#f8fafc",card:"#ffffff",text:"#0f172a",sub:"#334155",border:"#e2e8f0",accent:"#b91c1c"
   },
   episodesToShow="webtoon"===readMode?EBOOK_WEBTOON_EPISODES:[EBOOK_WEBTOON_EPISODES[curEpisodeIdx]||EBOOK_WEBTOON_EPISODES[0]];
 
@@ -435,10 +435,10 @@ function CasSecurePdfViewer({src:pdfSrc,title:pdfTitle,fileName,watermarkText,ma
           ]}),
           (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.4rem",flexWrap:"wrap"},children:[
             (0,t.jsxs)("div",{style:{display:"inline-flex",borderRadius:7,background:"#121316",padding:"0.14rem",border:"1px solid #334155",gap:"0.15rem"},children:[
-              (0,t.jsxs)("button",{type:"button",onClick:()=>setReadMode("webtoon"),style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",padding:"0.26rem 0.6rem",borderRadius:5,border:"none",background:"webtoon"===readMode?"#0284c7":"transparent",color:"webtoon"===readMode?"#fff":"#94a3b8",fontSize:"0.71rem",fontWeight:700,cursor:"pointer"},children:[
+              (0,t.jsxs)("button",{type:"button",onClick:()=>setReadMode("webtoon"),style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",padding:"0.26rem 0.6rem",borderRadius:5,border:"none",background:"webtoon"===readMode?"#b45309":"transparent",color:"webtoon"===readMode?"#fff":"#94a3b8",fontSize:"0.71rem",fontWeight:700,cursor:"pointer"},children:[
                 (0,t.jsx)("i",{className:"pi pi-arrows-v",style:{fontSize:"0.68rem"}}),"Scroll Vertikal Webtoon"
               ]}),
-              (0,t.jsxs)("button",{type:"button",onClick:()=>setReadMode("ebook"),style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",padding:"0.26rem 0.6rem",borderRadius:5,border:"none",background:"ebook"===readMode?"#0284c7":"transparent",color:"ebook"===readMode?"#fff":"#94a3b8",fontSize:"0.71rem",fontWeight:700,cursor:"pointer"},children:[
+              (0,t.jsxs)("button",{type:"button",onClick:()=>setReadMode("ebook"),style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",padding:"0.26rem 0.6rem",borderRadius:5,border:"none",background:"ebook"===readMode?"#b45309":"transparent",color:"ebook"===readMode?"#fff":"#94a3b8",fontSize:"0.71rem",fontWeight:700,cursor:"pointer"},children:[
                 (0,t.jsx)("i",{className:"pi pi-book",style:{fontSize:"0.68rem"}}),"Halaman per Halaman E-Book"
               ]})
             ]}),
@@ -446,7 +446,7 @@ function CasSecurePdfViewer({src:pdfSrc,title:pdfTitle,fileName,watermarkText,ma
               [{id:"light",label:"Terang",icon:"pi pi-sun"},{id:"sepia",label:"Sepia Nyaman Mata",icon:"pi pi-eye"},{id:"dark",label:"Gelap",icon:"pi pi-moon"}].map(th=>(0,t.jsxs)("button",{
                 type:"button",
                 onClick:()=>setReadTheme(th.id),
-                style:{display:"inline-flex",alignItems:"center",gap:"0.25rem",padding:"0.26rem 0.55rem",borderRadius:5,border:"none",background:readTheme===th.id?"#2563eb":"transparent",color:readTheme===th.id?"#fff":"#cbd5e1",fontSize:"0.7rem",fontWeight:700,cursor:"pointer"},
+                style:{display:"inline-flex",alignItems:"center",gap:"0.25rem",padding:"0.26rem 0.55rem",borderRadius:5,border:"none",background:readTheme===th.id?"#b91c1c":"transparent",color:readTheme===th.id?"#fff":"#cbd5e1",fontSize:"0.7rem",fontWeight:700,cursor:"pointer"},
                 children:[(0,t.jsx)("i",{className:th.icon,style:{fontSize:"0.66rem"}}),th.label]
               },th.id))
             ]}),
@@ -466,7 +466,7 @@ function CasSecurePdfViewer({src:pdfSrc,title:pdfTitle,fileName,watermarkText,ma
             (0,t.jsxs)("button",{
               type:"button",
               onClick:toggleFs,
-              style:{display:"inline-flex",alignItems:"center",gap:"0.32rem",padding:"0.3rem 0.7rem",borderRadius:6,border:"1px solid #eab308",background:expanded?"#dc2626":"#0284c7",color:"#fff",fontSize:"0.71rem",fontWeight:800,cursor:"pointer"},
+              style:{display:"inline-flex",alignItems:"center",gap:"0.32rem",padding:"0.3rem 0.7rem",borderRadius:6,border:"1px solid #eab308",background:expanded?"#dc2626":"#b45309",color:"#fff",fontSize:"0.71rem",fontWeight:800,cursor:"pointer"},
               children:[
                 (0,t.jsx)("i",{className:expanded?"pi pi-window-minimize":"pi pi-window-maximize",style:{fontSize:"0.7rem"}}),
                 expanded?"Kecilkan Layar":"Layar Penuh"
@@ -948,7 +948,7 @@ e.s(["default",0,function(){
           style:{padding:"0.9rem 1rem",borderRadius:10,background:isDarkPortal?"rgba(15,23,42,0.85)":"#f8fafc",border:isDarkPortal?"1px solid rgba(202, 138, 4, 0.3)":"1px solid #e2e8f0",color:isDarkPortal?"#cbd5e1":"#334155",fontSize:"0.82rem",lineHeight:1.5},
           children:[
             (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem",flexWrap:"wrap",marginBottom:"0.35rem"},children:[
-              (0,t.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",fontSize:"0.7rem",fontWeight:800,padding:"0.15rem 0.55rem",borderRadius:6,background:pInfo?.tipe==="VIDEO"?"rgba(220,38,38,0.18)":"rgba(185, 28, 28, 0.12)",color:pInfo?.tipe==="VIDEO"?"#f87171":"#60a5fa",border:pInfo?.tipe==="VIDEO"?"1px solid rgba(248,113,113,0.35)":"1px solid rgba(96,165,250,0.35)"},children:[
+              (0,t.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",fontSize:"0.7rem",fontWeight:800,padding:"0.15rem 0.55rem",borderRadius:6,background:pInfo?.tipe==="VIDEO"?"rgba(220,38,38,0.18)":"rgba(185, 28, 28, 0.12)",color:pInfo?.tipe==="VIDEO"?"#f87171":"#f87171",border:pInfo?.tipe==="VIDEO"?"1px solid rgba(248,113,113,0.35)":"1px solid rgba(96,165,250,0.35)"},children:[
                 (0,t.jsx)("i",{className:pInfo?.tipe==="VIDEO"?"pi pi-video":"pi pi-book",style:{fontSize:"0.72rem"}}),
                 pInfo?.tipe==="VIDEO"?"VIDEO TUTORIAL TERENKRIPSI":"DOKUMEN PANDUAN TERENKRIPSI"
               ]}),
@@ -956,7 +956,7 @@ e.s(["default",0,function(){
             ]}),
             (0,t.jsx)("div",{style:{fontWeight:800,fontSize:"0.98rem",color:isDarkPortal?"#f8fafc":"#0f172a",marginBottom:"0.25rem"},children:pInfo?.judul||"Materi Panduan Operasional CAS Bareskrim Polri"}),
             pInfo?.deskripsi&&(0,t.jsx)("div",{style:{fontSize:"0.78rem",color:isDarkPortal?"#94a3b8":"#475569",marginBottom:"0.35rem"},children:pInfo.deskripsi}),
-            (0,t.jsxs)("div",{style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",fontSize:"0.76rem",color:isDarkPortal?"#eab308":"#1d4ed8",fontWeight:600},children:[
+            (0,t.jsxs)("div",{style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",fontSize:"0.76rem",color:isDarkPortal?"#eab308":"#b91c1c",fontWeight:600},children:[
               (0,t.jsx)("i",{className:"pi pi-lock",style:{fontSize:"0.75rem"}}),
               "Akses Eksternal: Wajib verifikasi NRP/NIP & Captcha sebelum membuka materi panduan."
             ]})
@@ -966,8 +966,8 @@ e.s(["default",0,function(){
         (0,t.jsxs)("div",{children:[
           (0,t.jsx)("label",{style:{display:"block",fontSize:"0.78rem",fontWeight:700,color:isDarkPortal?"#e2e8f0":"#334155",marginBottom:"0.38rem"},children:"1. Pilih Jenis Personel *"}),
           (0,t.jsxs)("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.55rem"},children:[
-            (0,t.jsxs)("button",{type:"button",onClick:()=>setGateForm(s=>({...s,jenis_personel:"ANGGOTA_POLRI",nrp_nip:""})),style:{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:"0.4rem",padding:"0.6rem 0.75rem",borderRadius:8,border:gateForm.jenis_personel==="ANGGOTA_POLRI"?"2px solid #eab308":isDarkPortal?"1px solid #334155":"1px solid #cbd5e1",background:gateForm.jenis_personel==="ANGGOTA_POLRI"?isDarkPortal?"rgba(2,132,199,0.28)":"#eff6ff":isDarkPortal?"#0f172a":"#fff",color:gateForm.jenis_personel==="ANGGOTA_POLRI"?isDarkPortal?"#eab308":"#1d4ed8":isDarkPortal?"#94a3b8":"#475569",fontWeight:700,fontSize:"0.82rem",cursor:"pointer"},children:[(0,t.jsx)("i",{className:"pi pi-id-card"}),"Anggota Polri (NRP)"]}),
-            (0,t.jsxs)("button",{type:"button",onClick:()=>setGateForm(s=>({...s,jenis_personel:"PNS_POLRI",nrp_nip:""})),style:{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:"0.4rem",padding:"0.6rem 0.75rem",borderRadius:8,border:gateForm.jenis_personel==="PNS_POLRI"?"2px solid #eab308":isDarkPortal?"1px solid #334155":"1px solid #cbd5e1",background:gateForm.jenis_personel==="PNS_POLRI"?isDarkPortal?"rgba(2,132,199,0.28)":"#eff6ff":isDarkPortal?"#0f172a":"#fff",color:gateForm.jenis_personel==="PNS_POLRI"?isDarkPortal?"#eab308":"#1d4ed8":isDarkPortal?"#94a3b8":"#475569",fontWeight:700,fontSize:"0.82rem",cursor:"pointer"},children:[(0,t.jsx)("i",{className:"pi pi-user"}),"PNS Polri (NIP)"]})
+            (0,t.jsxs)("button",{type:"button",onClick:()=>setGateForm(s=>({...s,jenis_personel:"ANGGOTA_POLRI",nrp_nip:""})),style:{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:"0.4rem",padding:"0.6rem 0.75rem",borderRadius:8,border:gateForm.jenis_personel==="ANGGOTA_POLRI"?"2px solid #eab308":isDarkPortal?"1px solid #334155":"1px solid #cbd5e1",background:gateForm.jenis_personel==="ANGGOTA_POLRI"?isDarkPortal?"rgba(202, 138, 4,0.28)":"rgba(185, 28, 28, 0.08)":isDarkPortal?"#0f172a":"#fff",color:gateForm.jenis_personel==="ANGGOTA_POLRI"?isDarkPortal?"#eab308":"#b91c1c":isDarkPortal?"#94a3b8":"#475569",fontWeight:700,fontSize:"0.82rem",cursor:"pointer"},children:[(0,t.jsx)("i",{className:"pi pi-id-card"}),"Anggota Polri (NRP)"]}),
+            (0,t.jsxs)("button",{type:"button",onClick:()=>setGateForm(s=>({...s,jenis_personel:"PNS_POLRI",nrp_nip:""})),style:{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:"0.4rem",padding:"0.6rem 0.75rem",borderRadius:8,border:gateForm.jenis_personel==="PNS_POLRI"?"2px solid #eab308":isDarkPortal?"1px solid #334155":"1px solid #cbd5e1",background:gateForm.jenis_personel==="PNS_POLRI"?isDarkPortal?"rgba(202, 138, 4,0.28)":"rgba(185, 28, 28, 0.08)":isDarkPortal?"#0f172a":"#fff",color:gateForm.jenis_personel==="PNS_POLRI"?isDarkPortal?"#eab308":"#b91c1c":isDarkPortal?"#94a3b8":"#475569",fontWeight:700,fontSize:"0.82rem",cursor:"pointer"},children:[(0,t.jsx)("i",{className:"pi pi-user"}),"PNS Polri (NIP)"]})
           ]})
         ]}),
         (0,t.jsxs)("div",{children:[
@@ -1068,10 +1068,10 @@ e.s(["default",0,function(){
             (isSuperAdmin||"kelola"===viewMode)&&(0,t.jsxs)("div",{
               style:{display:"inline-flex",borderRadius:8,border:"1px solid var(--cas-border-strong)",background:"var(--cas-surface-subtle)",padding:"0.18rem",gap:"0.2rem"},
               children:[
-                (0,t.jsxs)("button",{type:"button",onClick:()=>{setViewMode("rekap");if("undefined"!=typeof window&&window.history?.replaceState)window.history.replaceState({},"","/cms/panduan")},style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.36rem 0.78rem",borderRadius:6,border:"none",background:"rekap"===viewMode?"#1e40af":"transparent",color:"rekap"===viewMode?"#fff":"var(--cas-text-secondary)",fontSize:"0.76rem",fontWeight:700,cursor:"pointer"},children:[
+                (0,t.jsxs)("button",{type:"button",onClick:()=>{setViewMode("rekap");if("undefined"!=typeof window&&window.history?.replaceState)window.history.replaceState({},"","/cms/panduan")},style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.36rem 0.78rem",borderRadius:6,border:"none",background:"rekap"===viewMode?"#991b1b":"transparent",color:"rekap"===viewMode?"#fff":"var(--cas-text-secondary)",fontSize:"0.76rem",fontWeight:700,cursor:"pointer"},children:[
                   (0,t.jsx)("i",{className:"pi pi-th-large",style:{fontSize:"0.74rem"}}),"Beranda Panduan"
                 ]}),
-                (0,t.jsxs)("button",{type:"button",onClick:()=>{setViewMode("kelola");if("undefined"!=typeof window&&window.history?.replaceState)window.history.replaceState({},"","/cms/panduan?mode=kelola")},style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.36rem 0.78rem",borderRadius:6,border:"none",background:"kelola"===viewMode?"#1e40af":"transparent",color:"kelola"===viewMode?"#fff":"var(--cas-text-secondary)",fontSize:"0.76rem",fontWeight:700,cursor:"pointer"},children:[
+                (0,t.jsxs)("button",{type:"button",onClick:()=>{setViewMode("kelola");if("undefined"!=typeof window&&window.history?.replaceState)window.history.replaceState({},"","/cms/panduan?mode=kelola")},style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.36rem 0.78rem",borderRadius:6,border:"none",background:"kelola"===viewMode?"#991b1b":"transparent",color:"kelola"===viewMode?"#fff":"var(--cas-text-secondary)",fontSize:"0.76rem",fontWeight:700,cursor:"pointer"},children:[
                   (0,t.jsx)("i",{className:"pi pi-cog",style:{fontSize:"0.74rem"}}),"Kelola Panduan"
                 ]})
               ]
@@ -1096,7 +1096,7 @@ e.s(["default",0,function(){
               (0,t.jsxs)("button",{
                 type:"button",
                 onClick:()=>setFilterTipe("ALL"),
-                style:{display:"inline-flex",alignItems:"center",gap:"0.4rem",padding:"0.44rem 0.85rem",borderRadius:999,border:"ALL"===filterTipe?"1px solid #2563eb":"1px solid var(--cas-border-strong)",background:"ALL"===filterTipe?"#2563eb":"var(--cas-surface-subtle)",color:"ALL"===filterTipe?"#fff":"var(--cas-text-secondary)",fontSize:"0.78rem",fontWeight:800,cursor:"pointer"},
+                style:{display:"inline-flex",alignItems:"center",gap:"0.4rem",padding:"0.44rem 0.85rem",borderRadius:999,border:"ALL"===filterTipe?"1px solid #b91c1c":"1px solid var(--cas-border-strong)",background:"ALL"===filterTipe?"#b91c1c":"var(--cas-surface-subtle)",color:"ALL"===filterTipe?"#fff":"var(--cas-text-secondary)",fontSize:"0.78rem",fontWeight:800,cursor:"pointer"},
                 children:[(0,t.jsx)("i",{className:"pi pi-th-large",style:{fontSize:"0.78rem"}}),"Semua Konten (",allGuides.length,")"]
               }),
               (0,t.jsxs)("button",{
@@ -1108,7 +1108,7 @@ e.s(["default",0,function(){
               (0,t.jsxs)("button",{
                 type:"button",
                 onClick:()=>setFilterTipe("PDF"),
-                style:{display:"inline-flex",alignItems:"center",gap:"0.4rem",padding:"0.44rem 0.85rem",borderRadius:999,border:"PDF"===filterTipe?"1px solid #0284c7":"1px solid rgba(2,132,199,0.35)",background:"PDF"===filterTipe?"#0284c7":"rgba(2,132,199,0.08)",color:"PDF"===filterTipe?"#fff":"#0284c7",fontSize:"0.78rem",fontWeight:800,cursor:"pointer"},
+                style:{display:"inline-flex",alignItems:"center",gap:"0.4rem",padding:"0.44rem 0.85rem",borderRadius:999,border:"PDF"===filterTipe?"1px solid #b45309":"1px solid rgba(202, 138, 4,0.35)",background:"PDF"===filterTipe?"#b45309":"rgba(202, 138, 4,0.08)",color:"PDF"===filterTipe?"#fff":"#b45309",fontSize:"0.78rem",fontWeight:800,cursor:"pointer"},
                 children:[(0,t.jsx)("i",{className:"pi pi-book",style:{fontSize:"0.8rem"}}),"E-Book & Modul Bacaan (",totalPdf,")"]
               })
             ]}),
@@ -1131,13 +1131,13 @@ e.s(["default",0,function(){
             (0,t.jsx)("button",{
               type:"button",
               onClick:()=>setFilterKat("ALL"),
-              style:{padding:"0.26rem 0.65rem",borderRadius:999,border:"ALL"===filterKat?"1px solid #2563eb":"1px solid var(--cas-border)",background:"ALL"===filterKat?"rgba(185, 28, 28, 0.12)":"var(--cas-surface-subtle)",color:"ALL"===filterKat?"#2563eb":"var(--cas-text-secondary)",fontSize:"0.72rem",fontWeight:700,cursor:"pointer"},
+              style:{padding:"0.26rem 0.65rem",borderRadius:999,border:"ALL"===filterKat?"1px solid #b91c1c":"1px solid var(--cas-border)",background:"ALL"===filterKat?"rgba(185, 28, 28, 0.12)":"var(--cas-surface-subtle)",color:"ALL"===filterKat?"#b91c1c":"var(--cas-text-secondary)",fontSize:"0.72rem",fontWeight:700,cursor:"pointer"},
               children:"Semua Topik"
             }),
             categories.map(kat=>(0,t.jsx)("button",{
               type:"button",
               onClick:()=>setFilterKat(kat),
-              style:{padding:"0.26rem 0.65rem",borderRadius:999,border:filterKat===kat?"1px solid #2563eb":"1px solid var(--cas-border)",background:filterKat===kat?"rgba(185, 28, 28, 0.12)":"var(--cas-surface-subtle)",color:filterKat===kat?"#2563eb":"var(--cas-text-secondary)",fontSize:"0.72rem",fontWeight:700,cursor:"pointer"},
+              style:{padding:"0.26rem 0.65rem",borderRadius:999,border:filterKat===kat?"1px solid #b91c1c":"1px solid var(--cas-border)",background:filterKat===kat?"rgba(185, 28, 28, 0.12)":"var(--cas-surface-subtle)",color:filterKat===kat?"#b91c1c":"var(--cas-text-secondary)",fontSize:"0.72rem",fontWeight:700,cursor:"pointer"},
               children:kat
             },kat))
           ]})
@@ -1173,7 +1173,7 @@ e.s(["default",0,function(){
                 (0,t.jsxs)("td",{style:{padding:"0.55rem 0.85rem",maxWidth:"24rem"},children:[
                   (0,t.jsx)("div",{style:{fontWeight:700,color:"var(--cas-text-primary)",fontSize:"0.82rem"},children:item.judul}),
                   item.deskripsi&&(0,t.jsx)("div",{style:{fontSize:"0.72rem",color:"var(--cas-text-muted)",marginTop:"0.1rem"},children:item.deskripsi}),
-                  (0,t.jsx)("div",{style:{fontSize:"0.68rem",color:"#2563eb",fontFamily:"monospace",marginTop:"0.1rem"},children:item.file_name})
+                  (0,t.jsx)("div",{style:{fontSize:"0.68rem",color:"#b91c1c",fontFamily:"monospace",marginTop:"0.1rem"},children:item.file_name})
                 ]}),
                 (0,t.jsx)("td",{style:{padding:"0.55rem 0.85rem",fontWeight:600,fontSize:"0.76rem"},children:item.kategori||"Umum"}),
                 (0,t.jsx)("td",{style:{padding:"0.55rem 0.85rem"},children:(0,t.jsx)(i.Tag,{value:item.tipe,severity:"VIDEO"===item.tipe?"danger":"info",style:{fontSize:"0.66rem"}})}),
@@ -1181,7 +1181,7 @@ e.s(["default",0,function(){
                 (0,t.jsx)("td",{style:{padding:"0.55rem 0.85rem"},children:(0,t.jsx)(i.Tag,{value:"AKTIF"===item.status?"Aktif":"Nonaktif",severity:"AKTIF"===item.status?"success":"danger",style:{fontSize:"0.66rem"}})}),
                 (0,t.jsx)("td",{style:{padding:"0.55rem 0.85rem",textAlign:"center",fontSize:"0.76rem"},children:item.urutan||0}),
                 (0,t.jsx)("td",{style:{padding:"0.55rem 0.85rem",textAlign:"right",whiteSpace:"nowrap"},children:(0,t.jsxs)("div",{style:{display:"inline-flex",gap:"0.3rem",alignItems:"center"},children:[
-                  (0,t.jsxs)("button",{type:"button",onClick:()=>openInternalGuideDirect(item,!1),style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",padding:"0.26rem 0.55rem",borderRadius:6,border:"1px solid rgba(202, 138, 4, 0.3)",background:"rgba(185, 28, 28, 0.12)",color:"#2563eb",fontSize:"0.72rem",fontWeight:700,cursor:"pointer"},children:[
+                  (0,t.jsxs)("button",{type:"button",onClick:()=>openInternalGuideDirect(item,!1),style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",padding:"0.26rem 0.55rem",borderRadius:6,border:"1px solid rgba(202, 138, 4, 0.3)",background:"rgba(185, 28, 28, 0.12)",color:"#b91c1c",fontSize:"0.72rem",fontWeight:700,cursor:"pointer"},children:[
                     (0,t.jsx)("i",{className:"VIDEO"===item.tipe?"pi pi-play":"pi pi-eye",style:{fontSize:"0.7rem"}}),
                     "VIDEO"===item.tipe?"Putar":"Buka"
                   ]}),
@@ -1310,7 +1310,7 @@ e.s(["default",0,function(){
                             (0,t.jsxs)("div",{style:{minWidth:0,flex:1},children:[
                               (0,t.jsx)("div",{style:{fontWeight:800,fontSize:"0.9rem",color:"var(--cas-text-primary)",lineHeight:1.35,wordBreak:"break-word"},children:item.judul}),
                               (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.4rem",flexWrap:"wrap",marginTop:"0.25rem",fontSize:"0.7rem",color:"var(--cas-text-muted)"},children:[
-                                (0,t.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",gap:"0.22rem",color:"#2563eb",fontWeight:700},children:[(0,t.jsx)("i",{className:"pi pi-verified",style:{fontSize:"0.66rem"}}),item.role_badge||"Semua Role RBAC"]}),
+                                (0,t.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",gap:"0.22rem",color:"#b91c1c",fontWeight:700},children:[(0,t.jsx)("i",{className:"pi pi-verified",style:{fontSize:"0.66rem"}}),item.role_badge||"Semua Role RBAC"]}),
                                 u(item.size)&&(0,t.jsxs)("span",{children:["- ",u(item.size)]})
                               ]})
                             ]})
@@ -1338,7 +1338,7 @@ e.s(["default",0,function(){
                                   type:"button",
                                   onClick:ev=>copyEncryptedShareLink(item,ev),
                                   title:"Salin tautan berbagi",
-                                  style:{padding:"0.28rem 0.5rem",borderRadius:6,border:"1px solid rgba(202, 138, 4, 0.3)",background:"rgba(37,99,235,0.1)",color:"#2563eb",fontSize:"0.7rem",fontWeight:700,cursor:"pointer",display:"inline-flex",alignItems:"center",gap:"0.25rem"},
+                                  style:{padding:"0.28rem 0.5rem",borderRadius:6,border:"1px solid rgba(202, 138, 4, 0.3)",background:"rgba(185, 28, 28,0.1)",color:"#b91c1c",fontSize:"0.7rem",fontWeight:700,cursor:"pointer",display:"inline-flex",alignItems:"center",gap:"0.25rem"},
                                   children:[(0,t.jsx)("i",{className:"pi pi-share-alt",style:{fontSize:"0.68rem"}})]
                                 }),
                                 isSuperAdmin&&canMutatePanduan&&!String(item.id).startsWith("builtin-")&&(0,t.jsx)("button",{
@@ -1367,7 +1367,7 @@ e.s(["default",0,function(){
             children:[
               (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.75rem",flexWrap:"wrap"},children:[
                 (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.55rem"},children:[
-                  (0,t.jsx)("span",{style:{width:"2.2rem",height:"2.2rem",borderRadius:9,background:"rgba(2,132,199,0.14)",color:"#0284c7",display:"inline-flex",alignItems:"center",justifyContent:"center"},children:(0,t.jsx)("i",{className:"pi pi-book",style:{fontSize:"1.1rem"}})}),
+                  (0,t.jsx)("span",{style:{width:"2.2rem",height:"2.2rem",borderRadius:9,background:"rgba(202, 138, 4,0.14)",color:"#b45309",display:"inline-flex",alignItems:"center",justifyContent:"center"},children:(0,t.jsx)("i",{className:"pi pi-book",style:{fontSize:"1.1rem"}})}),
                   (0,t.jsxs)("div",{children:[
                     (0,t.jsx)("div",{style:{fontWeight:800,fontSize:"1rem",color:"var(--cas-text-primary)"},children:"E-Book & Modul Bacaan Interaktif (Mode Baca Kontinu ala E-Book / Webtoon)"}),
                     (0,t.jsx)("div",{style:{fontSize:"0.76rem",color:"var(--cas-text-muted)"},children:"Pilih modul di bawah untuk langsung membaca dari atas ke bawah secara mulus tanpa mengunduh berkas PDF."})
@@ -1384,21 +1384,21 @@ e.s(["default",0,function(){
                   return(0,t.jsxs)("div",{
                     onClick:()=>openInternalGuideDirect(doc,!0),
                     className:"cms-card",
-                    style:{borderRadius:12,padding:"0.85rem 1rem",cursor:"pointer",border:isSelected?"2px solid #0284c7":"1px solid var(--cas-border)",background:isSelected?"rgba(2,132,199,0.06)":"var(--cas-card-bg)",display:"flex",flexDirection:"column",gap:"0.55rem"},
+                    style:{borderRadius:12,padding:"0.85rem 1rem",cursor:"pointer",border:isSelected?"2px solid #b45309":"1px solid var(--cas-border)",background:isSelected?"rgba(202, 138, 4,0.06)":"var(--cas-card-bg)",display:"flex",flexDirection:"column",gap:"0.55rem"},
                     children:[
                       (0,t.jsxs)("div",{style:{display:"flex",alignItems:"flex-start",gap:"0.6rem"},children:[
-                        (0,t.jsx)("span",{style:{width:"2.4rem",height:"2.4rem",borderRadius:10,background:isSelected?"#0284c7":"rgba(2,132,199,0.12)",color:isSelected?"#fff":"#0284c7",display:"inline-flex",alignItems:"center",justifyContent:"center",flex:"0 0 auto"},children:(0,t.jsx)("i",{className:"pi pi-book",style:{fontSize:"1rem"}})}),
+                        (0,t.jsx)("span",{style:{width:"2.4rem",height:"2.4rem",borderRadius:10,background:isSelected?"#b45309":"rgba(202, 138, 4,0.12)",color:isSelected?"#fff":"#b45309",display:"inline-flex",alignItems:"center",justifyContent:"center",flex:"0 0 auto"},children:(0,t.jsx)("i",{className:"pi pi-book",style:{fontSize:"1rem"}})}),
                         (0,t.jsxs)("div",{style:{minWidth:0,flex:1},children:[
                           (0,t.jsx)("div",{style:{fontWeight:800,fontSize:"0.86rem",color:"var(--cas-text-primary)",lineHeight:1.35},children:doc.judul}),
                           (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.35rem",flexWrap:"wrap",marginTop:"0.2rem",fontSize:"0.68rem",color:"var(--cas-text-muted)"},children:[
-                            (0,t.jsx)("span",{style:{fontWeight:700,color:"#0284c7"},children:doc.kategori||"Modul E-Book"}),
+                            (0,t.jsx)("span",{style:{fontWeight:700,color:"#b45309"},children:doc.kategori||"Modul E-Book"}),
                             u(doc.size)&&(0,t.jsxs)("span",{children:["- ",u(doc.size)]})
                           ]})
                         ]})
                       ]}),
                       doc.deskripsi&&(0,t.jsx)("div",{style:{fontSize:"0.75rem",color:"var(--cas-text-muted)",lineHeight:1.4,overflow:"hidden",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical"},children:doc.deskripsi}),
                       (0,t.jsxs)("div",{style:{marginTop:"auto",paddingTop:"0.45rem",borderTop:"1px solid var(--cas-border)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.4rem"},children:[
-                        (0,t.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",fontSize:"0.72rem",fontWeight:800,color:isSelected?"#0284c7":"#2563eb"},children:[
+                        (0,t.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",fontSize:"0.72rem",fontWeight:800,color:isSelected?"#b45309":"#b91c1c"},children:[
                           (0,t.jsx)("i",{className:isSelected?"pi pi-check-circle":"pi pi-book",style:{fontSize:"0.72rem"}}),
                           isSelected?"Sedang Dibaca di Bawah":"Baca di Reader Bawah"
                         ]}),
@@ -1414,7 +1414,7 @@ e.s(["default",0,function(){
                             type:"button",
                             onClick:ev=>copyEncryptedShareLink(doc,ev),
                             title:"Salin tautan berbagi",
-                            style:{padding:"0.24rem 0.5rem",borderRadius:6,border:"1px solid rgba(202, 138, 4, 0.3)",background:"rgba(37,99,235,0.1)",color:"#2563eb",fontSize:"0.68rem",fontWeight:700,cursor:"pointer"},
+                            style:{padding:"0.24rem 0.5rem",borderRadius:6,border:"1px solid rgba(202, 138, 4, 0.3)",background:"rgba(185, 28, 28,0.1)",color:"#b91c1c",fontSize:"0.68rem",fontWeight:700,cursor:"pointer"},
                             children:(0,t.jsx)("i",{className:"pi pi-share-alt",style:{fontSize:"0.66rem"}})
                           })
                         ]})
@@ -1498,21 +1498,21 @@ e.s(["default",0,function(){
               (0,t.jsx)("label",{style:{display:"block",fontSize:"0.78rem",fontWeight:700,color:"var(--cas-text-secondary)",marginBottom:"0.25rem"},children:"Tipe Berkas *"}),
               (0,t.jsxs)("select",{disabled:null!==formData.id||formSaving,value:formData.tipe,onChange:ev=>setFormData(s=>({...s,tipe:ev.target.value})),style:{width:"100%",height:"38px",padding:"0 0.75rem",borderRadius:8,border:"1px solid var(--cas-border-strong)",fontSize:"0.84rem",background:null!==formData.id?"var(--cas-surface-subtle)":"var(--cas-card-bg)",color:"var(--cas-text-primary)"},children:[
                 (0,t.jsx)("option",{value:"PDF",children:"Dokumen E-Book Panduan (PDF)"}),
-                (0,t.jsx)("option",{value:"VIDEO",children:"Video Tutorial (MP4/WebM)"})
+                (0,t.jsx)("option",{value:"VIDEO",children:"Video Tutorial"})
               ]})
             ]}),
             (0,t.jsxs)("div",{children:[
               (0,t.jsx)("label",{style:{display:"block",fontSize:"0.78rem",fontWeight:700,color:"var(--cas-text-secondary)",marginBottom:"0.25rem"},children:null!==formData.id?"Ganti Berkas (Opsional — Maks 1 GB)":"Pilih Berkas Panduan (Maks 1 GB) *"}),
               (0,t.jsx)("input",{type:"file",disabled:formSaving,accept:"VIDEO"===formData.tipe?"video/*":"application/pdf",onChange:ev=>{let fObj=ev.target.files?.[0]||null;setFormFile(fObj);if(fObj){setTotalBytes(fObj.size||0),setUploadedBytes(0),setUploadProgress(0)}},style:{width:"100%",fontSize:"0.8rem"}}),
-              formFile&&!formSaving&&(0,t.jsxs)("div",{style:{marginTop:"0.38rem",padding:"0.42rem 0.68rem",borderRadius:8,background:"rgba(37,99,235,0.08)",border:"1px solid rgba(202, 138, 4, 0.3)",fontSize:"0.75rem",color:"var(--cas-text-secondary)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem",flexWrap:"wrap"},children:[
+              formFile&&!formSaving&&(0,t.jsxs)("div",{style:{marginTop:"0.38rem",padding:"0.42rem 0.68rem",borderRadius:8,background:"rgba(185, 28, 28,0.08)",border:"1px solid rgba(202, 138, 4, 0.3)",fontSize:"0.75rem",color:"var(--cas-text-secondary)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem",flexWrap:"wrap"},children:[
                 (0,t.jsxs)("span",{style:{fontWeight:700,color:"var(--cas-text-primary)",wordBreak:"break-all",display:"inline-flex",alignItems:"center",gap:"0.35rem"},children:[(0,t.jsx)("i",{className:"pi pi-paperclip"}),formFile.name]}),
-                (0,t.jsx)("span",{style:{fontWeight:800,color:"#2563eb",fontFamily:"monospace"},children:fmtMbId(formFile.size)})
+                (0,t.jsx)("span",{style:{fontWeight:800,color:"#b91c1c",fontFamily:"monospace"},children:fmtMbId(formFile.size)})
               ]})
             ]}),
-            formSaving&&formFile&&(0,t.jsxs)("div",{style:{padding:"0.85rem 1rem",borderRadius:12,background:"rgba(37,99,235,0.06)",border:"1px solid rgba(185, 28, 28, 0.28)",display:"grid",gap:"0.55rem"},children:[
+            formSaving&&formFile&&(0,t.jsxs)("div",{style:{padding:"0.85rem 1rem",borderRadius:12,background:"rgba(185, 28, 28,0.06)",border:"1px solid rgba(185, 28, 28, 0.28)",display:"grid",gap:"0.55rem"},children:[
               (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem"},children:[
-                (0,t.jsxs)("span",{style:{fontSize:"0.8rem",fontWeight:800,color:"#1d4ed8",display:"inline-flex",alignItems:"center",gap:"0.35rem"},children:[(0,t.jsx)("i",{className:"pi pi-spin pi-spinner"}),uploadProgress<100?"Mengunggah berkas ke server CAS...":"Menyimpan ke storage MinIO..."]}),
-                (0,t.jsxs)("span",{style:{fontFamily:"monospace",fontSize:"0.78rem",fontWeight:800,color:"#1d4ed8"},children:[uploadProgress,"%"]})
+                (0,t.jsxs)("span",{style:{fontSize:"0.8rem",fontWeight:800,color:"#b91c1c",display:"inline-flex",alignItems:"center",gap:"0.35rem"},children:[(0,t.jsx)("i",{className:"pi pi-spin pi-spinner"}),uploadProgress<100?"Mengunggah berkas ke server CAS...":"Menyimpan ke storage MinIO..."]}),
+                (0,t.jsxs)("span",{style:{fontFamily:"monospace",fontSize:"0.78rem",fontWeight:800,color:"#b91c1c"},children:[uploadProgress,"%"]})
               ]}),
               (0,t.jsx)("div",{style:{width:"100%",height:"10px",borderRadius:999,background:"#e2e8f0",overflow:"hidden"},children:(0,t.jsx)("div",{style:{width:`${Math.max(4,uploadProgress)}%`,height:"100%",background:"#b91c1c"}})}),
               (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",fontSize:"0.74rem",fontFamily:"monospace"},children:[

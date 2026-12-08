@@ -690,7 +690,7 @@ e.s(["default", 0, function() {
                                 className: "cms-page-title",
                                 style: { display: "flex", alignItems: "center", gap: "0.6rem", margin: 0, fontSize: "1.35rem", fontWeight: 800, color: "var(--cas-text-primary, #0f172a)" },
                                 children: [
-                                    (0, t.jsx)("i", { className: "pi pi-file-edit", style: { fontSize: "1.4rem", color: "#2563eb" } }),
+                                    (0, t.jsx)("i", { className: "pi pi-file-edit", style: { fontSize: "1.4rem", color: "#b91c1c" } }),
                                     "Penyusunan & Analisis Laporan Anev CT/CC"
                                 ]
                             }),
@@ -970,7 +970,7 @@ e.s(["default", 0, function() {
                                                                                 // Info Banner
                                                                                 (0, t.jsx)("div", {
                                                                                     className: "kp-modal-tip",
-                                                                                    style: { fontSize: "0.75rem", color: "#2563eb", background: "rgba(37, 99, 235, 0.1)", border: "1px solid rgba(185, 28, 28, 0.28)", borderRadius: "8px", padding: "0.65rem 0.85rem", lineHeight: 1.4 },
+                                                                                    style: { fontSize: "0.75rem", color: "#b91c1c", background: "rgba(185, 28, 28, 0.1)", border: "1px solid rgba(185, 28, 28, 0.28)", borderRadius: "8px", padding: "0.65rem 0.85rem", lineHeight: 1.4 },
                                                                                     children: "\u26A1 Periode menentukan rentang tanggal pelaporan atau kejadian perkara yang akan dievaluasi kinerjanya."
                                                                                 })
                                                                             ]
@@ -1336,7 +1336,7 @@ e.s(["default", 0, function() {
                                                 (0, t.jsxs)("td", {
                                                     style: { padding: "0.75rem", fontWeight: 700, color: "var(--cas-text-primary, #0f172a)" },
                                                     children: [
-                                                        (0, t.jsx)("i", { className: "pi pi-file-word", style: { color: "#2563eb", marginRight: "0.5rem" } }),
+                                                        (0, t.jsx)("i", { className: "pi pi-file-word", style: { color: "#b91c1c", marginRight: "0.5rem" } }),
                                                         doc.title
                                                     ]
                                                 }),
@@ -1378,8 +1378,8 @@ e.s(["default", 0, function() {
                                                             borderRadius: "4px",
                                                             fontSize: "0.7rem",
                                                             fontWeight: 700,
-                                                            background: doc.status === "FINAL" ? "#dcfce7" : "#eff6ff",
-                                                            color: doc.status === "FINAL" ? "#166534" : "#1d4ed8"
+                                                            background: doc.status === "FINAL" ? "#dcfce7" : "rgba(185, 28, 28, 0.08)",
+                                                            color: doc.status === "FINAL" ? "#166534" : "#b91c1c"
                                                         },
                                                         children: doc.status || "DRAFT"
                                                     })
