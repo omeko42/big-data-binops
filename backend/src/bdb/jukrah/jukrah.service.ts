@@ -4676,11 +4676,11 @@ export class JukrahService {
         const uaMeta = this.parseUserAgentMeta(uaHeader);
 
         const uRows = await this.dataSource.query(
-            `SELECT u.id, u.name, u.username, u.callsign, u.email, u.email_polri, u.role_bdb,
+            `SELECT u.id, u.name, u.username, NULL::text AS callsign, u.email, u.email_polri, u.role_bdb,
                     u.local_password_enabled, u.email_otp_required, u.pin_required,
                     u.totp, (u.totp_secret IS NOT NULL AND u.totp_secret <> '') AS has_totp_secret,
                     u.last_login_method, u.last_login_at, u.social_media,
-                    COALESCE(s.nama_singkat, s.nama, 'Robinopsnal Bareskrim Polri') AS satker_nama
+                    COALESCE(s.nama_singkat, 'Robinopsnal Bareskrim Polri') AS satker_nama
              FROM auth_users u
              LEFT JOIN bdb_satker s ON s.id = u.scope_satker_id
              WHERE u.id = $1

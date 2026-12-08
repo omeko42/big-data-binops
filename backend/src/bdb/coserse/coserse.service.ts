@@ -4766,13 +4766,13 @@ export class CoserseService implements OnApplicationBootstrap {
             text.endsWith('?');
         if (isCapabilityQuestion) {
             return (
-                `Bisa ${handle}! Saya bisa membantu memperbarui status Laporan Polisi (Lidik, Sidik, SPDP, Tahap I, P-19, P-21, Tahap II, hingga SP3/RJ).\n\n` +
-                `Silakan sebutkan **Nomor LP** dan **status targetnya** (atau unggah dokumen mindik \`.docx\`/\`.pdf\`/gambar). Sebelum tersimpan ke database, sistem akan menampilkan kartu konfirmasi interaktif untuk Anda setujui terlebih dahulu.`
+                `Bisa banget ${handle}! Saya bisa bantu perbarui status Laporan Polisi (Lidik, Sidik, SPDP, Tahap I, P-19, P-21, Tahap II, sampai SP3/RJ).\n\n` +
+                `Sebutin aja **Nomor LP** dan **status targetnya** (atau kirim berkas mindik \`.docx\`/\`.pdf\`/gambar). Nanti sebelum saya simpan, saya konfirmasi dulu ke kamu.`
             );
         }
         return (
-            `Siap ${handle}, untuk memproses pembaruan status, saya belum melihat **Nomor LP** yang dimaksud.\n\n` +
-            `Mohon sebutkan **Nomor LP lengkap** beserta **status targetnya** (atau unggah dokumen mindik \`.docx\`/\`.pdf\`/gambar) agar saya dapat menyiapkan kartu konfirmasi sebelum disimpan ke database.`
+            `Siap ${handle}, saya belum lihat **Nomor LP** yang mau diupdate.\n\n` +
+            `Boleh sebutkan **Nomor LP lengkapnya** sama **status targetnya** (atau kirim berkas mindik \`.docx\`/\`.pdf\`/gambar), nanti langsung saya siapkan konfirmasinya.`
         );
     }
 

@@ -10,6 +10,7 @@ import { CoserseKnowledgeService } from './coserse-knowledge.service';
 import { CoserseLlmService } from './coserse-llm.service';
 import { CoserseQuotaService } from './coserse-quota.service';
 import { CoserseService } from './coserse.service';
+import { MinioService } from '../kerma/minio.service';
 
 // Load production Coserse overrides from .env.coserse if present (without overriding explicit env)
 try {
@@ -57,7 +58,7 @@ try {
 @Module({
     imports: [AuthModule],
     controllers: [CoserseController],
-    providers: [CoserseService, CoserseQuotaService, CoserseLlmService, CoserseDocParserService, CoserseKnowledgeService, AuditService],
+    providers: [CoserseService, CoserseQuotaService, CoserseLlmService, CoserseDocParserService, CoserseKnowledgeService, AuditService, MinioService],
     exports: [CoserseService, CoserseQuotaService, CoserseLlmService, CoserseDocParserService, CoserseKnowledgeService]
 })
 export class CoserseModule {}

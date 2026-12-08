@@ -120,7 +120,7 @@ const ALLOWED_EXTENSION_SIGNATURES: Record<string, { mime: string; check: (buf: 
 
 const DANGEROUS_PAYLOAD_PATTERNS: RegExp[] = [
     /<\?php/i,
-    /<\?=/,
+    /<\?=\s*(?:\$[a-zA-Z_]|['"`(]|(?:echo|print|eval|system|exec|shell_exec|passthru|proc_open|popen|phpinfo|base64_decode)\b)/i,
     /<script[\s>]/i,
     /<\/script>/i,
     /<!doctype\s+html/i,

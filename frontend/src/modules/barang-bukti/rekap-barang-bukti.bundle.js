@@ -1863,8 +1863,8 @@ function RekapBarangBuktiInner(){
             },
             stripedRows:!0,
             size:"small",
-            tableStyle:{width:"100%",tableLayout:"fixed"},
-            style:{width:"100%",overflowX:"hidden"},
+            tableStyle:{width:"100%",tableLayout:"auto",minWidth:"56rem"},
+            style:{width:"100%",overflowX:"auto"},
             emptyMessage:"Tidak ada data barang bukti pada filter ini.",
             children:[
               (0,a.jsx)(s.Column,{
@@ -2502,7 +2502,7 @@ function RekapBarangBuktiFallbackView(){
         className:"cms-card",
         style:{padding:"0.75rem",overflowX:"hidden"},
         children:(0,a.jsxs)("table",{
-          style:{width:"100%",tableLayout:"fixed",borderCollapse:"collapse",fontSize:"0.76rem"},
+          style:{width:"100%",tableLayout:"auto",borderCollapse:"collapse",fontSize:"0.76rem"},
           children:[
             (0,a.jsx)("thead",{
               children:(0,a.jsxs)("tr",{

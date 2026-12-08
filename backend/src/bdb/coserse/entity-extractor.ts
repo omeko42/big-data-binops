@@ -81,7 +81,16 @@ const INDONESIAN_STOPWORDS = new Set<string>([
     'pptx', 'powerpoint', 'presentasi', 'slide', 'excel', 'xlsx', 'xls', 'spreadsheet',
     'tabel', 'tabelnya', 'urutkan', 'urut', 'urutan', 'sorting', 'sort', 'terbaru', 'terlama',
     'terbanyak', 'tadi', 'barusan', 'sebelumnya', 'grup', 'kelompok', 'fokus', 'fokuskan',
-    'pilih', 'pilihkan', 'konteks'
+    'pilih', 'pilihkan', 'konteks',
+    // Casual chat fillers (bahasa santai) -- WAJIB dibuang agar tidak ikut jadi token nama
+    // (kasus: "ada gak Masdar syaman SHOLEH bro disini terlibat apa gitu").
+    'gak', 'ga', 'gk', 'nggak', 'ngga', 'enggak', 'engga', 'kagak', 'tdk', 'ndak',
+    'disini', 'sini', 'situ', 'sana', 'disitu', 'disana', 'kesini', 'kesana',
+    'gitu', 'gini', 'begitu', 'begini', 'gimana', 'gmn', 'bgmn', 'apaan', 'ngapain',
+    'sih', 'kok', 'kek', 'kayak', 'emang', 'memang', 'dah', 'udah', 'udh', 'sdh', 'blm',
+    'lu', 'lo', 'loe', 'elu', 'gua', 'gue', 'gw', 'ane', 'tau', 'tahu', 'kira', 'kirain',
+    'sebenarnya', 'sebenernya', 'beneran', 'bener', 'benar', 'kali', 'mungkin', 'tolongin',
+    'cekin', 'cariin', 'liat', 'liatin', 'lihatin', 'kasih', 'kasi', 'mau', 'pengen', 'ingin'
 ]);
 
 export function detectPromptInjection(rawText: string): SecurityAlertInfo {

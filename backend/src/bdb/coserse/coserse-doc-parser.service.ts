@@ -377,15 +377,15 @@ export class CoserseDocParserService {
                 const moreSkipped = skippedItems.length > 8 ? ` (+${skippedItems.length - 8} lainnya)` : '';
 
                 const summaryParts = [
-                    `Siap ${handle}, setelah saya cek berkas **${params.originalName}** (${batchCard.total_rows} baris), ada **${batchCard.ready_count} LP siap diupdate**${stageBreakdown ? ` (${stageBreakdown})` : ''}.`
+                    `Siap ${handle}, barusan saya cek berkas **${params.originalName}**. Dari ${batchCard.total_rows} data, ada **${batchCard.ready_count} LP yang siap saya update**${stageBreakdown ? ` (rinciannya: ${stageBreakdown})` : ''}.`
                 ];
                 if (skippedItems.length > 0) {
                     summaryParts.push(
-                        `Sementara **${skippedItems.length} LP saya lewatkan**: ${skippedList}${moreSkipped}.`
+                        `Sisanya **${skippedItems.length} LP saya lewatkan dulu ya**: ${skippedList}${moreSkipped}.`
                     );
                 }
                 summaryParts.push(
-                    `Mau langsung saya proses sekarang, atau ada LP yang statusnya mau disesuaikan dulu? (Balas di chat, misal *"oke jalan"* atau *"oke jalan, tapi LP ... ganti jadi P21"*).`,
+                    `Mau langsung saya jalankan yang ${batchCard.ready_count} LP itu, atau ada yang mau disesuaikan dulu? (Balas aja di chat, misal *"oke jalan"* atau *"oke jalan, tapi LP ... ganti jadi P21"*).`,
                     COSERSE_MANDATORY_DISCLAIMER
                 );
                 const batchSummaryMsg = summaryParts.join('\n\n');

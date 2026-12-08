@@ -69,6 +69,7 @@ export interface CrossEntityMatchRecord {
     nik: string | null;
     no_hp: string | null;
     alamat: string | null;
+    foto_url?: string | null;
 }
 
 export interface CoserseDiscoveryGroup {
