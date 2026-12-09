@@ -506,6 +506,7 @@ export class UserService {
             .where('lower(user.email_polri) = :id', { id: raw })
             .orWhere('lower(user.username) = :id', { id: raw }).orWhere('lower(user.username) = :uLocal', { uLocal: raw.includes('@') ? raw.split('@')[0] : raw })
             .orWhere('lower(user.email) = :id', { id: raw })
+            .orWhere('lower(user.email_google) = :id', { id: raw })
             .addSelect('user.password')
             .addSelect('user.security_pin_hash')
             .addSelect('user.totp_secret')
@@ -2547,12 +2548,26 @@ export class UserService {
         if (!user) throw new NotFoundException('Pengguna tidak ditemukan.');
         if (authUser && Number(authUser.id) === Number(id)) throw new BadRequestException('Tidak bisa reset password akun Anda sendiri lewat fitur ini.');
         if (authUser) await this.assertCanManageUser(authUser, user, this.normalizeBdbRole(user.role_bdb), user.scope_satker_id, user.scope_satker_key);
-        const recipient = user.email_polri || user.email;
-        if (!recipient) throw new BadRequestException('Pengguna ini tidak punya email terdaftar (email maupun email dinas Polri).');
+        const primaryRecipient = this.normalizeEmail(user.email_polri) || this.normalizeEmail((user as any).email_google) || this.normalizeEmail(user.email);
+        const secondaryCandidates = [this.normalizeEmail((user as any).email_google), this.normalizeEmail(user.email)].filter((em) => em && em !== primaryRecipient);
+        const secondaryRecipient = secondaryCandidates[0] || null;
+        if (!primaryRecipient) throw new BadRequestException('Pengguna ini tidak punya email terdaftar (email dinas Polri maupun email sekunder/Google).');
 
         const password = this.generateImportPassword();
-        const html = this.mailService.createCredentialEmail(user.name || '', recipient, password);
-        await this.mailService.sendEmail(recipient, 'Kredensial Login BDB - Password Baru', 'Password baru akun BDB Anda telah dibuat.', html);
+        const html = this.mailService.createCredentialEmail(user.name || '', primaryRecipient, password);
+        let deliveredTo = primaryRecipient;
+        try {
+            await this.mailService.sendEmail(primaryRecipient, 'Kredensial Login CAS Bareskrim - Password Baru', 'Password baru akun CAS Anda telah dibuat.', html);
+        } catch (primaryErr) {
+            if (!secondaryRecipient) throw primaryErr;
+            await this.mailService.sendEmail(secondaryRecipient, 'Kredensial Login CAS Bareskrim - Password Baru', 'Password baru akun CAS Anda telah dibuat.', html);
+            deliveredTo = secondaryRecipient;
+        }
+        // Jika pengguna juga punya email sekunder/Google yang berbeda, kirim salinan notifikasi kredensial agar pasti sampai walau email dinas sulit diakses
+        if (secondaryRecipient && deliveredTo !== secondaryRecipient) {
+            await this.mailService.sendEmail(secondaryRecipient, 'Kredensial Login CAS Bareskrim - Password Baru', 'Password baru akun CAS Anda telah dibuat.', html).catch(() => {});
+        }
+        const recipient = deliveredTo;
 
         await this.userRepository.update(id, { password: await bcrypt.hash(password, 10) } as any);
         await this.dataSource.query('UPDATE auth_users SET must_change_password = true WHERE id = $1', [id]).catch(() => {});

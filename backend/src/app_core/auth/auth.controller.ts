@@ -90,10 +90,10 @@ export class AuthController {
         }
     }
 
-    /** Kirim ulang OTP login (mis. kode lama kedaluwarsa) -- tidak perlu password lagi, cukup otp_id lama. */
+    /** Kirim ulang OTP login (mis. kode lama kedaluwarsa atau pindah ke email sekunder/Google) -- tidak perlu password lagi. */
     @Post('resend-login-otp')
-    async resendLoginOtp(@Body() dto: { otp_id?: string }, @Res() res) {
-        return res.sendSuccess(await this.authService.resendLoginOtp(dto?.otp_id || ''));
+    async resendLoginOtp(@Body() dto: { otp_id?: string; target_email?: string }, @Res() res) {
+        return res.sendSuccess(await this.authService.resendLoginOtp(dto?.otp_id || '', dto?.target_email));
     }
 
     @Post('refresh-token')

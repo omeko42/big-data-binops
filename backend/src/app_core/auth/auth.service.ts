@@ -102,42 +102,69 @@ export class AuthService {
         return payload;
     }
 
-    /** OTP login SELALU dikirim ke email dinas Polri (bukan gmail/alias lain) -- konsisten dgn identitas resmi akun. */
-    private async sendLoginOtp(user: User) {
-        const emailPolri = this.normalizeEmail(user.email_polri);
-        if (!emailPolri) {
+    private resolveUserEmails(user: User, preferred?: string) {
+        const emailDinas = this.normalizeEmail(user.email_polri);
+        const candidates = [this.normalizeEmail((user as any).email_google), this.normalizeEmail(user.email)].filter(Boolean);
+        const emailSekunder = candidates.find((em) => em !== emailDinas) || '';
+        const pref = String(preferred || '').trim().toLowerCase();
+        let target = emailDinas || emailSekunder;
+        if (pref === 'sekunder' || pref === 'google' || pref === 'secondary') {
+            target = emailSekunder || emailDinas;
+        } else if (pref === 'dinas' || pref === 'polri') {
+            target = emailDinas || emailSekunder;
+        } else if (pref && pref.includes('@') && (pref === emailDinas || pref === emailSekunder)) {
+            target = pref;
+        }
+        const mask = (em: string) => (em ? em.replace(/^(.)(.*)(@.*)$/, (_, a, b, c) => a + '*'.repeat(Math.max(b.length, 3)) + c) : null);
+        return {
+            target,
+            emailDinas: emailDinas || null,
+            emailSekunder: emailSekunder || null,
+            targetMasked: mask(target),
+            emailDinasMasked: mask(emailDinas),
+            emailSekunderMasked: mask(emailSekunder)
+        };
+    }
+
+    /** OTP login mendukung Email Dinas (@polri.go.id) MAUPUN Email Sekunder/Google yang terhubung di profil akun. */
+    private async sendLoginOtp(user: User, targetChoice?: string) {
+        const resolved = this.resolveUserEmails(user, targetChoice);
+        if (!resolved.target) {
             throw new BadRequestException({
-                errors: { email: ['Email dinas Polri (@polri.go.id) belum diisi di akun ini. Hubungi superadmin untuk melengkapi.'] }
+                errors: { email: ['Belum ada alamat email (dinas @polri.go.id maupun email sekunder/Google) di akun ini. Hubungi admin untuk melengkapi.'] }
             });
         }
 
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
         const hashedOtp = await bcrypt.hash(otp, 10);
-        const expiredAt = new Date(Date.now() + 120 * 1000);
+        const expiredAt = new Date(Date.now() + 300 * 1000);
         const otpId = this.encryptSecurityPayload({
             action: 'login',
             user_id: Number(user.id),
-            email: emailPolri,
+            email: resolved.target,
             otp: hashedOtp,
             expired_at: expiredAt.toISOString()
         });
 
         const htmlContent = this.mailService.createOtpEmail(otp);
-        await this.mailService.sendEmail(emailPolri, 'BIG DATA BINOPS Security OTP', 'login otp', htmlContent);
+        await this.mailService.sendEmail(resolved.target, 'BIG DATA BINOPS — Kode OTP Login', `Kode OTP login CAS Anda: ${otp} (berlaku 5 menit).`, htmlContent);
 
         return {
             otp_id: otpId,
             requires_otp: true,
             expired_at: expiredAt.toISOString(),
             expires_at: expiredAt.toISOString(),
-            resend_available_at: expiredAt.toISOString(),
-            cooldown_seconds: 120,
-            otp_email: emailPolri
+            resend_available_at: new Date(Date.now() + 60 * 1000).toISOString(),
+            cooldown_seconds: 60,
+            otp_email: resolved.target,
+            otp_email_masked: resolved.targetMasked,
+            email_polri_masked: resolved.emailDinasMasked,
+            email_sekunder_masked: resolved.emailSekunderMasked
         };
     }
 
-    /** Kirim ulang OTP login -- dipakai kalau kode lama sudah kedaluwarsa/hilang. Tidak perlu password lagi. */
-    async resendLoginOtp(otpId: string) {
+    /** Kirim ulang OTP login -- bisa pilih ganti target ke Email Dinas atau Email Sekunder/Google. */
+    async resendLoginOtp(otpId: string, targetChoice?: string) {
         const payload = this.decryptSecurityPayloadRaw(otpId);
         if (payload.action !== 'login') {
             throw new BadRequestException({
@@ -145,12 +172,18 @@ export class AuthService {
             });
         }
         const user = await this.dataSource.getRepository(User).findOne({ where: { id: Number(payload.user_id) } });
-        if (!user || this.normalizeEmail(user.email_polri) !== this.normalizeEmail(payload.email)) {
+        if (!user) {
             throw new BadRequestException({
                 errors: { otp_token: ['Sesi OTP tidak valid'] }
             });
         }
-        return this.sendLoginOtp(user);
+        const allowed = [this.normalizeEmail(user.email_polri), this.normalizeEmail((user as any).email_google), this.normalizeEmail(user.email)].filter(Boolean);
+        if (!allowed.includes(this.normalizeEmail(payload.email))) {
+            throw new BadRequestException({
+                errors: { otp_token: ['Sesi OTP tidak valid'] }
+            });
+        }
+        return this.sendLoginOtp(user, targetChoice || payload.email);
     }
 
     private otpRateLimits = new Map<string, { lastSentAt: number; attempts: number; windowStart: number }>();
@@ -200,22 +233,18 @@ export class AuthService {
     private async createSecurityOtp(user: User, action: string, targetChoice?: string) {
         const rateLimitKey = `sec_otp:${user.id}:${action}`;
         this.checkOtpRateLimit(rateLimitKey);
-        let email = this.normalizeEmail(user.email_polri || user.email);
-        if (targetChoice === 'sekunder' && user.email) {
-            email = this.normalizeEmail(user.email);
-        } else if (targetChoice === 'dinas' && user.email_polri) {
-            email = this.normalizeEmail(user.email_polri);
-        }
+        const resolved = this.resolveUserEmails(user, targetChoice);
+        const email = resolved.target;
 
         if (!email) {
             throw new BadRequestException({
-                errors: { email: ['Email akun belum tersedia'] }
+                errors: { email: ['Email akun belum tersedia (dinas maupun sekunder/Google)'] }
             });
         }
 
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
         const hashedOtp = await bcrypt.hash(otp, 10);
-        const expiredAt = new Date(Date.now() + 120 * 1000);
+        const expiredAt = new Date(Date.now() + 300 * 1000);
         const otpId = this.encryptSecurityPayload({
             action,
             user_id: Number(user.id),
@@ -225,21 +254,19 @@ export class AuthService {
         });
 
         const htmlContent = this.mailService.createOtpEmail(otp);
-        await this.mailService.sendEmail(email, 'BIG DATA BINOPS Security OTP', 'security otp', htmlContent);
-
-        const mask = (em: string) => em ? em.replace(/^(.)(.*)(@.*)$/, (_, a, b, c) => a + '*'.repeat(Math.max(b.length, 3)) + c) : null;
+        await this.mailService.sendEmail(email, 'BIG DATA BINOPS — Kode Verifikasi Keamanan (OTP)', `Kode OTP keamanan CAS Anda: ${otp} (berlaku 5 menit).`, htmlContent);
 
         return {
             otp_id: otpId,
             requires_otp: true,
             expired_at: expiredAt.toISOString(),
             expires_at: expiredAt.toISOString(),
-            resend_available_at: expiredAt.toISOString(),
-            cooldown_seconds: 120,
+            resend_available_at: new Date(Date.now() + 60 * 1000).toISOString(),
+            cooldown_seconds: 60,
             sent_to: email,
-            sent_to_masked: mask(email),
-            email_polri_masked: mask(user.email_polri),
-            email_sekunder_masked: mask(user.email)
+            sent_to_masked: resolved.targetMasked,
+            email_polri_masked: resolved.emailDinasMasked,
+            email_sekunder_masked: resolved.emailSekunderMasked
         };
     }
 
@@ -252,9 +279,12 @@ export class AuthService {
         }
 
         const pEmail = this.normalizeEmail(payload.email);
-        const uEmail = this.normalizeEmail(user.email);
-        const uEmailPolri = this.normalizeEmail(user.email_polri);
-        if (payload.action !== action || Number(payload.user_id) !== Number(user.id) || (pEmail !== uEmail && pEmail !== uEmailPolri)) {
+        const allowedEmails = [
+            this.normalizeEmail(user.email),
+            this.normalizeEmail(user.email_polri),
+            this.normalizeEmail((user as any).email_google)
+        ].filter(Boolean);
+        if (payload.action !== action || Number(payload.user_id) !== Number(user.id) || !allowedEmails.includes(pEmail)) {
             throw new BadRequestException({
                 errors: { otp_token: ['OTP tidak sesuai untuk tindakan ini'] }
             });
@@ -281,7 +311,8 @@ export class AuthService {
      */
     private async finishLoginAfterFactors(user: User, result: any, method: string): Promise<any> {
         const globalOtpRequired = await this.systemSetting.isLoginOtpRequired();
-        const perUserOtpRequired = Boolean((user as any).email_otp_required) && Boolean(this.normalizeEmail(user.email_polri));
+        const resolved = this.resolveUserEmails(user);
+        const perUserOtpRequired = Boolean((user as any).email_otp_required) && Boolean(resolved.target);
         if (globalOtpRequired || perUserOtpRequired) {
             const otp = await this.sendLoginOtp(user);
             return {
@@ -293,7 +324,10 @@ export class AuthService {
                 refresh_token: '',
                 otp_id: otp.otp_id,
                 expired_at: otp.expired_at,
-                otp_email: otp.otp_email
+                otp_email: otp.otp_email,
+                otp_email_masked: otp.otp_email_masked,
+                email_polri_masked: otp.email_polri_masked,
+                email_sekunder_masked: otp.email_sekunder_masked
             };
         }
         return this.createLoginSession(user, result, method);
@@ -732,7 +766,7 @@ export class AuthService {
         }
         console.timeEnd('Step 6: Resolve Satker');
 
-        const [scopeRowsMaster, policeRows] = await Promise.all([
+        const [scopeRowsMaster, policeRows, passkeyCountRows] = await Promise.all([
             this.dataSource.query(`
                 select id, satker_key, nama_satker_canonical, level, full_path
                 from bdb_satker_master
@@ -747,8 +781,12 @@ export class AuthService {
                 where lower(email) = any($1::text[])
                 order by id desc
                 limit 1
-                `, [[this.normalizeEmail(user.email), this.normalizeEmail(user.email_polri)].filter(Boolean)])
+                `, [[this.normalizeEmail(user.email), this.normalizeEmail(user.email_polri)].filter(Boolean)]),
+            this.dataSource
+                .query('select count(*)::int as cnt from auth_passkeys where user_id = $1', [Number(user.id)])
+                .catch(() => [{ cnt: 0 }])
         ]);
+        const passkeyCount = Number(passkeyCountRows?.[0]?.cnt || 0);
         let scopeRow = scopeRowsMaster[0];
         if (!scopeRow) {
             const bdbSatkerRows = await this.dataSource.query(`
@@ -807,8 +845,11 @@ export class AuthService {
             social_media: user.social_media || policeProfile?.social_media || {},
             two_factor_required: user.two_factor_required,
             email_otp_required: (await this.systemSetting.isLoginOtpRequired()) || Boolean(user.email_otp_required),
+            email_otp_user_enabled: Boolean(user.email_otp_required),
             totp_enabled: Boolean(user.totp_secret || user.totp),
             pin_required: Boolean(user.pin_required),
+            passkey_count: passkeyCount,
+            has_any_2fa: Boolean(user.totp_secret || user.totp || user.pin_required || user.email_otp_required || passkeyCount > 0),
             satker: satker,
             Organisasi: user.Organisasi,
             role: {
@@ -1512,7 +1553,18 @@ export class AuthService {
                 });
             }
 
-            await this.validateSecurityOtp(user, action, dto?.otp_id, dto?.otp_token);
+            let verified = false;
+            if (dto?.otp_id && dto?.otp_token) {
+                await this.validateSecurityOtp(user, action, dto.otp_id, dto.otp_token);
+                verified = true;
+            } else if (dto?.password && user.password && (await bcrypt.compare(String(dto.password), String(user.password)))) {
+                verified = true;
+            }
+            if (!verified) {
+                throw new BadRequestException({
+                    errors: { password: ['Verifikasi gagal: Masukkan kata sandi akun Anda yang benar atau kode OTP verifikasi'] }
+                });
+            }
 
             await userRepository.update(Number(user.id), {
                 pin_required: true,
@@ -1555,20 +1607,29 @@ export class AuthService {
             });
         }
 
-        const email = this.normalizeEmail(dto.email);
-        const user = await this.usersService.findByEmail(email);
+        const inputEmail = this.normalizeEmail(dto.email);
+        const user = await this.usersService.findByEmail(inputEmail);
         if (!user) {
             throw new BadRequestException({
                 errors: { email: ['email tidak ditemukan'] }
             });
         }
 
+        const resolved = this.resolveUserEmails(user, (dto as any)?.target_email || (inputEmail.includes('@') ? inputEmail : undefined));
+        const sendToEmail = resolved.target;
+        if (!sendToEmail) {
+            throw new BadRequestException({
+                errors: { email: ['Akun tidak memiliki alamat email terdaftar untuk menerima OTP'] }
+            });
+        }
+
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
         const hashedOtp = await bcrypt.hash(otp, 10);
-        const expiredAt = new Date(Date.now() + 120 * 1000);
+        const expiredAt = new Date(Date.now() + 300 * 1000);
         const payload = {
             action: 'forgot_password',
-            email,
+            user_id: Number(user.id),
+            email: sendToEmail,
             otp: hashedOtp,
             expired_at: expiredAt.toISOString()
         };
@@ -1584,11 +1645,15 @@ export class AuthService {
         const otp_id = iv.toString('base64') + ':' + encrypted;
         const htmlContent = this.mailService.createOtpEmail(otp);
 
-        await this.mailService.sendEmail(email, 'BIG DATA BINOPS Reset Password OTP', 'reset password otp', htmlContent);
+        await this.mailService.sendEmail(sendToEmail, 'BIG DATA BINOPS — OTP Reset Password', `Kode OTP reset password CAS Anda: ${otp} (berlaku 5 menit).`, htmlContent);
         return {
             otp_id,
             requires_otp: true,
-            message: 'OTP reset password berhasil dikirim'
+            sent_to: sendToEmail,
+            sent_to_masked: resolved.targetMasked,
+            email_polri_masked: resolved.emailDinasMasked,
+            email_sekunder_masked: resolved.emailSekunderMasked,
+            message: 'OTP reset password berhasil dikirim ke ' + (resolved.targetMasked || sendToEmail)
         };
     }
 
@@ -1602,7 +1667,7 @@ export class AuthService {
         }
 
         const payload = await this.falidationOtp(dto.otp_id, dto.otp_token);
-        if (payload.action !== 'forgot_password' || this.normalizeEmail(payload.email) !== email) {
+        if (payload instanceof Error || payload.action !== 'forgot_password') {
             throw new BadRequestException({
                 errors: { otp_token: ['OTP tidak sesuai untuk reset password akun ini'] }
             });
@@ -1613,19 +1678,37 @@ export class AuthService {
         await queryRunner.startTransaction();
 
         try {
-            const user = await queryRunner.manager
+            const qb = queryRunner.manager
                 .getRepository(User)
                 .createQueryBuilder('user')
-                .addSelect('user.password')
-                .where('lower(user.email) = :email', { email })
-                .orWhere('lower(user.email_google) = :email', { email })
-                .orWhere('lower(user.email_polri) = :email', { email })
-                .orWhere('lower(user.email_polri) = :email', { email })
-                .getOne();
+                .addSelect('user.password');
+            if (payload.user_id) {
+                qb.where('user.id = :uid', { uid: Number(payload.user_id) });
+            } else {
+                const lookupEmail = this.normalizeEmail(payload.email || email);
+                qb.where('lower(user.email) = :email', { email: lookupEmail })
+                    .orWhere('lower(user.email_google) = :email', { email: lookupEmail })
+                    .orWhere('lower(user.email_polri) = :email', { email: lookupEmail })
+                    .orWhere('lower(user.username) = :email', { email: lookupEmail });
+            }
+            const user = await qb.getOne();
 
             if (!user) {
                 throw new BadRequestException({
                     errors: { email: ['email tidak ditemukan'] }
+                });
+            }
+
+            const validIdentifiers = [
+                this.normalizeEmail(payload.email),
+                this.normalizeEmail(user.email),
+                this.normalizeEmail(user.email_google),
+                this.normalizeEmail(user.email_polri),
+                this.normalizeEmail(user.username)
+            ].filter(Boolean);
+            if (email && !validIdentifiers.includes(email)) {
+                throw new BadRequestException({
+                    errors: { otp_token: ['OTP tidak sesuai untuk reset password akun ini'] }
                 });
             }
 

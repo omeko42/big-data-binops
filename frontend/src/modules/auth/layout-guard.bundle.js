@@ -6563,7 +6563,7 @@ function parseDeviceSessionInfo(){
   };
 }
 
-function CasKeamananPengaturanFullPage({user:curUser}){
+function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
   const router=(0,r.useRouter)();
   const[tab,setTab]=(0,t.useState)("keamanan_mandiri");
   const[secUser,setSecUser]=(0,t.useState)(curUser||null);
@@ -6588,8 +6588,10 @@ function CasKeamananPengaturanFullPage({user:curUser}){
   const[wizCode,setWizCode]=(0,t.useState)("");
   const[wizOtpId,setWizOtpId]=(0,t.useState)("");
   const[wizSentTo,setWizSentTo]=(0,t.useState)("");
+  const[wizTargetEmail,setWizTargetEmail]=(0,t.useState)("dinas");
   const[wizTotpData,setWizTotpData]=(0,t.useState)(null);
   const[wizLoading,setWizLoading]=(0,t.useState)(!1);
+  const setupAppliedRef=(0,t.useRef)("");
   const[clientEnv,setClientEnv]=(0,t.useState)(()=>parseDeviceSessionInfo());
   const[prefs,setPrefs]=(0,t.useState)(()=>{
     try{return JSON.parse(localStorage.getItem("cas_security_prefs")||"null")||{default_audience:"public",show_online:!0,ticker_enabled:!0};}catch{return{default_audience:"public",show_online:!0,ticker_enabled:!0};}
@@ -6610,11 +6612,12 @@ function CasKeamananPengaturanFullPage({user:curUser}){
         ...aData,
         ...pData,
         local_password_enabled:Boolean(aData.local_password_enabled||pData.local_password_enabled||!0),
-        email_otp_required:Boolean(aData.email_otp_required??pData.email_otp_required),
+        email_otp_required:Boolean(aData.email_otp_user_enabled??aData.email_otp_required??pData.email_otp_required),
         pin_required:Boolean(aData.pin_required??pData.pin_required),
         totp_enabled:Boolean(aData.totp_enabled??pData.totp_enabled)
       }));
       if(Array.isArray(pkRes?.data?.data))setPasskeys(pkRes.data.data);
+      try{window.dispatchEvent(new Event("cas-2fa-updated"));}catch{}
     }catch{}
   },[curUser]);
 
@@ -6678,6 +6681,29 @@ function CasKeamananPengaturanFullPage({user:curUser}){
     loadSessions();
   },[loadSecProfile,loadSessions]);
 
+  (0,t.useEffect)(()=>{
+    try{
+      const qs=searchStr||("undefined"!=typeof window?window.location.search:"");
+      const setup=String(new URLSearchParams(qs).get("setup")||"").toLowerCase();
+      if(!setup||setupAppliedRef.current===setup)return;
+      setupAppliedRef.current=setup;
+      if(setup==="passkey"){
+        setTab("autentikasi_2fa");
+        setShowPasskeysPanel(!0);
+        setSecWizard(null);
+      }else if(setup==="totp"){
+        setTab("autentikasi_2fa");
+        setSecWizard("enable_totp");setWizStep(1);setWizPass("");setWizCode("");setWizTotpData(null);setMsg(null);
+      }else if(setup==="email_otp"){
+        setTab("autentikasi_2fa");
+        setSecWizard("enable_email_otp");setWizStep(1);setWizPass("");setWizCode("");setWizOtpId("");setMsg(null);
+      }else if(setup==="pin"){
+        setTab("keamanan_mandiri");
+        setSecWizard("enable_pin");setWizStep(1);setWizPass("");setWizPin("");setWizPinConf("");setMsg(null);
+      }
+    }catch{}
+  },[searchStr]);
+
   const passChecks=[
     {key:"len",label:"8+ Karakter",ok:newPass.length>=8},
     {key:"upper",label:"Huruf Besar (A-Z)",ok:/[A-Z]/.test(newPass)},
@@ -6732,7 +6758,7 @@ function CasKeamananPengaturanFullPage({user:curUser}){
         }else if(secWizard==="disable_pin"){
           await M.apiAuth.patch("/Authentication/profile/security/pin",{enabled:!1,pin:wizCode.trim(),totp_token:wizCode.trim()});
         }else if(secWizard==="disable_email_otp"){
-          await M.apiAuth.patch("/Authentication/profile/security/email-otp",{enabled:!1,totp_token:wizCode.trim(),pin:wizCode.trim(),apply_global:!0});
+          await M.apiAuth.patch("/Authentication/profile/security/email-otp",{enabled:!1,totp_token:wizCode.trim(),pin:wizCode.trim()});
         }
         setMsg({type:"ok",text:"Metode keamanan berhasil dinonaktifkan."});
         setSecWizard(null);
@@ -6757,16 +6783,28 @@ function CasKeamananPengaturanFullPage({user:curUser}){
     if(secWizard==="enable_pin"||secWizard==="change_pin"){
       if(!wizPin||wizPin.length<6){setMsg({type:"err",text:"PIN baru minimal 6 digit angka."});return;}
       if(wizPin!==wizPinConf){setMsg({type:"err",text:"Konfirmasi PIN belum sama."});return;}
+      setWizLoading(!0);setMsg(null);
+      try{
+        await M.apiAuth.patch("/Authentication/profile/security/pin",{enabled:!0,action:secWizard,pin:wizPin,pin_confirmation:wizPinConf,password:wizPass});
+        setMsg({type:"ok",text:"PIN Keamanan Mandiri berhasil diaktifkan! Akun Anda kini terlindungi 2FA."});
+        setSecWizard(null);
+        await loadSecProfile();
+      }catch(err){
+        const eData=err?.response?.data;
+        setMsg({type:"err",text:eData?.errors?.password?.[0]||eData?.errors?.pin?.[0]||eData?.errors?.pin_confirmation?.[0]||eData?.message||"Gagal menyimpan PIN. Periksa password akun Anda."});
+      }finally{setWizLoading(!1);}
+      return;
     }
     setWizLoading(!0);setMsg(null);
     try{
-      const res=await M.apiAuth.post("/Authentication/profile/security/otp",{action:secWizard,target_email:"dinas",password:wizPass});
+      const res=await M.apiAuth.post("/Authentication/profile/security/otp",{action:secWizard,target_email:wizTargetEmail||"dinas",password:wizPass});
       const d=res?.data?.data||res?.data||{};
       setWizOtpId(d.otp_id||"");
-      setWizSentTo(d.sent_to_masked||d.sent_to||secUser?.email_polri||secUser?.email||"Email Dinas Polri");
+      setWizSentTo(d.sent_to_masked||d.sent_to||secUser?.email_polri||secUser?.email_google||secUser?.email||"Email Terdaftar");
       setWizStep(2);
     }catch(err){
-      setMsg({type:"err",text:err?.response?.data?.message||"Gagal mengirim kode OTP. Periksa password akun Anda."});
+      const eData=err?.response?.data;
+      setMsg({type:"err",text:(typeof eData?.errors==="string"?eData.errors:eData?.errors?.password?.[0]||eData?.errors?.email?.[0])||eData?.message||"Gagal mengirim kode OTP. Periksa password akun atau pengaturan email Anda."});
     }finally{setWizLoading(!1);}
   };
 
@@ -6778,8 +6816,8 @@ function CasKeamananPengaturanFullPage({user:curUser}){
         await M.apiAuth.patch("/Authentication/profile/security/totp",{enabled:!0,setup_id:wizTotpData?.setup_id,totp_token:wizCode.trim()});
         setMsg({type:"ok",text:"Google Authenticator (TOTP) berhasil diaktifkan!"});
       }else if(secWizard==="enable_email_otp"){
-        await M.apiAuth.patch("/Authentication/profile/security/email-otp",{enabled:!0,action:"enable_email_otp",otp_id:wizOtpId,otp_token:wizCode.trim(),password:wizPass,apply_global:!0});
-        setMsg({type:"ok",text:"OTP Email Kedinasan berhasil diaktifkan!"});
+        await M.apiAuth.patch("/Authentication/profile/security/email-otp",{enabled:!0,action:"enable_email_otp",otp_id:wizOtpId,otp_token:wizCode.trim(),password:wizPass});
+        setMsg({type:"ok",text:"OTP Email (Dinas / Google) berhasil diaktifkan untuk akun Anda!"});
       }else if(secWizard==="enable_pin"||secWizard==="change_pin"){
         await M.apiAuth.patch("/Authentication/profile/security/pin",{enabled:!0,action:secWizard,otp_id:wizOtpId,otp_token:wizCode.trim(),pin:wizPin,pin_confirmation:wizPinConf,password:wizPass});
         setMsg({type:"ok",text:"PIN Keamanan berhasil disimpan!"});
@@ -6853,6 +6891,7 @@ function CasKeamananPengaturanFullPage({user:curUser}){
   };
 
   const active2faCount=[secUser?.email_otp_required,secUser?.pin_required,secUser?.totp_enabled].filter(Boolean).length;
+  const activeSecTotal=active2faCount+(passkeys.length>0?1:0);
   const max2faReached=active2faCount>=2;
   const renderSecSwitch=(act,onClk,dis,hint)=>(0,a.jsx)("div",{
     role:"switch",
@@ -6955,7 +6994,14 @@ function CasKeamananPengaturanFullPage({user:curUser}){
           (0,a.jsx)("input",{type:"password",maxLength:8,value:wizPinConf,onChange:e=>setWizPinConf(e.target.value.replace(/\D/g,"")),placeholder:"Ulangi PIN",style:{padding:"0.52rem 0.85rem",borderRadius:8,border:"1px solid var(--cas-border-strong)",background:"var(--cas-card-bg)",color:"var(--cas-text-primary)",fontFamily:"monospace",letterSpacing:"2px",fontWeight:700}})
         ]})
       ]}),
-      (0,a.jsx)("div",{children:(0,a.jsx)("button",{type:"button",disabled:wizLoading,onClick:handleWizStep1,style:{padding:"0.5rem 1.1rem",borderRadius:8,border:"none",background:"#b91c1c",color:"#fff",fontWeight:800,fontSize:"0.78rem",cursor:"pointer"},children:wizLoading?"Memproses…":secWizard==="enable_totp"?"Lanjut: Tampilkan QR TOTP ➔":"Kirim Kode OTP Verifikasi ➔"})})
+      (secWizard==="enable_email_otp"&&(secUser?.email_google||(secUser?.email&&secUser?.email_polri&&secUser.email!==secUser.email_polri)))&&(0,a.jsxs)("div",{style:{display:"grid",gap:"0.3rem"},children:[
+        (0,a.jsx)("label",{style:{fontSize:"0.75rem",fontWeight:700,color:"var(--cas-text-secondary)"},children:"Kirim Kode OTP Verifikasi Ke:"}),
+        (0,a.jsxs)("div",{style:{display:"flex",gap:"0.5rem",flexWrap:"wrap"},children:[
+          (0,a.jsx)("button",{type:"button",onClick:()=>setWizTargetEmail("dinas"),style:{padding:"0.42rem 0.78rem",borderRadius:8,border:wizTargetEmail==="dinas"?"1.5px solid #b91c1c":"1px solid var(--cas-border-strong)",background:wizTargetEmail==="dinas"?"rgba(185,28,28,0.12)":"var(--cas-card-bg)",color:"var(--cas-text-primary)",fontSize:"0.76rem",fontWeight:700,cursor:"pointer"},children:`Email Dinas (${secUser?.email_polri||secUser?.email||"@polri.go.id"})`}),
+          (0,a.jsx)("button",{type:"button",onClick:()=>setWizTargetEmail("google"),style:{padding:"0.42rem 0.78rem",borderRadius:8,border:wizTargetEmail==="google"?"1.5px solid #b91c1c":"1px solid var(--cas-border-strong)",background:wizTargetEmail==="google"?"rgba(185,28,28,0.12)":"var(--cas-card-bg)",color:"var(--cas-text-primary)",fontSize:"0.76rem",fontWeight:700,cursor:"pointer"},children:`Email Google / Sekunder (${secUser?.email_google||secUser?.email})`})
+        ]})
+      ]}),
+      (0,a.jsx)("div",{children:(0,a.jsx)("button",{type:"button",disabled:wizLoading,onClick:handleWizStep1,style:{padding:"0.5rem 1.1rem",borderRadius:8,border:"none",background:"#b91c1c",color:"#fff",fontWeight:800,fontSize:"0.78rem",cursor:"pointer"},children:wizLoading?"Memproses…":secWizard==="enable_totp"?"Lanjut: Tampilkan QR TOTP ➔":(secWizard==="enable_pin"||secWizard==="change_pin")?"✓ Simpan & Aktifkan PIN":"Kirim Kode OTP Verifikasi ➔"})})
     ]}):(0,a.jsxs)("div",{style:{display:"grid",gap:"0.75rem"},children:[
       secWizard==="enable_totp"&&wizTotpData?(0,a.jsxs)("div",{style:{display:"flex",gap:"1rem",flexWrap:"wrap",alignItems:"center"},children:[
         wizTotpData.totp_image&&(0,a.jsx)("img",{src:wizTotpData.totp_image,alt:"QR TOTP",style:{width:136,height:136,borderRadius:10,background:"#fff",padding:6,border:"1px solid var(--cas-border)"}}),
@@ -6982,7 +7028,7 @@ function CasKeamananPengaturanFullPage({user:curUser}){
       ]}),
       (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.5rem",flexWrap:"wrap"},children:[
         (0,a.jsx)("button",{type:"button",onClick:()=>casNav(router,"/cms/profile"),style:{padding:"0.42rem 0.85rem",borderRadius:10,border:"1px solid var(--cas-border-strong)",background:"var(--cas-card-bg)",color:"var(--cas-text-primary)",fontSize:"0.76rem",fontWeight:700,cursor:"pointer"},children:"👤 Buka Profil Saya"}),
-        (0,a.jsx)("span",{style:{padding:"0.42rem 0.85rem",borderRadius:10,background:active2faCount>=2?"rgba(16,185,129,0.14)":active2faCount===1?"rgba(202, 138, 4, 0.12)":"rgba(245,158,11,0.14)",border:active2faCount>=2?"1px solid rgba(16,185,129,0.35)":active2faCount===1?"1px solid rgba(202, 138, 4, 0.3)":"1px solid rgba(245,158,11,0.35)",color:active2faCount>=2?"#059669":active2faCount===1?"#b45309":"#d97706",fontSize:"0.76rem",fontWeight:800},children:active2faCount>=2?"🔒 Proteksi Sangat Kuat (2FA Aktif)":active2faCount===1?"🛡️ Proteksi Kuat (1 Metode 2FA)":"🔒 Proteksi Standar Aktif"})
+        (0,a.jsx)("span",{style:{padding:"0.42rem 0.85rem",borderRadius:10,background:activeSecTotal>=2?"rgba(16,185,129,0.14)":activeSecTotal===1?"rgba(202, 138, 4, 0.12)":"rgba(220,38,38,0.14)",border:activeSecTotal>=2?"1px solid rgba(16,185,129,0.35)":activeSecTotal===1?"1px solid rgba(202, 138, 4, 0.3)":"1px solid rgba(220,38,38,0.38)",color:activeSecTotal>=2?"#059669":activeSecTotal===1?"#b45309":"#dc2626",fontSize:"0.76rem",fontWeight:800},children:activeSecTotal>=2?"🔒 Proteksi Sangat Kuat (2FA Aktif)":activeSecTotal===1?"🛡️ Proteksi Kuat (1 Metode 2FA)":"⚠️ Belum Ada 2FA Aktif"})
       ]})
     ]}),
     (0,a.jsx)("div",{style:{display:"flex",gap:"0.5rem",flexWrap:"wrap"},children:[
@@ -7038,8 +7084,8 @@ function CasKeamananPengaturanFullPage({user:curUser}){
 
           renderSecRow({
             icon:"✉️",
-            label:"OTP Email Kedinasan",
-            hint:secUser?.email_otp_required?"Aktif sebagai metode verifikasi saat login":"Verifikasi kode OTP 6-digit ke email dinas Polri saat login",
+            label:"OTP Email (Dinas / Google)",
+            hint:secUser?.email_otp_required?"Aktif sebagai metode verifikasi login ke Email Dinas atau Email Google terdaftar":"Verifikasi kode OTP 6-digit ke Email Dinas (@polri.go.id) atau Email Google terdaftar saat login",
             active:Boolean(secUser?.email_otp_required),
             action:(0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.55rem"},children:[
               renderSecSwitch(Boolean(secUser?.email_otp_required),()=>secUser?.email_otp_required?openWiz("disable_email_otp"):openWiz("enable_email_otp"),!secUser?.email_otp_required&&max2faReached,"Maksimal 2 metode keamanan aktif"),
@@ -8032,7 +8078,311 @@ function CasPublicShareseGateway({shareHash:rawHashProp}){
 }
 if("undefined"!=typeof window){window.CasPublicShareseGateway=CasPublicShareseGateway}
 
-e.s(["default",0,function({children:e}){let s=(0,r.useRouter)(),nHook=(0,r.usePathname)(),qSearch=useCasLocationSearch(),n=("undefined"!=typeof window&&window.location?.pathname)||nHook,spMain=new URLSearchParams(qSearch||""),activeView=spMain.get("view")||"",activeMode=spMain.get("mode")||"",[i,o]=(0,t.useState)(!1),[c,u]=(0,t.useState)(null),[d,p]=(0,t.useState)([]),[m,f]=(0,t.useState)(!1),[h,g]=(0,t.useState)(!1),[k,b]=(0,t.useState)(null),y=(0,t.useRef)(null);(0,t.useEffect)(()=>{initCasExpensivePcHpStandards();let e=(0,R.getAuth)(),tok=localStorage.getItem("auth.access_token")||e?.access_token||"",lastAct=Number(localStorage.getItem("bdb.auth.last_activity")||0),isPublicShare="undefined"!=typeof window&&(new URLSearchParams(window.location.search).has("share")||window.location.pathname.startsWith("/sharese-publik"));if(!tok||(lastAct&&Date.now()-lastAct>144e5)){if(isPublicShare){o(!0);return}(0,R.logout)();window.location.replace("/login");return}let a=(0,R.getUser)();u(a),b((0,R.getImpersonatorStash)()),g("1"===localStorage.getItem("cms_sidebar_collapsed"));let isFresh=!1;try{let pl=JSON.parse(atob(tok.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));isFresh=Number(pl?.exp||0)*1e3>Date.now()+5e3}catch(_e){}if(isFresh)o(!0);M.apiAuth.get("/bdb/menu-access").then(e=>{if(0===e?.data?.status){if(isPublicShare){u(null);o(!0);return}(0,R.logout)();window.location.replace("/login?expired=1");return}p(e.data?.data?.overrides||[]);o(!0)}).catch(()=>{let cur=localStorage.getItem("auth.access_token")||(0,R.getAuth)()?.access_token;if(!cur||!isFresh){if(isPublicShare){u(null);o(!0);return}(0,R.logout)();window.location.replace("/login?expired=1")}}),"superadmin"!==String(a?.role_bdb||"").toLowerCase()&&M.api.get("/Authentication/maintenance-status").then(e=>{let a=e.data?.data;a?.enabled&&s.replace("/maintenance")}).catch(()=>{})},[s]),(0,t.useEffect)(()=>{document.querySelector(".cms-main")?.scrollTo({top:0});const aliasMap={"/cms/master/satker":"/cms/master/satker-tree","/cms/master/tindak-pidana":"/cms/master-ref","/cms/laporan":"/cms/laporan-polisi","/cms/laporan/lp":"/cms/laporan-polisi","/cms/kinerja-perkara":"/cms/report/kinerja-perkara","/cms/anev":"/cms/report/anev-ctcc","/cms/pihak-terlibat":"/cms/laporan/rekap-pihak-terlibat","/cms/register/pihak-terlibat":"/cms/laporan/rekap-pihak-terlibat","/cms/register/residivis":"/cms/laporan/pihak-sering-terlibat","/cms/barang-bukti":"/cms/laporan/rekap-barang-bukti","/cms/register/barang-bukti":"/cms/laporan/rekap-barang-bukti","/cms/susopsgas/rekap":"/cms/laporan/kasus-menonjol/lihat","/cms/operasi-satgas/rekap":"/cms/laporan/kasus-menonjol/lihat","/cms/susopsgas/kelola":"/cms/laporan/kasus-menonjol","/cms/operasi-satgas/master":"/cms/laporan/kasus-menonjol","/cms/kasus-menonjol":"/cms/laporan/kasus-menonjol","/cms/kasus-atensi":"/cms/laporan/kasus-menonjol","/cms/dors":"/cms/integrasi/masuk-penarikan","/cms/integrasi-dors":"/cms/integrasi/masuk-penarikan","/cms/integrasi/dors":"/cms/integrasi/masuk-penarikan","/cms/integrasi/dors-data":"/cms/integrasi/staging","/cms/integrasi/dors-unmapped":"/cms/integrasi/lp-belum-termapping","/cms/integrasi/satker-legacy":"/cms/integrasi/cek-duplikat","/cms/integrasi/master-data-gap":"/cms/integrasi/master-tidak-termapping","/cms/jukrah":"/cms/sharese-feed","/cms/panduan/kelola":"/cms/panduan?mode=kelola","/cms/peta-kejahatan":"/cms/dashboard/peta-kejahatan","/cms/dashboard/heatmap":"/cms/dashboard/peta-kejahatan"};const curPath=("undefined"!=typeof window&&window.location?.pathname)||n;if(aliasMap[curPath]){const baseDest=aliasMap[curPath],qsClean=qSearch?qSearch.replace(/^\?/,""):"",dest=baseDest+(qsClean?(baseDest.includes("?")?"&":"?")+qsClean:"");window.location.replace(dest);return}if(curPath==="/cms/broadcaster"&&activeView==="profile"){window.location.replace("/cms/profile");return}if(curPath==="/cms/broadcaster"&&activeView==="moderasi"){window.location.replace("/cms/sharese-moderasi");return}if(curPath==="/cms/broadcaster"&&activeView==="obrolan"){let spCopy=new URLSearchParams(qSearch||"");spCopy.delete("view");let qsRest=spCopy.toString();window.location.replace("/cms/sharese-obrolan"+(qsRest?"?"+qsRest:""));return}if(curPath==="/cms/broadcaster"&&activeView==="koneksi"){window.location.replace("/cms/sharese-koneksi");return}if(curPath==="/cms/broadcaster"&&activeView==="notifikasi"){window.location.replace("/cms/sharese-notifikasi");return}if(curPath==="/cms/broadcaster"&&activeView==="insight"){window.location.replace("/cms/sharese-insight");return}if(curPath==="/cms/broadcaster"&&activeView==="pusat-bantuan"){window.location.replace("/cms/pusat-bantuan");return}if((curPath==="/cms/broadcaster"||curPath==="/cms/profile")&&activeView==="keamanan"){window.location.replace("/cms/profile-keamanan");return}},[n,qSearch,s,activeView]),(0,t.useEffect)(()=>{let e=y.current;if(!e)return;let lastH=0,a=()=>{let h=Math.ceil(e.getBoundingClientRect().height||e.offsetHeight||0);if(h>0&&Math.abs(h-lastH)>=2){lastH=h;document.documentElement.style.setProperty("--cms-header-h",`${h}px`)}};a();let t=new ResizeObserver(a);return t.observe(e),window.addEventListener("resize",a),window.addEventListener("orientationchange",a),()=>{t.disconnect(),window.removeEventListener("resize",a),window.removeEventListener("orientationchange",a)}},[n,i]),(0,t.useEffect)(()=>{if("undefined"==typeof document)return;let tipEl=document.getElementById("cms-global-title-tip");if(!tipEl){tipEl=document.createElement("div");tipEl.id="cms-global-title-tip";tipEl.className="cms-global-title-tip";tipEl.style.display="none";document.body.appendChild(tipEl)}let hideTip=()=>{if(tipEl)tipEl.style.display="none"};let showTip=(btn,text)=>{if(!tipEl||!btn||!text)return;tipEl.textContent=text;tipEl.style.display="block";let r=btn.getBoundingClientRect(),vw=window.innerWidth||360,vh=window.innerHeight||640,w=Math.min(288,vw-20);tipEl.style.width=w+"px";let left=Math.max(10,Math.min(r.left+r.width/2-w/2,vw-w-10)),top=r.bottom+8;if(top+110>vh)top=Math.max(10,r.top-90);tipEl.style.left=left+"px";tipEl.style.top=top+"px"};let enhanceDom=()=>{document.querySelectorAll(".cms-page-sub").forEach(sub=>{let txt=(sub.textContent||"").trim();if(!txt)return;let parent=sub.parentElement,title=parent?.querySelector(".cms-page-title")||sub.previousElementSibling;if(title&&title.classList?.contains("cms-page-title")){sub.classList.add("cms-page-sub-hidden");let existing=title.querySelector(".cms-title-info-btn")||parent?.querySelector(".cms-title-info-btn");if(!existing){let btn=document.createElement("button");btn.type="button";btn.className="cms-title-info-btn";btn.setAttribute("aria-label","Informasi Halaman");btn.dataset.tip=txt;btn.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="cas-info-svg"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>';btn.addEventListener("click",ev=>{ev.stopPropagation();ev.preventDefault();if("block"===tipEl.style.display&&tipEl.textContent===btn.dataset.tip)hideTip();else showTip(btn,btn.dataset.tip)});btn.addEventListener("mouseenter",()=>{if(window.innerWidth>768)showTip(btn,btn.dataset.tip)});btn.addEventListener("mouseleave",()=>{if(window.innerWidth>768)hideTip()});title.appendChild(btn)}else if(existing.dataset.tip!==txt){existing.dataset.tip=txt}}});document.querySelectorAll(".lp-stat span, .dash-minicard span").forEach(sp=>{if(0===sp.childElementCount&&String.fromCharCode(9432)===(sp.textContent||"").trim()){sp.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="cas-info-svg"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>'}});document.querySelectorAll(".p-datatable table").forEach(tbl=>{let ths=tbl.querySelectorAll("thead > tr:first-child > th");if(ths.length<4)return;let h1=(ths[0]?.textContent||"").trim().toUpperCase();if("NO"===h1||"NO."===h1||"#"===h1){ths[0].classList.add("cas-sticky-col-1");ths[1]?.classList.add("cas-sticky-col-2");tbl.querySelectorAll("tbody > tr").forEach(tr=>{let tds=tr.children;if(tds.length>=2&&!tds[0].hasAttribute("colspan")){tds[0].classList.add("cas-sticky-col-1");tds[1].classList.add("cas-sticky-col-2")}})}});document.querySelectorAll(".p-dialog:not(.p-confirm-dialog)").forEach(dlg=>{let icons=dlg.querySelector(":scope > .p-dialog-header .p-dialog-header-icons");if(icons&&!icons.querySelector(".p-dialog-header-maximize")){let maxBtn=document.createElement("button");maxBtn.type="button";maxBtn.className="p-dialog-header-icon p-dialog-header-maximize p-link";maxBtn.setAttribute("aria-label","Perbesar / Kembalikan Ukuran");maxBtn.title="Perbesar / Kembalikan Ukuran";maxBtn.innerHTML='<span class="p-dialog-header-maximize-icon pi pi-window-maximize"></span>';maxBtn.addEventListener("click",ev=>{ev.stopPropagation();let isMax=dlg.classList.toggle("p-dialog-maximized");dlg.setAttribute("data-cas-maximized",isMax?"1":"0");let ic=maxBtn.querySelector("span, i");if(ic)ic.className="p-dialog-header-maximize-icon pi "+(isMax?"pi-window-minimize":"pi-window-maximize")});icons.insertBefore(maxBtn,icons.firstChild)}let isNowMax=dlg.classList.contains("p-dialog-maximized")||dlg.classList.contains("cas-modal-maximized");if(dlg.getAttribute("data-cas-maximized")!==(isNowMax?"1":"0"))dlg.setAttribute("data-cas-maximized",isNowMax?"1":"0");if(!dlg.querySelector(":scope > .p-dialog-footer")&&!dlg.querySelector("form, button[type='submit']")){let ftr=document.createElement("div");ftr.className="p-dialog-footer cas-auto-modal-footer";ftr.style.cssText="display:flex;justify-content:flex-end;align-items:center;gap:0.5rem;";let cBtn=document.createElement("button");cBtn.type="button";cBtn.className="p-button p-component p-button-text p-button-sm";cBtn.innerHTML='<span class="p-button-label">Tutup</span>';cBtn.addEventListener("click",()=>{let hc=dlg.querySelector(":scope > .p-dialog-header .p-dialog-header-close");if(hc)hc.click()});ftr.appendChild(cBtn);dlg.appendChild(ftr)}});try{let sbEl=document.querySelector(".cms-sidebar");if(sbEl&&window.innerWidth>900){let sbW=Math.round(sbEl.getBoundingClientRect().width||260);document.documentElement.style.setProperty("--cas-sidebar-offset",sbW+"px")}else{document.documentElement.style.setProperty("--cas-sidebar-offset","0px")}}catch{}try{document.querySelectorAll('.p-tag, .p-badge:not(.p-badge-dot), .p-chip, .status-pill, .cms-status-pill, .cms-status-btn, .badge').forEach(el=>{if(el.dataset.casRectNorm==="1")return;if(el.tagName==="IMG"||el.classList.contains("cas-avatar")||el.classList.contains("cms-user-avatar")||el.classList.contains("avatar")||el.classList.contains("p-inputswitch-slider")||el.classList.contains("cas-floating-chat-launcher")||el.classList.contains("cas-floating-chat-dot")||el.classList.contains("cas-bell-badge")||el.classList.contains("cas-nav-beacon")||el.classList.contains("cas-floating-chat-unread")||el.classList.contains("cas-live-dot")||el.classList.contains("cas-account-online-dot")||el.classList.contains("p-dialog-header-icon")||el.classList.contains("p-button-icon-only")||el.id==="cas-floating-chat-btn"||el.closest(".p-inputswitch")||el.closest('[role="switch"]')||el.closest(".cas-avatar"))return;el.style.setProperty("border-radius","6px","important");el.dataset.casRectNorm="1"})}catch{}};enhanceDom();let enhanceRaf=0,obs=new MutationObserver(()=>{if(!enhanceRaf)enhanceRaf=requestAnimationFrame(()=>{enhanceRaf=0;enhanceDom()})}),mainEl=document.body;obs.observe(mainEl,{childList:!0,subtree:!0});window.addEventListener("scroll",hideTip,!0);document.addEventListener("click",hideTip);return()=>{if(enhanceRaf)cancelAnimationFrame(enhanceRaf);obs.disconnect();window.removeEventListener("scroll",hideTip,!0);document.removeEventListener("click",hideTip)}},[n,qSearch,i]);let j=(0,t.useMemo)(()=>(function(e,a){let{isSuperadmin:t}=(0,R.deriveRoles)(e),r=function(e){let{isSuperadmin:a,isTestingVendor:it}=(0,R.deriveRoles)(e);return it?"testing":a?"superadmin":String(e?.role_bdb||e?.requested_role_bdb||"").toLowerCase()||"viewer"}(e),s=new Map;(a||[]).forEach(e=>s.set(`${String(e.role).toLowerCase()}|${e.menu_key}`,e.allowed));let n=[];for(let e of D.MENU_CATALOG){let a=e.items.filter(e=>(0,D.isMenuAllowed)(e,r,s,t)).map(e=>{let a=e.children?.filter(e=>(0,D.isMenuAllowed)(e,r,s,t)).map(e=>({key:e.key,label:e.label,icon:e.icon,to:e.to,disabled:e.disabled,badge:e.badge,title:e.title}));return{key:e.key,label:e.label,icon:e.icon,to:e.to,disabled:e.disabled,badge:e.badge,title:e.title,children:a?.length?a:void 0}});a.length&&n.push({label:e.label,items:a})}return n})(c,d),[c,d]),v=(0,t.useMemo)(()=>(0,R.deriveRoles)(c).label,[c]),isPublicShare="undefined"!=typeof window&&(new URLSearchParams(window.location.search).has("share")||window.location.pathname.startsWith("/sharese-publik")),isSysSettingsPage=["/cms/pengaturan/email","/cms/pengaturan/login-otp","/cms/pengaturan/maintenance","/cms/pengaturan/pusat-bantuan","/cms/master/alur-dokumen","/cms/master/organisasi-role","/cms/master/menu"].some(p=>n===p||n.startsWith(p+"/")),customViewContent=(()=>{if(n==="/cms/dashboard/coserse"){const _dr=(0,R.deriveRoles)(c);const _canCos=_dr.isSuperadmin||j.some(sec=>sec.items.some(it=>it.key==="coserse"));if(!_canCos){return(0,a.jsx)("div",{style:{padding:"2rem",maxWidth:"560px",margin:"2.5rem auto"},children:(0,a.jsxs)("div",{style:{background:"var(--cas-surface, #fff)",border:"1px solid var(--cas-border-strong, #e2e8f0)",borderRadius:"16px",padding:"2rem",textAlign:"center",boxShadow:"0 10px 25px -5px rgba(15,23,42,0.08)"},children:[(0,a.jsx)("div",{style:{fontSize:"2.2rem",marginBottom:"0.75rem"},children:"🔒"}),(0,a.jsx)("h2",{style:{margin:"0 0 0.5rem",fontSize:"1.15rem",fontWeight:800,color:"var(--cas-text-primary, #0f172a)"},children:"Akses Coserse Dibatasi"}),(0,a.jsx)("p",{style:{margin:"0 0 1.25rem",fontSize:"0.86rem",color:"var(--cas-text-muted, #64748b)",lineHeight:1.6},children:"Fitur Coserse 1.0 saat ini hanya tersedia untuk peran yang memiliki izin pada Kelola Akses Menu."}),(0,a.jsx)("button",{type:"button",onClick:()=>casNav(s,"/cms/dashboard/main"),style:{padding:"0.55rem 1.2rem",borderRadius:"10px",border:"none",background:"#b91c1c",color:"#fff",fontSize:"0.84rem",fontWeight:700,cursor:"pointer"},children:"Kembali ke Dashboard"})]})});}return(0,a.jsx)(CasCoserseFullPage,{user:c,isReadOnly:!!_dr.isTestingVendor});}if(n==="/cms/report/anev-ctcc")return(0,a.jsx)("div",{style:{padding:"2rem",maxWidth:"680px",margin:"2rem auto"},children:(0,a.jsxs)("div",{style:{background:"var(--cas-surface)",border:"1px solid var(--cas-border-strong)",borderRadius:"16px",padding:"2rem",textAlign:"center",boxShadow:"0 10px 25px -5px rgba(15,23,42,0.08)"},children:[(0,a.jsx)("div",{style:{fontSize:"2.2rem",marginBottom:"0.75rem"},children:"🛠️"}),(0,a.jsx)("h2",{style:{margin:"0 0 0.5rem",fontSize:"1.15rem",fontWeight:800,color:"var(--cas-text-primary)"},children:"Lamp. Anev Periodik Sedang Dinonaktifkan Sementara"}),(0,a.jsx)("p",{style:{margin:"0 0 1.25rem",fontSize:"0.86rem",color:"var(--cas-text-muted)",lineHeight:1.6},children:"Mesin pengolah dokumen laporan sedang dalam pemeliharaan keamanan untuk mencegah celah akses. Silakan gunakan menu Kinerja Perkara atau Ringkasan Dashboard."}),(0,a.jsx)("button",{type:"button",onClick:()=>casNav(s,"/cms/report/kinerja-perkara"),style:{padding:"0.55rem 1.2rem",borderRadius:"10px",border:"none",background:"#b91c1c",color:"#fff",fontSize:"0.84rem",fontWeight:700,cursor:"pointer"},children:"Buka Kinerja Perkara →"})]})});if(n==="/cms/sharese-obrolan"||(n==="/cms/broadcaster"&&activeView==="obrolan"))return(0,a.jsx)(CasObrolanFullPage,{user:c,searchStr:qSearch});if(n==="/cms/sharese-koneksi"||(n==="/cms/broadcaster"&&activeView==="koneksi"))return(0,a.jsx)(CasKoneksiFullPage,{user:c,searchStr:qSearch});if(n==="/cms/sharese-notifikasi"||(n==="/cms/broadcaster"&&activeView==="notifikasi"))return(0,a.jsx)(CasNotifikasiFullPage,{user:c,searchStr:qSearch});if(n==="/cms/sharese-insight"||(n==="/cms/broadcaster"&&activeView==="insight"))return(0,a.jsx)(CasInsightFullPage,{user:c,searchStr:qSearch});if(n==="/cms/pusat-bantuan"||(n==="/cms/broadcaster"&&activeView==="pusat-bantuan"))return(0,a.jsx)(CasPusatBantuanFullPage,{user:c,searchStr:qSearch});if(n==="/cms/bug-report"||(n==="/cms/broadcaster"&&activeView==="bug-report"))return(0,a.jsx)(CasBugReportFullPage,{user:c,searchStr:qSearch});if(n==="/cms/profile-keamanan"||n==="/cms/sharese-keamanan"||(n==="/cms/broadcaster"&&activeView==="keamanan")||(n==="/cms/profile"&&activeView==="keamanan"))return(0,a.jsx)(CasKeamananPengaturanFullPage,{user:c,searchStr:qSearch});return null})();if(i&&isPublicShare&&!c){const hasNativeGate=n.startsWith("/cms/panduan")||n.startsWith("/cms/broadcaster")||n.startsWith("/cms/sharese-");return(0,a.jsx)("div",{className:"cms-public-share-root",style:{minHeight:"100vh",background:"#121316",color:"#f8fafc"},children:hasNativeGate?e:(0,a.jsx)(CasPublicShareseGateway,{shareHash:spMain.get("share")||""})})}return i?(0,a.jsxs)("div",{className:`cms-shell${h?" cms-collapsed":""}`,children:[(0,a.jsx)(l,{id:"fld-0-gigr76s0g8t-17",name:"field_0_gigr76s0g8t_17",sections:j,open:m,onNavigate:()=>f(!1)}),m&&(0,a.jsx)("div",{className:"cms-overlay",onClick:()=>f(!1)}),(0,a.jsxs)("div",{className:"cms-main",children:[(0,a.jsx)("style",{dangerouslySetInnerHTML:{__html:"html body .p-dialog.p-dialog-maximized:not(.p-confirm-dialog),html body .p-dialog.p-dialog-maximized,html body .cas-modal.cas-modal-maximized,html body .cas-std-modal.p-dialog-maximized,html body .cas-std-modal.cas-modal-maximized,html body [data-cas-maximized=\"1\"],html body [data-cas-maximized=\"true\"]{position:fixed!important;inset:0!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;min-width:100vw!important;min-height:100vh!important;max-width:100vw!important;max-height:100vh!important;margin:0!important;padding:0!important;border-radius:0!important;border:none!important;transform:none!important;display:flex!important;flex-direction:column!important;z-index:99999!important;box-sizing:border-box!important;box-shadow:none!important}html body .p-dialog-mask:has(.p-dialog-maximized),html body .p-dialog-mask:has(.cas-modal-maximized),html body .p-dialog-mask:has([data-cas-maximized=\"1\"]),html body .p-dialog-mask:has([data-cas-maximized=\"true\"]){padding:0!important;margin:0!important;inset:0!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;max-width:100vw!important;max-height:100vh!important;z-index:99998!important}html body .p-dialog.p-dialog-maximized>.p-dialog-content,html body .cas-modal.cas-modal-maximized>.p-dialog-content,html body [data-cas-maximized=\"1\"]>.p-dialog-content,html body [data-cas-maximized=\"true\"]>.p-dialog-content,html body .p-dialog.p-dialog-maximized>.cas-std-modal-body,html body .cas-modal.cas-modal-maximized>.cas-std-modal-body{flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}html body .p-dialog>.p-dialog-content,html body .cas-std-modal-body{min-height:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}html body .p-dialog>.p-dialog-content>*,html body .cas-std-modal-body>*{flex-shrink:0!important}html body .p-dialog .p-datatable:not(.p-datatable-scrollable),html body .cas-std-modal .p-datatable:not(.p-datatable-scrollable){overflow:visible!important;height:auto!important}html body .p-dialog.p-dialog-maximized>.p-dialog-footer,html body .cas-modal.cas-modal-maximized>.p-dialog-footer,html body [data-cas-maximized=\"1\"]>.p-dialog-footer,html body [data-cas-maximized=\"true\"]>.p-dialog-footer{flex-shrink:0!important;margin-top:auto!important}.cas-filter-popover,.lp-kelompok-popover,.lp-satker-popover,.lp-crime-popover,.lp-period-popover-v2,.cas-peta-filter-popover,.kp-filter-popover,.pt-period-popover,.bb-period-popover{width:30rem!important;max-width:calc(100vw - 2rem)!important;max-height:min(27.5rem,calc(100vh - 14.5rem))!important;display:flex!important;flex-direction:column!important;box-sizing:border-box!important;border-radius:10px!important;padding:0.75rem 0.85rem!important;background:var(--cas-bg-surface,#fff)!important;border:1px solid var(--cas-border-card,#dbe3ee)!important;box-shadow:0 14px 36px rgba(15,23,42,.24)!important;z-index:2500!important}@media(max-width:900px){.cms-header-fixed{left:0!important;right:0!important;width:100%!important}.cms-main{width:100%!important;min-width:0!important;-webkit-overflow-scrolling:touch!important;overflow-y:auto!important}.cms-sticky-top{position:static!important;top:auto!important;z-index:auto!important}}@media(max-width:640px){.cms-topbar{padding:0 0.75rem!important;gap:0.4rem!important;height:3.5rem!important}.cms-user-meta{display:none!important}.cms-user-avatar{width:2rem!important;height:2rem!important;font-size:0.8rem!important}.cms-breadcrumb{padding:0.4rem 0.75rem!important;gap:0.35rem!important;font-size:0.76rem!important;overflow-x:auto!important;width:100%!important;box-sizing:border-box!important;-webkit-overflow-scrolling:touch!important;scrollbar-width:none!important}.cms-breadcrumb::-webkit-scrollbar{display:none}.cms-bc-back{padding:0.25rem 0.5rem!important;font-size:0.75rem!important;flex-shrink:0!important;white-space:nowrap!important}.cms-breadcrumb ol{flex-wrap:nowrap!important;white-space:nowrap!important}.cms-content{padding-left:0.75rem!important;padding-right:0.75rem!important;padding-bottom:5rem!important;width:100%!important;box-sizing:border-box!important}}@media(max-width:768px){.p-datatable{max-width:100%!important}.p-datatable .p-datatable-wrapper{overflow-x:auto!important;-webkit-overflow-scrolling:touch!important}.p-datatable-header{padding:0.75rem!important;flex-direction:column!important;align-items:stretch!important;gap:0.5rem!important}}"}}),(0,a.jsxs)("div",{ref:y,className:"cms-header-fixed",children:[k&&(0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"center",gap:"0.6rem",flexWrap:"wrap",background:"#991b1b",borderBottom:"2px solid #ca8a04",color:"#fff",padding:"0.5rem 1rem",fontSize:"0.84rem",fontWeight:600},children:[(0,a.jsx)(B.UserCog,{size:16}),(0,a.jsxs)("span",{children:["Anda sedang masuk sebagai ",(0,a.jsx)("strong",{children:c?.name||c?.email})," (",(0,R.deriveRoles)(c).label,") — sesi superadmin ",(0,a.jsx)("strong",{children:k.user?.name})," tersimpan."]}),(0,a.jsx)("button",{type:"button",onClick:function(){(0,R.stopImpersonation)()&&(window.location.href="/cms/master/user")},style:{background:"#fff",color:"#991b1b",border:"none",borderRadius:6,padding:"0.25rem 0.75rem",fontWeight:700,fontSize:"0.78rem",cursor:"pointer"},children:"Kembali ke Akun Saya"})]}),(0,a.jsx)(L,{id:"fld-0-gigr76s0g8t-18",name:"field_0_gigr76s0g8t_18",user:c,roleLabel:v,onToggleSidebar:()=>f(e=>!e),onToggleCollapse:function(){g(e=>{let a=!e;try{localStorage.setItem("cms_sidebar_collapsed",a?"1":"0")}catch{}return a})}}),(0,a.jsx)($,{id:"fld-0-gigr76s0g8t-19",name:"field_0_gigr76s0g8t_19",})]}),(0,a.jsxs)("main",{className:"cms-content",style:(n==="/cms/dashboard/coserse")?{padding:0,overflow:"hidden",height:"calc(100vh - var(--cms-header-h, 58px))"}:(n==="/cms/sharese-obrolan"||(n==="/cms/broadcaster"&&activeView==="obrolan"))?{paddingBottom:"0.5rem"}:void 0,children:[!customViewContent&&isSysSettingsPage&&(0,a.jsx)(CasKelolaPengaturanTabs,{user:c,pathname:n}),customViewContent||(n==="/cms/panduan"?(0,a.jsx)("div",{style:{display:"contents"},children:e},"panduan_"+activeMode):e)]}),(n!=="/cms/dashboard/coserse"&&n!=="/cms/sharese-obrolan"&&!(n==="/cms/broadcaster"&&activeView==="obrolan"))&&(0,a.jsx)(CasExecutiveFooter,{sections:j,pathname:n}),(0,a.jsx)(TacticalMessengerWidget,{}),(0,a.jsx)(CasCommandPalette,{sections:j,pathname:n}),(0,a.jsx)(CasMobileBottomDock,{sections:j,pathname:n,onOpenDrawer:()=>f(e=>!e)})]})]}):null}],93989)}]);
+function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,router}){
+  const[statusChecked,setStatusChecked]=(0,t.useState)(!1);
+  const[hasAny2fa,setHasAny2fa]=(0,t.useState)(!0);
+  const[open,setOpen]=(0,t.useState)(!1);
+  const[countdown,setCountdown]=(0,t.useState)(4);
+  const lastPathRef=(0,t.useRef)("");
+
+  const roleStr=String(curUser?.role_bdb||curUser?.requested_role_bdb||"").toLowerCase();
+  const isExemptRole=["testing","vendor_mitra","vendor","mitra"].includes(roleStr);
+  const isSecurityPage=curPath==="/cms/profile-keamanan"||curPath==="/cms/sharese-keamanan"||(curPath==="/cms/broadcaster"&&String(searchStr||"").includes("view=keamanan"));
+  const isPreviewMode="undefined"!=typeof window&&new URLSearchParams(searchStr||window.location.search).get("preview2fa")==="1";
+
+  const refresh2faStatus=(0,t.useCallback)(async()=>{
+    if(!curUser)return;
+    try{
+      const res=await M.apiAuth.get("/Authentication/user");
+      const u=res?.data?.data||res?.data||{};
+      const protected2fa=Boolean(
+        u.has_any_2fa||
+        u.totp_enabled||
+        u.pin_required||
+        u.email_otp_user_enabled||
+        Number(u.passkey_count||0)>0
+      );
+      setHasAny2fa(protected2fa);
+      setStatusChecked(!0);
+      if(protected2fa&&!isPreviewMode)setOpen(!1);
+    }catch{
+      // Fallback ke data profil lokal bila endpoint sementara gagal
+      const localProtected=Boolean(curUser?.has_any_2fa||curUser?.totp_enabled||curUser?.pin_required||curUser?.email_otp_user_enabled||Number(curUser?.passkey_count||0)>0);
+      setHasAny2fa(localProtected);
+      setStatusChecked(!0);
+    }
+  },[curUser,isPreviewMode]);
+
+  (0,t.useEffect)(()=>{
+    if(!curUser)return;
+    refresh2faStatus();
+    const onUpdated=()=>{refresh2faStatus();};
+    window.addEventListener("cas-2fa-updated",onUpdated);
+    return()=>window.removeEventListener("cas-2fa-updated",onUpdated);
+  },[curUser,refresh2faStatus]);
+
+  // Muncul ulang setiap pindah halaman / refresh selama user belum aktifkan minimal 1 metode 2FA
+  (0,t.useEffect)(()=>{
+    if(!curUser)return;
+    if(isSecurityPage){
+      setOpen(!1);
+      lastPathRef.current=curPath;
+      return;
+    }
+    if(lastPathRef.current==="/cms/profile-keamanan"||lastPathRef.current==="/cms/sharese-keamanan"){
+      refresh2faStatus();
+    }
+    if(isPreviewMode){
+      setOpen(!0);
+      setCountdown(4);
+      lastPathRef.current=curPath;
+      return;
+    }
+    if(!statusChecked||isExemptRole||hasAny2fa){
+      setOpen(!1);
+      lastPathRef.current=curPath;
+      return;
+    }
+    setOpen(!0);
+    setCountdown(4);
+    lastPathRef.current=curPath;
+  },[curUser,curPath,statusChecked,isExemptRole,hasAny2fa,isSecurityPage,isPreviewMode,refresh2faStatus]);
+
+  // Countdown 4 detik sebelum tombol Nanti Saja bisa diklik
+  (0,t.useEffect)(()=>{
+    if(!open||countdown<=0)return;
+    const tid=setTimeout(()=>setCountdown(c=>Math.max(0,c-1)),1000);
+    return()=>clearTimeout(tid);
+  },[open,countdown]);
+
+  // Blokir Escape selama countdown > 0
+  (0,t.useEffect)(()=>{
+    if(!open)return;
+    const onKey=(ev)=>{
+      if(ev.key==="Escape"){
+        ev.preventDefault();
+        ev.stopPropagation();
+        if(countdown<=0)setOpen(!1);
+      }
+    };
+    window.addEventListener("keydown",onKey,!0);
+    return()=>window.removeEventListener("keydown",onKey,!0);
+  },[open,countdown]);
+
+  if(!open)return null;
+
+  const goSetup=(method)=>{
+    setOpen(!1);
+    casNav(router,`/cms/profile-keamanan?setup=${method}`);
+  };
+
+  const methods=[
+    {
+      id:"passkey",
+      badge:"Disarankan",
+      badgeTone:"#b91c1c",
+      title:"Passkey / Biometrik (FIDO2)",
+      desc:"Login pakai sidik jari HP, Face ID, atau Windows Hello. Paling aman dari phishing.",
+      icon:(0,a.jsx)("svg",{width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("path",{d:"M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"}), (0,a.jsx)("path",{d:"M14 13.12c0 2.38 0 6.38-1 8.88"}), (0,a.jsx)("path",{d:"M17.29 21.02c.12-.6.43-2.3.5-3.02"}), (0,a.jsx)("path",{d:"M2 12a10 10 0 0 1 18-6"}), (0,a.jsx)("path",{d:"M2 16h.01"}), (0,a.jsx)("path",{d:"M21.8 16c.2-2 .131-5.354 0-6"}), (0,a.jsx)("path",{d:"M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"}), (0,a.jsx)("path",{d:"M8.65 22c.21-.66.45-1.32.57-2"}), (0,a.jsx)("path",{d:"M9 6.8a6 6 0 0 1 9 5.2v2"})]})
+    },
+    {
+      id:"pin",
+      badge:"Tercepat",
+      badgeTone:"#ca8a04",
+      title:"PIN Keamanan (6–8 Digit)",
+      desc:"Aktif instan pakai password akun tanpa perlu buka email atau instal aplikasi.",
+      icon:(0,a.jsx)("svg",{width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("rect",{width:18,height:11,x:3,y:11,rx:2,ry:2}),(0,a.jsx)("path",{d:"M7 11V7a5 5 0 0 1 10 0v4"})]})
+    },
+    {
+      id:"totp",
+      badge:"Offline HP",
+      badgeTone:"#475569",
+      title:"Google Authenticator (TOTP)",
+      desc:"Kode 6 digit otomatis di aplikasi HP. Tetap jalan tanpa sinyal email dinas.",
+      icon:(0,a.jsx)("svg",{width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("rect",{width:14,height:20,x:5,y:2,rx:2,ry:2}),(0,a.jsx)("path",{d:"M12 18h.01"})]})
+    },
+    {
+      id:"email_otp",
+      badge:"Dinas / Gmail",
+      badgeTone:"#475569",
+      title:"Email OTP (Dinas / Google)",
+      desc:"Kode verifikasi dikirim ke Email Dinas (@polri.go.id) atau Email Google Anda.",
+      icon:(0,a.jsx)("svg",{width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("rect",{width:20,height:16,x:2,y:4,rx:2}),(0,a.jsx)("path",{d:"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"})]})
+    }
+  ];
+
+  return(0,a.jsx)("div",{
+    role:"dialog",
+    "aria-modal":"true",
+    "aria-labelledby":"cas-2fa-nudge-title",
+    "data-cas-2fa-nudge":"1",
+    onClick:(ev)=>{if(ev.target===ev.currentTarget&&countdown<=0)setOpen(!1);},
+    style:{
+      position:"fixed",inset:0,zIndex:99990,
+      background:"rgba(9, 11, 16, 0.72)",
+      backdropFilter:"blur(4px)",
+      WebkitBackdropFilter:"blur(4px)",
+      display:"flex",alignItems:"center",justifyContent:"center",
+      padding:"0.9rem",
+      animation:"cas2faFadeIn 0.2s cubic-bezier(0.16,1,0.3,1)"
+    },
+    children:(0,a.jsxs)("div",{
+      style:{
+        width:"min(580px, 100%)",
+        maxHeight:"92vh",
+        overflowY:"auto",
+        borderRadius:"14px",
+        background:"var(--cas-card-bg, #ffffff)",
+        color:"var(--cas-text-primary, #0f172a)",
+        border:"1px solid var(--cas-border-strong, rgba(148,163,184,0.28))",
+        borderTop:"3.5px solid #dc2626",
+        boxShadow:"0 24px 60px rgba(0, 0, 0, 0.42)",
+        display:"grid",
+        gap:"0"
+      },
+      children:[
+        (0,a.jsx)("style",{dangerouslySetInnerHTML:{__html:"@keyframes cas2faFadeIn{from{opacity:0;transform:scale(0.97)}to{opacity:1;transform:scale(1)}} .cas-2fa-opt-btn{transition:border-color 0.16s ease,background-color 0.16s ease,transform 0.14s ease;} .cas-2fa-opt-btn:hover{border-color:#dc2626!important;background:rgba(185,28,28,0.06)!important;transform:translateY(-1px);} @media(max-width:560px){.cas-2fa-grid{grid-template-columns:1fr!important}}"}}),
+
+        /* HEADER */
+        (0,a.jsxs)("div",{
+          style:{
+            padding:"1.1rem 1.25rem 0.9rem",
+            display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:"0.8rem",
+            borderBottom:"1px solid var(--cas-border, rgba(148,163,184,0.2))"
+          },
+          children:[
+            (0,a.jsxs)("div",{style:{display:"flex",alignItems:"flex-start",gap:"0.75rem",minWidth:0},children:[
+              (0,a.jsx)("div",{
+                style:{
+                  width:"2.45rem",height:"2.45rem",borderRadius:"10px",flexShrink:0,
+                  background:"rgba(220, 38, 38, 0.12)",border:"1px solid rgba(220, 38, 38, 0.3)",
+                  color:"#dc2626",display:"flex",alignItems:"center",justifyContent:"center"
+                },
+                children:(0,a.jsx)("svg",{width:21,height:21,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.1,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("path",{d:"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"}),(0,a.jsx)("path",{d:"M12 8v4"}),(0,a.jsx)("path",{d:"M12 16h.01"})]})
+              }),
+              (0,a.jsxs)("div",{style:{minWidth:0},children:[
+                (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.45rem",flexWrap:"wrap"},children:[
+                  (0,a.jsx)("span",{style:{fontSize:"0.66rem",fontWeight:800,letterSpacing:"0.06em",textTransform:"uppercase",padding:"0.12rem 0.48rem",borderRadius:"6px",background:"rgba(220,38,38,0.14)",color:"#dc2626",border:"1px solid rgba(220,38,38,0.3)"},children:"PERINGATAN KEAMANAN"}),
+                  (0,a.jsx)("span",{style:{fontSize:"0.68rem",fontWeight:700,color:"#ca8a04"},children:"Hanya Password = Rentan Infostealer"})
+                ]}),
+                (0,a.jsx)("h2",{
+                  id:"cas-2fa-nudge-title",
+                  style:{margin:"0.3rem 0 0.2rem",fontSize:"1.05rem",fontWeight:800,lineHeight:1.25,color:"var(--cas-text-primary, #0f172a)"},
+                  children:"Akun Anda Belum Dilindungi 2FA"
+                }),
+                (0,a.jsx)("p",{
+                  style:{margin:0,fontSize:"0.78rem",lineHeight:1.45,color:"var(--cas-text-muted, #64748b)",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"},
+                  children:"Pilih minimal 1 metode keamanan di bawah sesuai kenyamanan Anda. Begitu 1 metode aktif, peringatan ini tidak akan muncul lagi."
+                })
+              ]})
+            ]}),
+            (0,a.jsx)("button",{
+              type:"button",
+              disabled:countdown>0,
+              onClick:()=>{if(countdown<=0)setOpen(!1);},
+              title:countdown>0?`Tunggu ${countdown} detik untuk menutup`:"Tutup sementara",
+              style:{
+                width:"2rem",height:"2rem",borderRadius:"8px",flexShrink:0,
+                border:"1px solid var(--cas-border-strong, rgba(148,163,184,0.3))",
+                background:"var(--cas-surface-subtle, rgba(148,163,184,0.08))",
+                color:"var(--cas-text-muted, #64748b)",
+                fontSize:"0.8rem",fontWeight:800,
+                cursor:countdown>0?"not-allowed":"pointer",
+                opacity:countdown>0?0.45:1,
+                display:"inline-flex",alignItems:"center",justifyContent:"center"
+              },
+              children:countdown>0?`${countdown}`:"✕"
+            })
+          ]
+        }),
+
+        /* 4 PILIHAN 2FA (2x2 GRID) */
+        (0,a.jsx)("div",{
+          style:{padding:"1rem 1.25rem",display:"grid",gap:"0.75rem"},
+          children:(0,a.jsx)("div",{
+            className:"cas-2fa-grid",
+            style:{display:"grid",gridTemplateColumns:"repeat(2, minmax(0, 1fr))",gap:"0.68rem"},
+            children:methods.map(m=>(0,a.jsxs)("button",{
+              key:m.id,
+              type:"button",
+              className:"cas-2fa-opt-btn",
+              onClick:()=>goSetup(m.id),
+              style:{
+                textAlign:"left",
+                padding:"0.82rem 0.9rem",
+                borderRadius:"10px",
+                border:"1px solid var(--cas-border-strong, rgba(148,163,184,0.32))",
+                background:"var(--cas-surface-subtle, rgba(15,23,42,0.02))",
+                color:"var(--cas-text-primary, #0f172a)",
+                cursor:"pointer",
+                display:"grid",
+                gap:"0.38rem",
+                alignContent:"start"
+              },
+              children:[
+                (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.4rem"},children:[
+                  (0,a.jsx)("span",{style:{width:"2rem",height:"2rem",borderRadius:"8px",background:"rgba(185,28,28,0.1)",color:"#b91c1c",display:"inline-flex",alignItems:"center",justifyContent:"center",flexShrink:0},children:m.icon}),
+                  (0,a.jsx)("span",{style:{fontSize:"0.65rem",fontWeight:800,padding:"0.12rem 0.46rem",borderRadius:"6px",background:`${m.badgeTone}18`,color:m.badgeTone,border:`1px solid ${m.badgeTone}40`,whiteSpace:"nowrap"},children:m.badge})
+                ]}),
+                (0,a.jsx)("div",{style:{fontSize:"0.84rem",fontWeight:800,lineHeight:1.25,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",color:"var(--cas-text-primary, #0f172a)"},children:m.title}),
+                (0,a.jsx)("div",{style:{fontSize:"0.73rem",lineHeight:1.4,color:"var(--cas-text-muted, #64748b)",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"},children:m.desc}),
+                (0,a.jsx)("div",{style:{fontSize:"0.72rem",fontWeight:800,color:"#b91c1c",marginTop:"0.1rem"},children:"Aktifkan Sekarang →"})
+              ]
+            }))
+          })
+        }),
+
+        /* FOOTER */
+        (0,a.jsxs)("div",{
+          style:{
+            padding:"0.85rem 1.25rem 1.05rem",
+            borderTop:"1px solid var(--cas-border, rgba(148,163,184,0.2))",
+            background:"var(--cas-surface-subtle, rgba(15,23,42,0.02))",
+            display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.75rem",flexWrap:"wrap"
+          },
+          children:[
+            (0,a.jsx)("span",{
+              style:{fontSize:"0.72rem",color:"var(--cas-text-muted, #64748b)",lineHeight:1.35,flex:"1 1 13rem"},
+              children:"Peringatan ini akan terus muncul di setiap halaman sampai minimal 1 metode 2FA diaktifkan."
+            }),
+            (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.5rem",flexWrap:"wrap"},children:[
+              (0,a.jsx)("button",{
+                type:"button",
+                disabled:countdown>0,
+                onClick:()=>{if(countdown<=0)setOpen(!1);},
+                style:{
+                  padding:"0.48rem 0.9rem",borderRadius:"8px",
+                  border:"1px solid var(--cas-border-strong, rgba(148,163,184,0.35))",
+                  background:"transparent",
+                  color:"var(--cas-text-secondary, #475569)",
+                  fontSize:"0.77rem",fontWeight:700,
+                  cursor:countdown>0?"not-allowed":"pointer",
+                  opacity:countdown>0?0.55:1
+                },
+                children:countdown>0?`Nanti Saja (${countdown}d)`:"Nanti Saja"
+              }),
+              (0,a.jsx)("button",{
+                type:"button",
+                onClick:()=>{setOpen(!1);casNav(router,"/cms/profile-keamanan");},
+                style:{
+                  padding:"0.48rem 1.05rem",borderRadius:"8px",
+                  border:"none",
+                  background:"#b91c1c",
+                  color:"#ffffff",
+                  fontSize:"0.78rem",fontWeight:800,
+                  cursor:"pointer"
+                },
+                children:"Buka Pengaturan Keamanan"
+              })
+            ]})
+          ]
+        })
+      ]
+    })
+  });
+}
+
+e.s(["default",0,function({children:e}){let s=(0,r.useRouter)(),nHook=(0,r.usePathname)(),qSearch=useCasLocationSearch(),n=("undefined"!=typeof window&&window.location?.pathname)||nHook,spMain=new URLSearchParams(qSearch||""),activeView=spMain.get("view")||"",activeMode=spMain.get("mode")||"",[i,o]=(0,t.useState)(!1),[c,u]=(0,t.useState)(null),[d,p]=(0,t.useState)([]),[m,f]=(0,t.useState)(!1),[h,g]=(0,t.useState)(!1),[k,b]=(0,t.useState)(null),y=(0,t.useRef)(null);(0,t.useEffect)(()=>{initCasExpensivePcHpStandards();let e=(0,R.getAuth)(),tok=localStorage.getItem("auth.access_token")||e?.access_token||"",lastAct=Number(localStorage.getItem("bdb.auth.last_activity")||0),isPublicShare="undefined"!=typeof window&&(new URLSearchParams(window.location.search).has("share")||window.location.pathname.startsWith("/sharese-publik"));if(!tok||(lastAct&&Date.now()-lastAct>144e5)){if(isPublicShare){o(!0);return}(0,R.logout)();window.location.replace("/login");return}let a=(0,R.getUser)();u(a),b((0,R.getImpersonatorStash)()),g("1"===localStorage.getItem("cms_sidebar_collapsed"));let isFresh=!1;try{let pl=JSON.parse(atob(tok.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));isFresh=Number(pl?.exp||0)*1e3>Date.now()+5e3}catch(_e){}if(isFresh)o(!0);M.apiAuth.get("/bdb/menu-access").then(e=>{if(0===e?.data?.status){if(isPublicShare){u(null);o(!0);return}(0,R.logout)();window.location.replace("/login?expired=1");return}p(e.data?.data?.overrides||[]);o(!0)}).catch(()=>{let cur=localStorage.getItem("auth.access_token")||(0,R.getAuth)()?.access_token;if(!cur||!isFresh){if(isPublicShare){u(null);o(!0);return}(0,R.logout)();window.location.replace("/login?expired=1")}}),"superadmin"!==String(a?.role_bdb||"").toLowerCase()&&M.api.get("/Authentication/maintenance-status").then(e=>{let a=e.data?.data;a?.enabled&&s.replace("/maintenance")}).catch(()=>{})},[s]),(0,t.useEffect)(()=>{document.querySelector(".cms-main")?.scrollTo({top:0});const aliasMap={"/cms/master/satker":"/cms/master/satker-tree","/cms/master/tindak-pidana":"/cms/master-ref","/cms/laporan":"/cms/laporan-polisi","/cms/laporan/lp":"/cms/laporan-polisi","/cms/kinerja-perkara":"/cms/report/kinerja-perkara","/cms/anev":"/cms/report/anev-ctcc","/cms/pihak-terlibat":"/cms/laporan/rekap-pihak-terlibat","/cms/register/pihak-terlibat":"/cms/laporan/rekap-pihak-terlibat","/cms/register/residivis":"/cms/laporan/pihak-sering-terlibat","/cms/barang-bukti":"/cms/laporan/rekap-barang-bukti","/cms/register/barang-bukti":"/cms/laporan/rekap-barang-bukti","/cms/susopsgas/rekap":"/cms/laporan/kasus-menonjol/lihat","/cms/operasi-satgas/rekap":"/cms/laporan/kasus-menonjol/lihat","/cms/susopsgas/kelola":"/cms/laporan/kasus-menonjol","/cms/operasi-satgas/master":"/cms/laporan/kasus-menonjol","/cms/kasus-menonjol":"/cms/laporan/kasus-menonjol","/cms/kasus-atensi":"/cms/laporan/kasus-menonjol","/cms/dors":"/cms/integrasi/masuk-penarikan","/cms/integrasi-dors":"/cms/integrasi/masuk-penarikan","/cms/integrasi/dors":"/cms/integrasi/masuk-penarikan","/cms/integrasi/dors-data":"/cms/integrasi/staging","/cms/integrasi/dors-unmapped":"/cms/integrasi/lp-belum-termapping","/cms/integrasi/satker-legacy":"/cms/integrasi/cek-duplikat","/cms/integrasi/master-data-gap":"/cms/integrasi/master-tidak-termapping","/cms/jukrah":"/cms/sharese-feed","/cms/panduan/kelola":"/cms/panduan?mode=kelola","/cms/peta-kejahatan":"/cms/dashboard/peta-kejahatan","/cms/dashboard/heatmap":"/cms/dashboard/peta-kejahatan"};const curPath=("undefined"!=typeof window&&window.location?.pathname)||n;if(aliasMap[curPath]){const baseDest=aliasMap[curPath],qsClean=qSearch?qSearch.replace(/^\?/,""):"",dest=baseDest+(qsClean?(baseDest.includes("?")?"&":"?")+qsClean:"");window.location.replace(dest);return}if(curPath==="/cms/broadcaster"&&activeView==="profile"){window.location.replace("/cms/profile");return}if(curPath==="/cms/broadcaster"&&activeView==="moderasi"){window.location.replace("/cms/sharese-moderasi");return}if(curPath==="/cms/broadcaster"&&activeView==="obrolan"){let spCopy=new URLSearchParams(qSearch||"");spCopy.delete("view");let qsRest=spCopy.toString();window.location.replace("/cms/sharese-obrolan"+(qsRest?"?"+qsRest:""));return}if(curPath==="/cms/broadcaster"&&activeView==="koneksi"){window.location.replace("/cms/sharese-koneksi");return}if(curPath==="/cms/broadcaster"&&activeView==="notifikasi"){window.location.replace("/cms/sharese-notifikasi");return}if(curPath==="/cms/broadcaster"&&activeView==="insight"){window.location.replace("/cms/sharese-insight");return}if(curPath==="/cms/broadcaster"&&activeView==="pusat-bantuan"){window.location.replace("/cms/pusat-bantuan");return}if((curPath==="/cms/broadcaster"||curPath==="/cms/profile")&&activeView==="keamanan"){window.location.replace("/cms/profile-keamanan");return}},[n,qSearch,s,activeView]),(0,t.useEffect)(()=>{let e=y.current;if(!e)return;let lastH=0,a=()=>{let h=Math.ceil(e.getBoundingClientRect().height||e.offsetHeight||0);if(h>0&&Math.abs(h-lastH)>=2){lastH=h;document.documentElement.style.setProperty("--cms-header-h",`${h}px`)}};a();let t=new ResizeObserver(a);return t.observe(e),window.addEventListener("resize",a),window.addEventListener("orientationchange",a),()=>{t.disconnect(),window.removeEventListener("resize",a),window.removeEventListener("orientationchange",a)}},[n,i]),(0,t.useEffect)(()=>{if("undefined"==typeof document)return;let tipEl=document.getElementById("cms-global-title-tip");if(!tipEl){tipEl=document.createElement("div");tipEl.id="cms-global-title-tip";tipEl.className="cms-global-title-tip";tipEl.style.display="none";document.body.appendChild(tipEl)}let hideTip=()=>{if(tipEl)tipEl.style.display="none"};let showTip=(btn,text)=>{if(!tipEl||!btn||!text)return;tipEl.textContent=text;tipEl.style.display="block";let r=btn.getBoundingClientRect(),vw=window.innerWidth||360,vh=window.innerHeight||640,w=Math.min(288,vw-20);tipEl.style.width=w+"px";let left=Math.max(10,Math.min(r.left+r.width/2-w/2,vw-w-10)),top=r.bottom+8;if(top+110>vh)top=Math.max(10,r.top-90);tipEl.style.left=left+"px";tipEl.style.top=top+"px"};let enhanceDom=()=>{document.querySelectorAll(".cms-page-sub").forEach(sub=>{let txt=(sub.textContent||"").trim();if(!txt)return;let parent=sub.parentElement,title=parent?.querySelector(".cms-page-title")||sub.previousElementSibling;if(title&&title.classList?.contains("cms-page-title")){sub.classList.add("cms-page-sub-hidden");let existing=title.querySelector(".cms-title-info-btn")||parent?.querySelector(".cms-title-info-btn");if(!existing){let btn=document.createElement("button");btn.type="button";btn.className="cms-title-info-btn";btn.setAttribute("aria-label","Informasi Halaman");btn.dataset.tip=txt;btn.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="cas-info-svg"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>';btn.addEventListener("click",ev=>{ev.stopPropagation();ev.preventDefault();if("block"===tipEl.style.display&&tipEl.textContent===btn.dataset.tip)hideTip();else showTip(btn,btn.dataset.tip)});btn.addEventListener("mouseenter",()=>{if(window.innerWidth>768)showTip(btn,btn.dataset.tip)});btn.addEventListener("mouseleave",()=>{if(window.innerWidth>768)hideTip()});title.appendChild(btn)}else if(existing.dataset.tip!==txt){existing.dataset.tip=txt}}});document.querySelectorAll(".lp-stat span, .dash-minicard span").forEach(sp=>{if(0===sp.childElementCount&&String.fromCharCode(9432)===(sp.textContent||"").trim()){sp.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="cas-info-svg"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>'}});document.querySelectorAll(".p-datatable table").forEach(tbl=>{let ths=tbl.querySelectorAll("thead > tr:first-child > th");if(ths.length<4)return;let h1=(ths[0]?.textContent||"").trim().toUpperCase();if("NO"===h1||"NO."===h1||"#"===h1){ths[0].classList.add("cas-sticky-col-1");ths[1]?.classList.add("cas-sticky-col-2");tbl.querySelectorAll("tbody > tr").forEach(tr=>{let tds=tr.children;if(tds.length>=2&&!tds[0].hasAttribute("colspan")){tds[0].classList.add("cas-sticky-col-1");tds[1].classList.add("cas-sticky-col-2")}})}});document.querySelectorAll(".p-dialog:not(.p-confirm-dialog)").forEach(dlg=>{let icons=dlg.querySelector(":scope > .p-dialog-header .p-dialog-header-icons");if(icons&&!icons.querySelector(".p-dialog-header-maximize")){let maxBtn=document.createElement("button");maxBtn.type="button";maxBtn.className="p-dialog-header-icon p-dialog-header-maximize p-link";maxBtn.setAttribute("aria-label","Perbesar / Kembalikan Ukuran");maxBtn.title="Perbesar / Kembalikan Ukuran";maxBtn.innerHTML='<span class="p-dialog-header-maximize-icon pi pi-window-maximize"></span>';maxBtn.addEventListener("click",ev=>{ev.stopPropagation();let isMax=dlg.classList.toggle("p-dialog-maximized");dlg.setAttribute("data-cas-maximized",isMax?"1":"0");let ic=maxBtn.querySelector("span, i");if(ic)ic.className="p-dialog-header-maximize-icon pi "+(isMax?"pi-window-minimize":"pi-window-maximize")});icons.insertBefore(maxBtn,icons.firstChild)}let isNowMax=dlg.classList.contains("p-dialog-maximized")||dlg.classList.contains("cas-modal-maximized");if(dlg.getAttribute("data-cas-maximized")!==(isNowMax?"1":"0"))dlg.setAttribute("data-cas-maximized",isNowMax?"1":"0");if(!dlg.querySelector(":scope > .p-dialog-footer")&&!dlg.querySelector("form, button[type='submit']")){let ftr=document.createElement("div");ftr.className="p-dialog-footer cas-auto-modal-footer";ftr.style.cssText="display:flex;justify-content:flex-end;align-items:center;gap:0.5rem;";let cBtn=document.createElement("button");cBtn.type="button";cBtn.className="p-button p-component p-button-text p-button-sm";cBtn.innerHTML='<span class="p-button-label">Tutup</span>';cBtn.addEventListener("click",()=>{let hc=dlg.querySelector(":scope > .p-dialog-header .p-dialog-header-close");if(hc)hc.click()});ftr.appendChild(cBtn);dlg.appendChild(ftr)}});try{let sbEl=document.querySelector(".cms-sidebar");if(sbEl&&window.innerWidth>900){let sbW=Math.round(sbEl.getBoundingClientRect().width||260);document.documentElement.style.setProperty("--cas-sidebar-offset",sbW+"px")}else{document.documentElement.style.setProperty("--cas-sidebar-offset","0px")}}catch{}try{document.querySelectorAll('.p-tag, .p-badge:not(.p-badge-dot), .p-chip, .status-pill, .cms-status-pill, .cms-status-btn, .badge').forEach(el=>{if(el.dataset.casRectNorm==="1")return;if(el.tagName==="IMG"||el.classList.contains("cas-avatar")||el.classList.contains("cms-user-avatar")||el.classList.contains("avatar")||el.classList.contains("p-inputswitch-slider")||el.classList.contains("cas-floating-chat-launcher")||el.classList.contains("cas-floating-chat-dot")||el.classList.contains("cas-bell-badge")||el.classList.contains("cas-nav-beacon")||el.classList.contains("cas-floating-chat-unread")||el.classList.contains("cas-live-dot")||el.classList.contains("cas-account-online-dot")||el.classList.contains("p-dialog-header-icon")||el.classList.contains("p-button-icon-only")||el.id==="cas-floating-chat-btn"||el.closest(".p-inputswitch")||el.closest('[role="switch"]')||el.closest(".cas-avatar"))return;el.style.setProperty("border-radius","6px","important");el.dataset.casRectNorm="1"})}catch{}};enhanceDom();let enhanceRaf=0,obs=new MutationObserver(()=>{if(!enhanceRaf)enhanceRaf=requestAnimationFrame(()=>{enhanceRaf=0;enhanceDom()})}),mainEl=document.body;obs.observe(mainEl,{childList:!0,subtree:!0});window.addEventListener("scroll",hideTip,!0);document.addEventListener("click",hideTip);return()=>{if(enhanceRaf)cancelAnimationFrame(enhanceRaf);obs.disconnect();window.removeEventListener("scroll",hideTip,!0);document.removeEventListener("click",hideTip)}},[n,qSearch,i]);let j=(0,t.useMemo)(()=>(function(e,a){let{isSuperadmin:t}=(0,R.deriveRoles)(e),r=function(e){let{isSuperadmin:a,isTestingVendor:it}=(0,R.deriveRoles)(e);return it?"testing":a?"superadmin":String(e?.role_bdb||e?.requested_role_bdb||"").toLowerCase()||"viewer"}(e),s=new Map;(a||[]).forEach(e=>s.set(`${String(e.role).toLowerCase()}|${e.menu_key}`,e.allowed));let n=[];for(let e of D.MENU_CATALOG){let a=e.items.filter(e=>(0,D.isMenuAllowed)(e,r,s,t)).map(e=>{let a=e.children?.filter(e=>(0,D.isMenuAllowed)(e,r,s,t)).map(e=>({key:e.key,label:e.label,icon:e.icon,to:e.to,disabled:e.disabled,badge:e.badge,title:e.title}));return{key:e.key,label:e.label,icon:e.icon,to:e.to,disabled:e.disabled,badge:e.badge,title:e.title,children:a?.length?a:void 0}});a.length&&n.push({label:e.label,items:a})}return n})(c,d),[c,d]),v=(0,t.useMemo)(()=>(0,R.deriveRoles)(c).label,[c]),isPublicShare="undefined"!=typeof window&&(new URLSearchParams(window.location.search).has("share")||window.location.pathname.startsWith("/sharese-publik")),isSysSettingsPage=["/cms/pengaturan/email","/cms/pengaturan/login-otp","/cms/pengaturan/maintenance","/cms/pengaturan/pusat-bantuan","/cms/master/alur-dokumen","/cms/master/organisasi-role","/cms/master/menu"].some(p=>n===p||n.startsWith(p+"/")),customViewContent=(()=>{if(n==="/cms/dashboard/coserse"){const _dr=(0,R.deriveRoles)(c);const _canCos=_dr.isSuperadmin||j.some(sec=>sec.items.some(it=>it.key==="coserse"));if(!_canCos){return(0,a.jsx)("div",{style:{padding:"2rem",maxWidth:"560px",margin:"2.5rem auto"},children:(0,a.jsxs)("div",{style:{background:"var(--cas-surface, #fff)",border:"1px solid var(--cas-border-strong, #e2e8f0)",borderRadius:"16px",padding:"2rem",textAlign:"center",boxShadow:"0 10px 25px -5px rgba(15,23,42,0.08)"},children:[(0,a.jsx)("div",{style:{fontSize:"2.2rem",marginBottom:"0.75rem"},children:"🔒"}),(0,a.jsx)("h2",{style:{margin:"0 0 0.5rem",fontSize:"1.15rem",fontWeight:800,color:"var(--cas-text-primary, #0f172a)"},children:"Akses Coserse Dibatasi"}),(0,a.jsx)("p",{style:{margin:"0 0 1.25rem",fontSize:"0.86rem",color:"var(--cas-text-muted, #64748b)",lineHeight:1.6},children:"Fitur Coserse 1.0 saat ini hanya tersedia untuk peran yang memiliki izin pada Kelola Akses Menu."}),(0,a.jsx)("button",{type:"button",onClick:()=>casNav(s,"/cms/dashboard/main"),style:{padding:"0.55rem 1.2rem",borderRadius:"10px",border:"none",background:"#b91c1c",color:"#fff",fontSize:"0.84rem",fontWeight:700,cursor:"pointer"},children:"Kembali ke Dashboard"})]})});}return(0,a.jsx)(CasCoserseFullPage,{user:c,isReadOnly:!!_dr.isTestingVendor});}if(n==="/cms/report/anev-ctcc")return(0,a.jsx)("div",{style:{padding:"2rem",maxWidth:"680px",margin:"2rem auto"},children:(0,a.jsxs)("div",{style:{background:"var(--cas-surface)",border:"1px solid var(--cas-border-strong)",borderRadius:"16px",padding:"2rem",textAlign:"center",boxShadow:"0 10px 25px -5px rgba(15,23,42,0.08)"},children:[(0,a.jsx)("div",{style:{fontSize:"2.2rem",marginBottom:"0.75rem"},children:"🛠️"}),(0,a.jsx)("h2",{style:{margin:"0 0 0.5rem",fontSize:"1.15rem",fontWeight:800,color:"var(--cas-text-primary)"},children:"Lamp. Anev Periodik Sedang Dinonaktifkan Sementara"}),(0,a.jsx)("p",{style:{margin:"0 0 1.25rem",fontSize:"0.86rem",color:"var(--cas-text-muted)",lineHeight:1.6},children:"Mesin pengolah dokumen laporan sedang dalam pemeliharaan keamanan untuk mencegah celah akses. Silakan gunakan menu Kinerja Perkara atau Ringkasan Dashboard."}),(0,a.jsx)("button",{type:"button",onClick:()=>casNav(s,"/cms/report/kinerja-perkara"),style:{padding:"0.55rem 1.2rem",borderRadius:"10px",border:"none",background:"#b91c1c",color:"#fff",fontSize:"0.84rem",fontWeight:700,cursor:"pointer"},children:"Buka Kinerja Perkara →"})]})});if(n==="/cms/sharese-obrolan"||(n==="/cms/broadcaster"&&activeView==="obrolan"))return(0,a.jsx)(CasObrolanFullPage,{user:c,searchStr:qSearch});if(n==="/cms/sharese-koneksi"||(n==="/cms/broadcaster"&&activeView==="koneksi"))return(0,a.jsx)(CasKoneksiFullPage,{user:c,searchStr:qSearch});if(n==="/cms/sharese-notifikasi"||(n==="/cms/broadcaster"&&activeView==="notifikasi"))return(0,a.jsx)(CasNotifikasiFullPage,{user:c,searchStr:qSearch});if(n==="/cms/sharese-insight"||(n==="/cms/broadcaster"&&activeView==="insight"))return(0,a.jsx)(CasInsightFullPage,{user:c,searchStr:qSearch});if(n==="/cms/pusat-bantuan"||(n==="/cms/broadcaster"&&activeView==="pusat-bantuan"))return(0,a.jsx)(CasPusatBantuanFullPage,{user:c,searchStr:qSearch});if(n==="/cms/bug-report"||(n==="/cms/broadcaster"&&activeView==="bug-report"))return(0,a.jsx)(CasBugReportFullPage,{user:c,searchStr:qSearch});if(n==="/cms/profile-keamanan"||n==="/cms/sharese-keamanan"||(n==="/cms/broadcaster"&&activeView==="keamanan")||(n==="/cms/profile"&&activeView==="keamanan"))return(0,a.jsx)(CasKeamananPengaturanFullPage,{user:c,searchStr:qSearch});return null})();if(i&&isPublicShare&&!c){const hasNativeGate=n.startsWith("/cms/panduan")||n.startsWith("/cms/broadcaster")||n.startsWith("/cms/sharese-");return(0,a.jsx)("div",{className:"cms-public-share-root",style:{minHeight:"100vh",background:"#121316",color:"#f8fafc"},children:hasNativeGate?e:(0,a.jsx)(CasPublicShareseGateway,{shareHash:spMain.get("share")||""})})}return i?(0,a.jsxs)("div",{className:`cms-shell${h?" cms-collapsed":""}`,children:[(0,a.jsx)(l,{id:"fld-0-gigr76s0g8t-17",name:"field_0_gigr76s0g8t_17",sections:j,open:m,onNavigate:()=>f(!1)}),m&&(0,a.jsx)("div",{className:"cms-overlay",onClick:()=>f(!1)}),(0,a.jsxs)("div",{className:"cms-main",children:[(0,a.jsx)("style",{dangerouslySetInnerHTML:{__html:"html body .p-dialog.p-dialog-maximized:not(.p-confirm-dialog),html body .p-dialog.p-dialog-maximized,html body .cas-modal.cas-modal-maximized,html body .cas-std-modal.p-dialog-maximized,html body .cas-std-modal.cas-modal-maximized,html body [data-cas-maximized=\"1\"],html body [data-cas-maximized=\"true\"]{position:fixed!important;inset:0!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;min-width:100vw!important;min-height:100vh!important;max-width:100vw!important;max-height:100vh!important;margin:0!important;padding:0!important;border-radius:0!important;border:none!important;transform:none!important;display:flex!important;flex-direction:column!important;z-index:99999!important;box-sizing:border-box!important;box-shadow:none!important}html body .p-dialog-mask:has(.p-dialog-maximized),html body .p-dialog-mask:has(.cas-modal-maximized),html body .p-dialog-mask:has([data-cas-maximized=\"1\"]),html body .p-dialog-mask:has([data-cas-maximized=\"true\"]){padding:0!important;margin:0!important;inset:0!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;max-width:100vw!important;max-height:100vh!important;z-index:99998!important}html body .p-dialog.p-dialog-maximized>.p-dialog-content,html body .cas-modal.cas-modal-maximized>.p-dialog-content,html body [data-cas-maximized=\"1\"]>.p-dialog-content,html body [data-cas-maximized=\"true\"]>.p-dialog-content,html body .p-dialog.p-dialog-maximized>.cas-std-modal-body,html body .cas-modal.cas-modal-maximized>.cas-std-modal-body{flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}html body .p-dialog>.p-dialog-content,html body .cas-std-modal-body{min-height:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}html body .p-dialog>.p-dialog-content>*,html body .cas-std-modal-body>*{flex-shrink:0!important}html body .p-dialog .p-datatable:not(.p-datatable-scrollable),html body .cas-std-modal .p-datatable:not(.p-datatable-scrollable){overflow:visible!important;height:auto!important}html body .p-dialog.p-dialog-maximized>.p-dialog-footer,html body .cas-modal.cas-modal-maximized>.p-dialog-footer,html body [data-cas-maximized=\"1\"]>.p-dialog-footer,html body [data-cas-maximized=\"true\"]>.p-dialog-footer{flex-shrink:0!important;margin-top:auto!important}.cas-filter-popover,.lp-kelompok-popover,.lp-satker-popover,.lp-crime-popover,.lp-period-popover-v2,.cas-peta-filter-popover,.kp-filter-popover,.pt-period-popover,.bb-period-popover{width:30rem!important;max-width:calc(100vw - 2rem)!important;max-height:min(27.5rem,calc(100vh - 14.5rem))!important;display:flex!important;flex-direction:column!important;box-sizing:border-box!important;border-radius:10px!important;padding:0.75rem 0.85rem!important;background:var(--cas-bg-surface,#fff)!important;border:1px solid var(--cas-border-card,#dbe3ee)!important;box-shadow:0 14px 36px rgba(15,23,42,.24)!important;z-index:2500!important}@media(max-width:900px){.cms-header-fixed{left:0!important;right:0!important;width:100%!important}.cms-main{width:100%!important;min-width:0!important;-webkit-overflow-scrolling:touch!important;overflow-y:auto!important}.cms-sticky-top{position:static!important;top:auto!important;z-index:auto!important}}@media(max-width:640px){.cms-topbar{padding:0 0.75rem!important;gap:0.4rem!important;height:3.5rem!important}.cms-user-meta{display:none!important}.cms-user-avatar{width:2rem!important;height:2rem!important;font-size:0.8rem!important}.cms-breadcrumb{padding:0.4rem 0.75rem!important;gap:0.35rem!important;font-size:0.76rem!important;overflow-x:auto!important;width:100%!important;box-sizing:border-box!important;-webkit-overflow-scrolling:touch!important;scrollbar-width:none!important}.cms-breadcrumb::-webkit-scrollbar{display:none}.cms-bc-back{padding:0.25rem 0.5rem!important;font-size:0.75rem!important;flex-shrink:0!important;white-space:nowrap!important}.cms-breadcrumb ol{flex-wrap:nowrap!important;white-space:nowrap!important}.cms-content{padding-left:0.75rem!important;padding-right:0.75rem!important;padding-bottom:5rem!important;width:100%!important;box-sizing:border-box!important}}@media(max-width:768px){.p-datatable{max-width:100%!important}.p-datatable .p-datatable-wrapper{overflow-x:auto!important;-webkit-overflow-scrolling:touch!important}.p-datatable-header{padding:0.75rem!important;flex-direction:column!important;align-items:stretch!important;gap:0.5rem!important}}"}}),(0,a.jsxs)("div",{ref:y,className:"cms-header-fixed",children:[k&&(0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"center",gap:"0.6rem",flexWrap:"wrap",background:"#991b1b",borderBottom:"2px solid #ca8a04",color:"#fff",padding:"0.5rem 1rem",fontSize:"0.84rem",fontWeight:600},children:[(0,a.jsx)(B.UserCog,{size:16}),(0,a.jsxs)("span",{children:["Anda sedang masuk sebagai ",(0,a.jsx)("strong",{children:c?.name||c?.email})," (",(0,R.deriveRoles)(c).label,") — sesi superadmin ",(0,a.jsx)("strong",{children:k.user?.name})," tersimpan."]}),(0,a.jsx)("button",{type:"button",onClick:function(){(0,R.stopImpersonation)()&&(window.location.href="/cms/master/user")},style:{background:"#fff",color:"#991b1b",border:"none",borderRadius:6,padding:"0.25rem 0.75rem",fontWeight:700,fontSize:"0.78rem",cursor:"pointer"},children:"Kembali ke Akun Saya"})]}),(0,a.jsx)(L,{id:"fld-0-gigr76s0g8t-18",name:"field_0_gigr76s0g8t_18",user:c,roleLabel:v,onToggleSidebar:()=>f(e=>!e),onToggleCollapse:function(){g(e=>{let a=!e;try{localStorage.setItem("cms_sidebar_collapsed",a?"1":"0")}catch{}return a})}}),(0,a.jsx)($,{id:"fld-0-gigr76s0g8t-19",name:"field_0_gigr76s0g8t_19",})]}),(0,a.jsxs)("main",{className:"cms-content",style:(n==="/cms/dashboard/coserse")?{padding:0,overflow:"hidden",height:"calc(100vh - var(--cms-header-h, 58px))"}:(n==="/cms/sharese-obrolan"||(n==="/cms/broadcaster"&&activeView==="obrolan"))?{paddingBottom:"0.5rem"}:void 0,children:[!customViewContent&&isSysSettingsPage&&(0,a.jsx)(CasKelolaPengaturanTabs,{user:c,pathname:n}),customViewContent||(n==="/cms/panduan"?(0,a.jsx)("div",{style:{display:"contents"},children:e},"panduan_"+activeMode):e)]}),(n!=="/cms/dashboard/coserse"&&n!=="/cms/sharese-obrolan"&&!(n==="/cms/broadcaster"&&activeView==="obrolan"))&&(0,a.jsx)(CasExecutiveFooter,{sections:j,pathname:n}),(0,a.jsx)(TacticalMessengerWidget,{}),(0,a.jsx)(CasCommandPalette,{sections:j,pathname:n}),(0,a.jsx)(CasMandatory2faNudgeModal,{user:c,pathname:n,searchStr:qSearch,router:s}),(0,a.jsx)(CasMobileBottomDock,{sections:j,pathname:n,onOpenDrawer:()=>f(e=>!e)})]})]}):null}],93989)}]);
 
 /* === WAVE 11: CAS FULL-APP I18N ENGINE + GLOBAL AUTO-SKELETON LOADER === */
 ;(function () {

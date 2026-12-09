@@ -65,7 +65,7 @@ export class SystemSettingController {
     }
 
     @Patch('smtp')
-    async setSmtp(@Req() req: any, @Body() body: { enabled?: boolean; host?: string; port?: string; ssl?: string; user?: string; from?: string; password?: string }, @Res() res) {
+    async setSmtp(@Req() req: any, @Body() body: any, @Res() res) {
         this.assertAdmin(req.user);
         return res.sendSuccess(await this.service.setSmtpConfig(req.user, body || {}));
     }
@@ -77,10 +77,36 @@ export class SystemSettingController {
      *  mana, kapan, berhasil/gagal & alasannya) -- ditambah stlh investigasi laporan user soal
      *  email SMTP gagal terkirim. */
     @Post('smtp/test')
-    async testSmtp(@Req() req: any, @Body() body: { host?: string; port?: string; ssl?: string; user?: string; password?: string; from?: string; to?: string }, @Res() res) {
+    async testSmtp(
+        @Req() req: any,
+        @Body()
+        body: {
+            host?: string;
+            port?: string;
+            ssl?: string;
+            encryption?: string;
+            user?: string;
+            password?: string;
+            from?: string;
+            to?: string;
+            use_fallback?: boolean;
+            is_secondary?: boolean;
+        },
+        @Res() res
+    ) {
         this.assertAdmin(req.user);
         try {
-            const result = await this.mail.sendTestEmail({ host: body?.host || '', port: body?.port || '', ssl: body?.ssl || 'true', user: body?.user || '', password: body?.password, from: body?.from, to: body?.to });
+            const result = await this.mail.sendTestEmail({
+                host: body?.host || '',
+                port: body?.port || '',
+                ssl: body?.ssl || 'true',
+                encryption: body?.encryption,
+                user: body?.user || '',
+                password: body?.password,
+                from: body?.from,
+                to: body?.to,
+                use_fallback: Boolean(body?.use_fallback || body?.is_secondary)
+            });
             await this.audit.log({
                 user: req.user,
                 action: 'TEST_SEND',

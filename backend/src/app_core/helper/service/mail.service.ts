@@ -1,19 +1,45 @@
 // mail.service.ts
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { SMTPClient } from 'emailjs';
 import { DataSource } from 'typeorm';
 
-type SmtpConfig = { user: string; password: string; host: string; port: number; ssl: boolean; from: string };
+type SmtpConfig = {
+    user: string;
+    password: string;
+    host: string;
+    port: number;
+    ssl: boolean;
+    encryption?: 'SSL' | 'STARTTLS' | 'NONE';
+    from: string;
+    label?: string;
+};
 
-// Sama persis dgn key yg dipakai SystemSettingService (system-setting.service.ts) -- baca lgs lewat
-// DataSource (bukan inject SystemSettingService) krn MailService dideklarasikan sbg provider di
-// beberapa module berbeda (AuthModule, ReportModule, BareskrimOrganisasi module) yg tidak semuanya
-// mengimpor SystemSettingService -- DataSource dari TypeOrmModule.forRoot() bersifat @Global(),
-// jadi aman dipakai di module manapun tanpa wiring tambahan.
-const SMTP_KEYS = ['smtp_enabled', 'smtp_host', 'smtp_port', 'smtp_ssl', 'smtp_user', 'smtp_password', 'smtp_from'];
+const SMTP_KEYS = [
+    'smtp_enabled',
+    'smtp_host',
+    'smtp_port',
+    'smtp_ssl',
+    'smtp_user',
+    'smtp_password',
+    'smtp_from',
+    'smtp_fallback_enabled',
+    'smtp_fallback_provider',
+    'smtp_fallback_email',
+    'smtp_fallback_host',
+    'smtp_fallback_port',
+    'smtp_fallback_encryption',
+    'smtp_fallback_ssl',
+    'smtp_fallback_user',
+    'smtp_fallback_password',
+    'smtp_fallback_from_name',
+    'smtp_fallback_from_email',
+    'smtp_fallback_from',
+    'smtp_failover_mode'
+];
 
 @Injectable()
 export class MailService {
+    private readonly logger = new Logger(MailService.name);
     private settingsTableReady = false;
     constructor(private readonly dataSource: DataSource) {}
 
@@ -37,119 +63,272 @@ export class MailService {
         return map;
     }
 
-    /**
-     * Konfigurasi SMTP AKTIF -- database (halaman Pengaturan Sistem > Email) kalau smtp_enabled='true',
-     * kalau tidak fallback ke env EMAIL_* (perilaku lama, tetap jalan tanpa perlu setup apa pun).
-     * Dibangun ulang tiap kirim (bukan di-cache di constructor) supaya perubahan dari halaman
-     * pengaturan langsung berlaku tanpa restart server.
-     */
-    private async resolveConfig(): Promise<SmtpConfig> {
-        const db = await this.getDbSmtpSettings();
-        if (db.smtp_enabled === 'true' && db.smtp_host) {
-            return {
-                user: db.smtp_user || '',
-                password: db.smtp_password || '',
-                host: db.smtp_host,
-                port: parseInt(db.smtp_port || '25', 10),
-                ssl: db.smtp_ssl === 'true',
-                from: db.smtp_from || db.smtp_user || 'noreply@example.com'
-            };
+    /** Format header From sesuai RFC 5322 agar tidak ditolak SPF/DMARC oleh Zimbra Polri atau Gmail. */
+    private formatFromHeader(rawFrom?: string, smtpUser?: string): string {
+        const f = String(rawFrom || '').trim();
+        const u = String(smtpUser || '').trim();
+        if (f && f.includes('@')) return f;
+        if (f && u && u.includes('@')) {
+            const safeName = f.replace(/["<>]/g, '').trim();
+            return `"${safeName}" <${u}>`;
         }
-        return {
-            user: process.env.EMAIL_USER || '',
-            password: process.env.EMAIL_PASSWORD || '',
-            host: process.env.EMAIL_HOST || 'localhost',
-            port: parseInt(process.env.EMAIL_PORT || '25', 10),
-            ssl: process.env.EMAIL_SSL === 'true',
-            from: process.env.EMAIL_USER || 'noreply@example.com'
-        };
+        if (u && u.includes('@')) return `"BIG DATA BINOPS CAS" <${u}>`;
+        return f || 'noreply@bareskrim.polri.go.id';
+    }
+
+    private buildSmtpClient(cfg: SmtpConfig): SMTPClient {
+        const port = Number(cfg.port) || 465;
+        const enc = String(cfg.encryption || '').toUpperCase();
+        let useDirectSsl = false;
+        let useStartTls = false;
+        if (enc === 'NONE') {
+            useDirectSsl = false;
+            useStartTls = false;
+        } else if (enc === 'SSL') {
+            useDirectSsl = true;
+            useStartTls = false;
+        } else if (enc === 'STARTTLS') {
+            useDirectSsl = false;
+            useStartTls = true;
+        } else {
+            useDirectSsl = Boolean(cfg.ssl) && port !== 587;
+            useStartTls = !useDirectSsl && (port === 587 || Boolean(cfg.ssl));
+        }
+        return new SMTPClient({
+            user: cfg.user,
+            password: cfg.password,
+            host: cfg.host,
+            port,
+            ssl: useDirectSsl,
+            tls: useStartTls,
+            timeout: 15000
+        });
+    }
+
+    private async resolveConfigs(): Promise<{ primary: SmtpConfig | null; secondary: SmtpConfig | null; failoverMode: string }> {
+        const db = await this.getDbSmtpSettings();
+        const primaryExplicitlyDisabled = db.smtp_enabled === 'false';
+        const primary: SmtpConfig | null =
+            db.smtp_enabled === 'true' && db.smtp_host
+                ? {
+                      user: (db.smtp_user || '').trim(),
+                      password: db.smtp_password || '',
+                      host: db.smtp_host.trim(),
+                      port: parseInt(db.smtp_port || '465', 10),
+                      ssl: db.smtp_ssl !== 'false',
+                      from: this.formatFromHeader(db.smtp_from, db.smtp_user),
+                      label: 'SMTP Primer'
+                  }
+                : !primaryExplicitlyDisabled && process.env.EMAIL_HOST
+                  ? {
+                        user: (process.env.EMAIL_USER || '').trim(),
+                        password: process.env.EMAIL_PASSWORD || '',
+                        host: (process.env.EMAIL_HOST || 'localhost').trim(),
+                        port: parseInt(process.env.EMAIL_PORT || '25', 10),
+                        ssl: process.env.EMAIL_SSL === 'true',
+                        from: this.formatFromHeader(process.env.EMAIL_FROM, process.env.EMAIL_USER),
+                        label: 'SMTP Env'
+                    }
+                  : null;
+
+        const secUser = (db.smtp_fallback_user || db.smtp_fallback_email || '').trim();
+        const secFromRaw =
+            db.smtp_fallback_from ||
+            (db.smtp_fallback_from_name && (db.smtp_fallback_from_email || db.smtp_fallback_email)
+                ? `"${db.smtp_fallback_from_name.replace(/["<>]/g, '').trim()}" <${(db.smtp_fallback_from_email || db.smtp_fallback_email).trim()}>`
+                : db.smtp_fallback_from_email || db.smtp_fallback_email || '');
+        const secPort = parseInt(db.smtp_fallback_port || '587', 10);
+        const secEncRaw = String(db.smtp_fallback_encryption || '').toUpperCase();
+        const secEnc = (['SSL', 'STARTTLS', 'NONE'].includes(secEncRaw) ? secEncRaw : db.smtp_fallback_ssl === 'true' || secPort === 465 ? 'SSL' : 'STARTTLS') as 'SSL' | 'STARTTLS' | 'NONE';
+
+        const secondary: SmtpConfig | null =
+            db.smtp_fallback_enabled === 'true' && db.smtp_fallback_host && secUser
+                ? {
+                      user: secUser,
+                      password: db.smtp_fallback_password || '',
+                      host: db.smtp_fallback_host.trim(),
+                      port: secPort,
+                      ssl: secEnc === 'SSL',
+                      encryption: secEnc,
+                      from: this.formatFromHeader(secFromRaw, secUser),
+                      label: `SMTP Sekunder (${db.smtp_fallback_provider || 'CUSTOM'})`
+                  }
+                : null;
+
+        const failoverMode = String(db.smtp_failover_mode || 'FAILOVER_AUTO').toUpperCase();
+        return { primary, secondary, failoverMode };
+    }
+
+    private async dispatchWithConfig(cfg: SmtpConfig, to: string, subject: string, text: string, htmlContent: string) {
+        const client = this.buildSmtpClient(cfg);
+        return await client.sendAsync({
+            from: cfg.from,
+            to,
+            subject,
+            text,
+            attachment: [
+                {
+                    data: htmlContent,
+                    alternative: true
+                }
+            ]
+        });
     }
 
     async sendEmail(to: string, subject: string, text: string, htmlContent: string) {
-        const cfg = await this.resolveConfig();
-        const client = new SMTPClient({ user: cfg.user, password: cfg.password, host: cfg.host, port: cfg.port, ssl: cfg.ssl });
-        try {
-            return await client.sendAsync({
-                from: cfg.from,
-                to: to,
-                subject: subject,
-                text: text,
-                attachment: [
-                    {
-                        data: htmlContent,
-                        alternative: true
-                    }
-                ]
-            });
-        } catch (error) {
+        const { primary, secondary, failoverMode } = await this.resolveConfigs();
+
+        if (failoverMode === 'PARALLEL' && primary && secondary) {
+            const results = await Promise.allSettled([
+                this.dispatchWithConfig(primary, to, subject, text, htmlContent),
+                this.dispatchWithConfig(secondary, to, subject, text, htmlContent)
+            ]);
+            const ok = results.find((r) => r.status === 'fulfilled') as PromiseFulfilledResult<any> | undefined;
+            if (ok) {
+                if (results[0].status === 'rejected') {
+                    this.logger.warn(`PARALLEL: ${primary.label} gagal (${results[0].reason?.message || results[0].reason}), terkirim via ${secondary.label}`);
+                }
+                if (results[1].status === 'rejected') {
+                    this.logger.warn(`PARALLEL: ${secondary.label} gagal (${results[1].reason?.message || results[1].reason}), terkirim via ${primary.label}`);
+                }
+                return ok.value;
+            }
+            const errMsg = (results[0] as PromiseRejectedResult).reason?.message || (results[1] as PromiseRejectedResult).reason?.message || 'SMTP error';
+            this.logger.error(`PARALLEL SMTP gagal kirim ke ${to}: ${errMsg}`);
             throw new BadRequestException({
                 message: 'Bad Request',
-                errors: 'gagal kirim email, koneksi server email tidak tersambung silahkan coba lagi'
+                errors: 'Gagal kirim email melalui SMTP Primer maupun SMTP Sekunder. Periksa kredensial di Pengaturan Sistem → Email.'
             });
         }
+
+        const chain: SmtpConfig[] = [];
+        if (failoverMode === 'PRIMARY_ONLY') {
+            if (primary) chain.push(primary);
+        } else if (failoverMode === 'SECONDARY_PRIMARY') {
+            if (secondary) chain.push(secondary);
+            if (primary) chain.push(primary);
+        } else {
+            // FAILOVER_AUTO / AUTO_FAILOVER
+            if (primary) chain.push(primary);
+            if (secondary) chain.push(secondary);
+        }
+
+        if (chain.length === 0) {
+            throw new BadRequestException({
+                message: 'Bad Request',
+                errors: 'Belum ada konfigurasi SMTP aktif (Primer maupun Sekunder). Aktifkan salah satu di Pengaturan Sistem → Email.'
+            });
+        }
+
+        let lastErrMsg = 'SMTP error';
+        for (let i = 0; i < chain.length; i++) {
+            const cfg = chain[i];
+            try {
+                const res = await this.dispatchWithConfig(cfg, to, subject, text, htmlContent);
+                if (i > 0) {
+                    this.logger.log(`Failover sukses: ${cfg.label} (${cfg.host}:${cfg.port}) berhasil kirim ke ${to}`);
+                }
+                return res;
+            } catch (err: any) {
+                lastErrMsg = err?.message || String(err || 'SMTP error');
+                this.logger.warn(`${cfg.label} (${cfg.host}:${cfg.port}) gagal kirim ke ${to}: ${lastErrMsg}`);
+            }
+        }
+
+        const isAuthErr = /535|auth|credential|password/i.test(lastErrMsg);
+        throw new BadRequestException({
+            message: 'Bad Request',
+            errors: isAuthErr
+                ? 'Gagal kirim email: autentikasi server email dinas/SMTP ditolak. Perbarui kredensial SMTP atau aktifkan SMTP Sekunder (Gmail/Multi-Provider) di Pengaturan Sistem → Email.'
+                : 'Gagal kirim email, koneksi server email tidak tersambung. Silakan coba lagi.'
+        });
     }
 
-    /**
-     * Uji kirim dari halaman Pengaturan Sistem > Email -- pakai nilai draft yg sedang diketik user
-     * (belum tentu tersimpan), bukan config aktif. password kosong = pakai password tersimpan di DB
-     * (supaya tak perlu ketik ulang password cuma buat tes). Error asli ditampilkan (bukan digeneralisir)
-     * krn endpoint ini khusus diagnosa superadmin, bukan alur pengguna umum.
-     *
-     * `to` WAJIB diisi eksplisit oleh user (ditemukan lewat investigasi laporan user "test bilang
-     * tersambung tapi email tak pernah sampai" -- sebelum ini tujuan diam2 fallback ke `from`, dan
-     * `from` sendiri diam2 fallback ke `user` (username SMTP auth, mis. "smtp.example.go.id"
-     * -- BUKAN alamat kotak surat yg valid/bisa dicek) kalau field "From" dikosongkan. Transaksi SMTP
-     * bisa saja diterima server (tak ada error), tapi email tak pernah nyampe ke mana pun yg bisa
-     * dicek krn alamat tujuannya bukan mailbox sungguhan -- membingungkan & sulit didiagnosa.
-     */
-    async sendTestEmail(draft: { host: string; port: string; ssl: string; user: string; password?: string; from?: string; to?: string }) {
+    async sendTestEmail(draft: {
+        host: string;
+        port: string;
+        ssl: string;
+        encryption?: string;
+        user: string;
+        password?: string;
+        from?: string;
+        to?: string;
+        use_fallback?: boolean;
+    }) {
+        const host = String(draft.host || '').trim();
         let password = draft.password || '';
         if (!password) {
             const stored = await this.getDbSmtpSettings();
-            password = stored.smtp_password || '';
+            const isSecondaryTarget =
+                Boolean(draft.use_fallback) ||
+                (!!host &&
+                    !!stored.smtp_fallback_host &&
+                    host.toLowerCase() === stored.smtp_fallback_host.trim().toLowerCase() &&
+                    host.toLowerCase() !== String(stored.smtp_host || '').trim().toLowerCase());
+            password = isSecondaryTarget ? stored.smtp_fallback_password || '' : stored.smtp_password || '';
         }
-        const from = draft.from?.trim() || draft.user;
-        const to = draft.to?.trim();
-        if (!draft.host?.trim() || !to) {
-            throw new BadRequestException({ message: 'Bad Request', errors: 'Isi SMTP Host & "Kirim Test Ke" (alamat email yang bisa Anda cek) dulu sebelum tes kirim.' });
-        }
-        const client = new SMTPClient({
-            user: draft.user || '',
-            password,
-            host: draft.host.trim(),
-            port: parseInt(draft.port || '25', 10),
-            ssl: draft.ssl === 'true'
-        });
-        try {
-            await client.sendAsync({
-                from,
-                to,
-                subject: 'Uji Coba SMTP - BDB',
-                text: 'Email ini dikirim otomatis untuk menguji konfigurasi SMTP BDB.',
-                attachment: [{ data: '<p>Email ini dikirim otomatis untuk menguji konfigurasi SMTP BDB.</p>', alternative: true }]
+        const user = String(draft.user || '').trim();
+        const from = this.formatFromHeader(draft.from, user);
+        const to = String(draft.to || '').trim();
+        if (!host || !to) {
+            throw new BadRequestException({
+                message: 'Bad Request',
+                errors: 'Isi SMTP Host & "Kirim Test Ke" (alamat email yang bisa Anda cek) dulu sebelum tes kirim.'
             });
-        } catch (error: any) {
-            throw new BadRequestException({ message: 'Bad Request', errors: 'Gagal kirim: ' + (error?.message || 'koneksi SMTP gagal -- cek host/port/SSL/kredensial.') });
         }
-        return { to };
+        const encRaw = String(draft.encryption || '').toUpperCase();
+        const enc = (['SSL', 'STARTTLS', 'NONE'].includes(encRaw) ? encRaw : undefined) as 'SSL' | 'STARTTLS' | 'NONE' | undefined;
+        const cfg: SmtpConfig = {
+            user,
+            password,
+            host,
+            port: parseInt(draft.port || '465', 10),
+            ssl: enc ? enc === 'SSL' : String(draft.ssl ?? 'true') === 'true',
+            encryption: enc,
+            from
+        };
+        try {
+            await this.dispatchWithConfig(
+                cfg,
+                to,
+                'Uji Coba SMTP - BIG DATA BINOPS (CAS)',
+                'Email ini dikirim otomatis untuk menguji konfigurasi SMTP BIG DATA BINOPS (CAS Bareskrim Polri).',
+                `<div style="font-family:Arial,sans-serif;padding:20px;color:#0f172a">
+                    <h2 style="margin:0 0 8px;color:#b91c1c">BIG DATA BINOPS — Uji Coba SMTP Berhasil</h2>
+                    <p style="margin:0 0 12px;font-size:14px">Email ini dikirim otomatis untuk memverifikasi konektivitas & autentikasi SMTP pada sistem CAS Bareskrim Polri.</p>
+                    <p style="margin:0;font-size:12px;color:#64748b">Pengirim: ${from} · Server: ${host}:${cfg.port}</p>
+                 </div>`
+            );
+        } catch (error: any) {
+            throw new BadRequestException({
+                message: 'Bad Request',
+                errors: 'Gagal kirim: ' + (error?.message || 'koneksi SMTP gagal -- cek host/port/SSL/kredensial.')
+            });
+        }
+        return { to, from, host: cfg.host, port: cfg.port };
     }
 
     createOtpEmail(otp: string): string {
         return `
                 <html>
-                  <body style="font-family: Arial, sans-serif; background-color: #f4f6f8; margin: 0; padding: 0;">
-                    <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f6f8; padding: 40px 0;">
+                  <body style="font-family: 'Segoe UI', Arial, sans-serif; background-color: #0b0d12; margin: 0; padding: 0;">
+                    <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f5f7; padding: 36px 12px;">
                       <tr>
                         <td align="center">
-                          <table width="400" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); padding: 30px;">
+                          <table width="440" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden;">
                             <tr>
-                              <td style="text-align: center;">
-                                <h1 style="color: #333333; margin-bottom: 10px;">Your OTP Code</h1>
-                                <p style="font-size: 16px; color: #555555; margin-top: 0;">Your verification code is</p>
-                                <p style="font-size: 32px; font-weight: bold; color: #007BFF; margin: 10px 0;">${otp}</p>
-                                <p style="font-size: 14px; color: #888888; margin-top: 20px;">This code will expire in <strong>10 minutes</strong>.</p>
-                                <hr style="border: none; border-top: 1px solid #eeeeee; margin: 30px 0;">
-                                <p style="font-size: 12px; color: #aaaaaa;">If you did not request this code, please ignore this email.</p>
+                              <td style="background-color: #111318; padding: 20px 28px; border-bottom: 3px solid #dc2626; text-align: left;">
+                                <div style="font-size: 11px; letter-spacing: 1.5px; color: #f59e0b; font-weight: 700; text-transform: uppercase;">BIG DATA BINOPS · BARESKRIM POLRI</div>
+                                <div style="font-size: 18px; color: #ffffff; font-weight: 700; margin-top: 4px;">Kode Verifikasi Keamanan (OTP)</div>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td style="padding: 28px; text-align: center;">
+                                <p style="font-size: 14px; color: #475569; margin: 0 0 14px;">Gunakan kode 6 digit berikut untuk menyelesaikan verifikasi akun CAS Anda:</p>
+                                <div style="display: inline-block; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 14px 28px; font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #b91c1c; margin: 4px 0 16px;">${otp}</div>
+                                <p style="font-size: 13px; color: #64748b; margin: 0 0 18px;">Kode ini berlaku selama <strong>5 menit</strong>. <strong>Jangan bagikan</strong> kode ini kepada siapa pun termasuk pihak yang mengaku admin.</p>
+                                <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;">
+                                <p style="font-size: 12px; color: #94a3b8; margin: 0;">Jika Anda tidak merasa meminta kode ini, segera ganti password akun CAS Anda dan hubungi Pusat Bantuan.</p>
                               </td>
                             </tr>
                           </table>
@@ -165,24 +344,34 @@ export class MailService {
     createCredentialEmail(name: string, loginId: string, password: string): string {
         return `
                 <html>
-                  <body style="font-family: Arial, sans-serif; background-color: #f4f6f8; margin: 0; padding: 0;">
-                    <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f6f8; padding: 40px 0;">
+                  <body style="font-family: 'Segoe UI', Arial, sans-serif; background-color: #f4f5f7; margin: 0; padding: 0;">
+                    <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f5f7; padding: 36px 12px;">
                       <tr>
                         <td align="center">
-                          <table width="440" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); padding: 30px;">
+                          <table width="460" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden;">
                             <tr>
-                              <td style="text-align: center;">
-                                <h1 style="color: #333333; margin-bottom: 6px; font-size: 20px;">BIG DATA BINOPS</h1>
-                                <p style="font-size: 15px; color: #555555; margin-top: 0;">Halo ${name || 'Pengguna'}, berikut kredensial login akun Anda</p>
-                                <table width="100%" cellpadding="0" cellspacing="0" style="margin: 20px 0; text-align: left; background-color: #f8fafc; border-radius: 6px; padding: 16px;">
-                                  <tr><td style="font-size: 13px; color: #64748b; padding: 4px 0;">Login (email/username)</td></tr>
-                                  <tr><td style="font-size: 16px; font-weight: bold; color: #0f172a; padding-bottom: 10px;">${loginId}</td></tr>
-                                  <tr><td style="font-size: 13px; color: #64748b; padding: 4px 0;">Password</td></tr>
-                                  <tr><td style="font-size: 20px; font-weight: bold; color: #007BFF;">${password}</td></tr>
+                              <td style="background-color: #111318; padding: 20px 28px; border-bottom: 3px solid #dc2626; text-align: left;">
+                                <div style="font-size: 11px; letter-spacing: 1.5px; color: #f59e0b; font-weight: 700; text-transform: uppercase;">BIG DATA BINOPS · BARESKRIM POLRI</div>
+                                <div style="font-size: 18px; color: #ffffff; font-weight: 700; margin-top: 4px;">Kredensial Akses Akun CAS</div>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td style="padding: 26px 28px; text-align: left;">
+                                <p style="font-size: 14px; color: #334155; margin: 0 0 16px;">Halo <strong>${name || 'Personel'}</strong>, berikut kredensial login akun BIG DATA BINOPS (CAS) Anda:</p>
+                                <table width="100%" cellpadding="0" cellspacing="0" style="margin: 0 0 18px; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px;">
+                                  <tr><td style="font-size: 12px; color: #64748b; padding: 2px 0;">Akun Login (Email / Username)</td></tr>
+                                  <tr><td style="font-size: 15px; font-weight: 700; color: #0f172a; padding-bottom: 10px;">${loginId}</td></tr>
+                                  <tr><td style="font-size: 12px; color: #64748b; padding: 2px 0;">Password Sementara</td></tr>
+                                  <tr><td style="font-size: 20px; font-weight: 800; color: #b91c1c; letter-spacing: 1px;">${password}</td></tr>
                                 </table>
-                                <p style="font-size: 13px; color: #888888;">Segera login dan ganti password ini. Jangan bagikan email ini ke siapa pun.</p>
-                                <hr style="border: none; border-top: 1px solid #eeeeee; margin: 24px 0;">
-                                <p style="font-size: 12px; color: #aaaaaa;">Jika Anda tidak merasa meminta ini, segera hubungi admin sistem BDB di instansi Anda.</p>
+                                <p style="font-size: 13px; color: #475569; margin: 0 0 10px;"><strong>Wajib segera setelah login:</strong></p>
+                                <ul style="font-size: 13px; color: #475569; margin: 0 0 16px; padding-left: 18px;">
+                                  <li>Segera ganti password sementara ini dengan password kuat yang unik.</li>
+                                  <li>Aktifkan minimal 1 metode <strong>2FA</strong> (Passkey/Biometrik, PIN, Google Authenticator, atau Email OTP) di menu Keamanan.</li>
+                                  <li>Jangan menyimpan password di browser PC kantor/bersama.</li>
+                                </ul>
+                                <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 18px 0;">
+                                <p style="font-size: 12px; color: #94a3b8; margin: 0;">Jika Anda tidak merasa meminta ini, segera hubungi Admin Binops / Pusat Bantuan CAS Bareskrim Polri.</p>
                               </td>
                             </tr>
                           </table>
@@ -194,7 +383,7 @@ export class MailService {
                 `;
     }
 
-    InviteMemberEmailTemplate(inviteUrl: string, orgName: string = 'Your Team'): string {
+    InviteMemberEmailTemplate(inviteUrl: string, orgName: string = 'BIG DATA BINOPS'): string {
         return `
     <html>
   <body style="font-family: Arial, sans-serif; background-color: #f4f6f8; margin: 0; padding: 0;">
@@ -204,20 +393,15 @@ export class MailService {
           <table width="480" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); padding: 30px;">
             <tr>
               <td style="text-align: center;">
-                <h2 style="color: #333333; margin-bottom: 10px;">You're Invited to Join ${orgName}</h2>
-                <p style="font-size: 16px; color: #555555; margin-top: 0;">Someone has invited you to become a member of <strong>${orgName}</strong>.</p>
-                <p style="font-size: 16px; color: #555555;">Click the button below to accept the invitation and join the team:</p>
-                <a href="${inviteUrl}" style="display: inline-block; background-color: #007BFF; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: bold; padding: 12px 24px; border-radius: 5px; margin: 20px 0;">
-                  Join Now
+                <h2 style="color: #333333; margin-bottom: 10px;">Undangan Bergabung ke ${orgName}</h2>
+                <p style="font-size: 15px; color: #555555; margin-top: 0;">Anda diundang untuk bergabung dengan <strong>${orgName}</strong>.</p>
+                <a href="${inviteUrl}" style="display: inline-block; background-color: #dc2626; color: #ffffff; text-decoration: none; font-size: 15px; font-weight: bold; padding: 12px 24px; border-radius: 6px; margin: 20px 0;">
+                  Terima Undangan
                 </a>
-                <p style="font-size: 14px; color: #888888; margin-top: 20px;">
-                  If the button above doesn’t work, you can copy and paste this link into your browser:
+                <p style="font-size: 13px; color: #888888; margin-top: 16px;">Atau salin tautan berikut ke browser Anda:</p>
+                <p style="font-size: 13px; color: #555555; word-break: break-all; margin: 8px 0;">
+                  <a href="${inviteUrl}" style="color: #b91c1c;">${inviteUrl}</a>
                 </p>
-                <p style="font-size: 14px; color: #555555; word-break: break-all; margin: 10px 0;">
-                  <a href="${inviteUrl}" style="color: #007BFF;">${inviteUrl}</a>
-                </p>
-                <hr style="border: none; border-top: 1px solid #eeeeee; margin: 30px 0;">
-                <p style="font-size: 12px; color: #aaaaaa;">We look forward to having you on the team.</p>
               </td>
             </tr>
           </table>
@@ -226,7 +410,7 @@ export class MailService {
     </table>
   </body>
 </html>
-
   `;
     }
 }
+

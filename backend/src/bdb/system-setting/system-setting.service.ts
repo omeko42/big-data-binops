@@ -21,6 +21,20 @@ const SMTP_SSL_KEY = 'smtp_ssl';
 const SMTP_USER_KEY = 'smtp_user';
 const SMTP_PASSWORD_KEY = 'smtp_password';
 const SMTP_FROM_KEY = 'smtp_from';
+/** Konfigurasi SMTP SEKUNDER / CADANGAN (Gmail, M365, Yahoo, Zoho, Domain Kustom) -- dipakai failover/override/paralel. */
+const SMTP_FB_ENABLED_KEY = 'smtp_fallback_enabled';
+const SMTP_FB_PROVIDER_KEY = 'smtp_fallback_provider';
+const SMTP_FB_EMAIL_KEY = 'smtp_fallback_email';
+const SMTP_FB_HOST_KEY = 'smtp_fallback_host';
+const SMTP_FB_PORT_KEY = 'smtp_fallback_port';
+const SMTP_FB_ENCRYPTION_KEY = 'smtp_fallback_encryption';
+const SMTP_FB_SSL_KEY = 'smtp_fallback_ssl';
+const SMTP_FB_USER_KEY = 'smtp_fallback_user';
+const SMTP_FB_PASSWORD_KEY = 'smtp_fallback_password';
+const SMTP_FB_FROM_NAME_KEY = 'smtp_fallback_from_name';
+const SMTP_FB_FROM_EMAIL_KEY = 'smtp_fallback_from_email';
+const SMTP_FB_FROM_KEY = 'smtp_fallback_from';
+const SMTP_FAILOVER_MODE_KEY = 'smtp_failover_mode';
 
 /**
  * Pengaturan sistem global (key-value), dikontrol superadmin & admin_binops.
@@ -150,15 +164,53 @@ export class SystemSettingService {
 
     /** Dipakai internal MailService -- termasuk password mentah, JANGAN diekspos lewat controller apa pun. */
     async getSmtpConfigInternal() {
-        const [enabled, host, port, ssl, user, password, from] = await Promise.all([
+        const [
+            enabled,
+            host,
+            port,
+            ssl,
+            user,
+            password,
+            from,
+            fbEnabled,
+            fbProvider,
+            fbEmail,
+            fbHost,
+            fbPort,
+            fbEncryption,
+            fbSsl,
+            fbUser,
+            fbPassword,
+            fbFromName,
+            fbFromEmail,
+            fbFrom,
+            failoverMode
+        ] = await Promise.all([
             this.getValue(SMTP_ENABLED_KEY),
             this.getValue(SMTP_HOST_KEY),
             this.getValue(SMTP_PORT_KEY),
             this.getValue(SMTP_SSL_KEY),
             this.getValue(SMTP_USER_KEY),
             this.getValue(SMTP_PASSWORD_KEY),
-            this.getValue(SMTP_FROM_KEY)
+            this.getValue(SMTP_FROM_KEY),
+            this.getValue(SMTP_FB_ENABLED_KEY),
+            this.getValue(SMTP_FB_PROVIDER_KEY),
+            this.getValue(SMTP_FB_EMAIL_KEY),
+            this.getValue(SMTP_FB_HOST_KEY),
+            this.getValue(SMTP_FB_PORT_KEY),
+            this.getValue(SMTP_FB_ENCRYPTION_KEY),
+            this.getValue(SMTP_FB_SSL_KEY),
+            this.getValue(SMTP_FB_USER_KEY),
+            this.getValue(SMTP_FB_PASSWORD_KEY),
+            this.getValue(SMTP_FB_FROM_NAME_KEY),
+            this.getValue(SMTP_FB_FROM_EMAIL_KEY),
+            this.getValue(SMTP_FB_FROM_KEY),
+            this.getValue(SMTP_FAILOVER_MODE_KEY)
         ]);
+        const resolvedFbPort = fbPort || '587';
+        const resolvedFbEnc = fbEncryption || (fbSsl === 'true' || resolvedFbPort === '465' ? 'SSL' : 'STARTTLS');
+        const resolvedFbSsl = fbSsl === null ? (resolvedFbEnc === 'SSL' ? 'true' : 'false') : fbSsl;
+        const resolvedMode = failoverMode || 'FAILOVER_AUTO';
         return {
             enabled: enabled === 'true',
             host: host || '',
@@ -166,37 +218,120 @@ export class SystemSettingService {
             ssl: ssl === null ? 'true' : ssl,
             user: user || '',
             password: password || '',
-            from: from || ''
+            from: from || '',
+            fallback_enabled: fbEnabled === 'true',
+            fallback_provider: fbProvider || 'GMAIL',
+            fallback_email: fbEmail || fbUser || '',
+            fallback_host: fbHost || '',
+            fallback_port: resolvedFbPort,
+            fallback_encryption: resolvedFbEnc,
+            fallback_ssl: resolvedFbSsl,
+            fallback_user: fbUser || fbEmail || '',
+            fallback_password: fbPassword || '',
+            fallback_from_name: fbFromName || 'Notifikasi CAS Bareskrim Polri',
+            fallback_from_email: fbFromEmail || fbEmail || fbUser || '',
+            fallback_from: fbFrom || '',
+            failover_mode: resolvedMode
         };
     }
 
-    /** Versi utk halaman Pengaturan Sistem -- password TIDAK dikirim balik, cuma flag has_password. */
+    /** Versi utk halaman Pengaturan Sistem -- password TIDAK dikirim balik, cuma flag has_password & has_secondary_password. */
     async getSmtpConfig() {
         const cfg = await this.getSmtpConfigInternal();
-        const { password, ...rest } = cfg;
-        return { ...rest, has_password: !!password };
+        const { password, fallback_password, ...rest } = cfg;
+        const hasSecPwd = !!fallback_password;
+        return {
+            ...rest,
+            has_password: !!password,
+            has_fallback_password: hasSecPwd,
+            has_secondary_password: hasSecPwd,
+            secondary_smtp: {
+                enabled: cfg.fallback_enabled,
+                provider: cfg.fallback_provider,
+                email: cfg.fallback_email,
+                host: cfg.fallback_host,
+                port: cfg.fallback_port,
+                encryption: cfg.fallback_encryption,
+                ssl: cfg.fallback_ssl,
+                user: cfg.fallback_user,
+                from_name: cfg.fallback_from_name,
+                from_email: cfg.fallback_from_email,
+                failover_mode: cfg.failover_mode,
+                has_password: hasSecPwd
+            }
+        };
     }
 
-    async setSmtpConfig(authUser: any, data: { enabled?: boolean; host?: string; port?: string; ssl?: string; user?: string; from?: string; password?: string }) {
+    async setSmtpConfig(authUser: any, data: Record<string, any>) {
         this.assertSuperadmin(authUser);
         if (data.enabled !== undefined) await this.setValue(SMTP_ENABLED_KEY, data.enabled ? 'true' : 'false', authUser);
-        if (data.host !== undefined) await this.setValue(SMTP_HOST_KEY, data.host.trim(), authUser);
-        if (data.port !== undefined) await this.setValue(SMTP_PORT_KEY, data.port.trim(), authUser);
-        if (data.ssl !== undefined) await this.setValue(SMTP_SSL_KEY, data.ssl === 'true' ? 'true' : 'false', authUser);
-        if (data.user !== undefined) await this.setValue(SMTP_USER_KEY, data.user.trim(), authUser);
-        if (data.from !== undefined) await this.setValue(SMTP_FROM_KEY, data.from.trim(), authUser);
-        // password kosong/tidak dikirim = biarkan yang tersimpan sebelumnya (jangan ditimpa kosong)
-        if (data.password) await this.setValue(SMTP_PASSWORD_KEY, data.password, authUser);
+        if (data.host !== undefined) await this.setValue(SMTP_HOST_KEY, String(data.host).trim(), authUser);
+        if (data.port !== undefined) await this.setValue(SMTP_PORT_KEY, String(data.port).trim(), authUser);
+        if (data.ssl !== undefined) await this.setValue(SMTP_SSL_KEY, String(data.ssl) === 'true' ? 'true' : 'false', authUser);
+        if (data.user !== undefined) await this.setValue(SMTP_USER_KEY, String(data.user).trim(), authUser);
+        if (data.from !== undefined) await this.setValue(SMTP_FROM_KEY, String(data.from).trim(), authUser);
+        if (data.password) await this.setValue(SMTP_PASSWORD_KEY, String(data.password), authUser);
+
+        // Dukung baik payload terstruktur `secondary_smtp` (dari halaman Pengaturan Email) maupun flat `fallback_*`
+        const sec = data.secondary_smtp && typeof data.secondary_smtp === 'object' ? data.secondary_smtp : null;
+        const fbEnabled = sec?.enabled !== undefined ? sec.enabled : data.fallback_enabled;
+        const fbProvider = sec?.provider !== undefined ? sec.provider : data.fallback_provider;
+        const fbEmail = sec?.email !== undefined ? sec.email : data.fallback_email;
+        const fbHost = sec?.host !== undefined ? sec.host : data.fallback_host;
+        const fbPort = sec?.port !== undefined ? sec.port : data.fallback_port;
+        const fbEnc = sec?.encryption !== undefined ? sec.encryption : data.fallback_encryption;
+        const fbSsl = sec?.ssl !== undefined ? sec.ssl : data.fallback_ssl;
+        const fbUser = sec?.user !== undefined ? sec.user : data.fallback_user;
+        const fbFromName = sec?.from_name !== undefined ? sec.from_name : data.fallback_from_name;
+        const fbFromEmail = sec?.from_email !== undefined ? sec.from_email : data.fallback_from_email;
+        const fbMode = sec?.failover_mode !== undefined ? sec.failover_mode : data.failover_mode;
+        const fbPwd = data.secondary_password || sec?.password || data.fallback_password;
+
+        if (fbEnabled !== undefined) await this.setValue(SMTP_FB_ENABLED_KEY, fbEnabled ? 'true' : 'false', authUser);
+        if (fbProvider !== undefined) await this.setValue(SMTP_FB_PROVIDER_KEY, String(fbProvider).trim().toUpperCase(), authUser);
+        if (fbEmail !== undefined) await this.setValue(SMTP_FB_EMAIL_KEY, String(fbEmail).trim(), authUser);
+        if (fbHost !== undefined) await this.setValue(SMTP_FB_HOST_KEY, String(fbHost).trim(), authUser);
+        if (fbPort !== undefined) await this.setValue(SMTP_FB_PORT_KEY, String(fbPort).trim(), authUser);
+        if (fbEnc !== undefined) await this.setValue(SMTP_FB_ENCRYPTION_KEY, String(fbEnc).trim().toUpperCase(), authUser);
+        if (fbSsl !== undefined) await this.setValue(SMTP_FB_SSL_KEY, String(fbSsl) === 'true' ? 'true' : 'false', authUser);
+        if (fbUser !== undefined) await this.setValue(SMTP_FB_USER_KEY, String(fbUser).trim(), authUser);
+        if (fbFromName !== undefined) await this.setValue(SMTP_FB_FROM_NAME_KEY, String(fbFromName).trim(), authUser);
+        if (fbFromEmail !== undefined) await this.setValue(SMTP_FB_FROM_EMAIL_KEY, String(fbFromEmail).trim(), authUser);
+
+        const computedFbFrom =
+            data.fallback_from !== undefined
+                ? String(data.fallback_from).trim()
+                : fbFromName || fbFromEmail || fbEmail
+                  ? fbFromName && (fbFromEmail || fbEmail)
+                      ? `"${String(fbFromName).replace(/["<>]/g, '').trim()}" <${String(fbFromEmail || fbEmail).trim()}>`
+                      : String(fbFromEmail || fbEmail).trim()
+                  : undefined;
+        if (computedFbFrom !== undefined) await this.setValue(SMTP_FB_FROM_KEY, computedFbFrom, authUser);
+
+        if (fbMode !== undefined) {
+            const normMode = String(fbMode).trim().toUpperCase();
+            if (['FAILOVER_AUTO', 'AUTO_FAILOVER', 'SECONDARY_PRIMARY', 'PARALLEL', 'PRIMARY_ONLY'].includes(normMode)) {
+                await this.setValue(SMTP_FAILOVER_MODE_KEY, normMode === 'AUTO_FAILOVER' ? 'FAILOVER_AUTO' : normMode, authUser);
+            }
+        }
+        if (fbPwd) await this.setValue(SMTP_FB_PASSWORD_KEY, String(fbPwd), authUser);
+
+        const safeSecondaryMeta = sec
+            ? { ...sec, password: sec.password ? '(diubah)' : undefined }
+            : undefined;
+
         await this.audit.log({
             user: authUser,
             action: 'UPDATE',
-            // entity 'email_smtp' (bukan 'system_setting' spt setting lain) SENGAJA -- biar bisa
-            // difilter terpisah di Log Audit khusus aktivitas email (simpan config + test kirim,
-            // lihat testSmtp() di system-setting.controller.ts), diminta user setelah insiden
-            // diagnosa SMTP gagal terkirim sesi ini.
             entity: 'email_smtp',
             entityId: 'smtp_config',
-            meta: { ...data, password: data.password ? '(diubah)' : undefined }
+            meta: {
+                ...data,
+                secondary_smtp: safeSecondaryMeta,
+                password: data.password ? '(diubah)' : undefined,
+                secondary_password: data.secondary_password ? '(diubah)' : undefined,
+                fallback_password: data.fallback_password ? '(diubah)' : undefined
+            }
         });
         return this.getSmtpConfig();
     }

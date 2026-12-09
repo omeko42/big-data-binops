@@ -188,16 +188,17 @@ EMAIL_SECONDARY_FROM=${secFrom}
 EMAIL_FAILOVER_MODE=${secondaryCfg.failover_mode}`;
   }
 
-  async function handleSaveAll(isSecondaryAction=!1){
-    let useSecAsMain=secondaryCfg.enabled&&"SECONDARY_PRIMARY"===secondaryCfg.failover_mode;
+  async function handleSaveAll(isSecondaryAction=!1,overrideFailoverMode=null){
+    let effFailoverMode=overrideFailoverMode||secondaryCfg.failover_mode;
+    let useSecAsMain=secondaryCfg.enabled&&"SECONDARY_PRIMARY"===effFailoverMode;
     let secFormattedFrom=secondaryCfg.from_name&&(secondaryCfg.from_email||secondaryCfg.email)
       ?`${secondaryCfg.from_name} <${secondaryCfg.from_email||secondaryCfg.email}>`
       :secondaryCfg.from_email||secondaryCfg.email||primaryCfg.from;
 
     let msg=useSecAsMain
-      ?`Simpan & gunakan Email Sekunder (${secondaryCfg.host}) sebagai pengirim utama sistem?`
+      ?`Simpan & gunakan Email Sekunder (${secondaryCfg.host}) sebagai pengirim utama sistem? (SMTP Primer Polri tetap tersimpan sebagai cadangan)`
       :isSecondaryAction
-      ?`Simpan konfigurasi Email SMTP Sekunder (${secondaryCfg.host}:${secondaryCfg.port}) beserta mode failover?`
+      ?`Simpan konfigurasi Email SMTP Sekunder (${secondaryCfg.host}:${secondaryCfg.port}) beserta mode ${effFailoverMode}?`
       :primaryCfg.enabled
       ?"Simpan & AKTIFKAN konfigurasi SMTP Primer Polri & Sekunder? Backend akan langsung menerapkan tanpa perlu restart."
       :"Simpan konfigurasi SMTP ini ke database?";
@@ -206,64 +207,56 @@ EMAIL_FAILOVER_MODE=${secondaryCfg.failover_mode}`;
 
     isSecondaryAction?setSavingSecondary(!0):setSavingPrimary(!0);
     try{
-      // Persist secondary config to localStorage so multi-provider settings are always retained
-      let toStoreSec={...secondaryCfg,has_password:Boolean(secondaryCfg.password||hasSecondaryPwd)};
+      let secToSave={...secondaryCfg,failover_mode:effFailoverMode};
+      // Persist secondary config to localStorage as fallback cache
+      let toStoreSec={...secToSave,has_password:Boolean(secToSave.password||hasSecondaryPwd)};
       delete toStoreSec.password;
       try{localStorage.setItem(LS_SECONDARY_KEY,JSON.stringify(toStoreSec))}catch{}
 
-      // Build API payload for /bdb/system-setting/smtp
-      // If mode is SECONDARY_PRIMARY, sync secondary host/port/user/from to active backend SMTP keys as well!
-      let activeHost=useSecAsMain?secondaryCfg.host:primaryCfg.host;
-      let activePort=useSecAsMain?secondaryCfg.port:primaryCfg.port;
-      let activeSsl=useSecAsMain?("SSL"===secondaryCfg.encryption?"true":"false"):primaryCfg.ssl;
-      let activeUser=useSecAsMain?(secondaryCfg.user||secondaryCfg.email):primaryCfg.user;
-      let activeFrom=useSecAsMain?secFormattedFrom:primaryCfg.from;
-      let activeEnabled=useSecAsMain?Boolean(secondaryCfg.enabled):Boolean(primaryCfg.enabled);
-
+      // Kirim Primer & Sekunder secara terpisah tanpa menimpa kredensial Primer Polri saat SECONDARY_PRIMARY
       let payload={
-        enabled:activeEnabled,
-        host:activeHost,
-        port:activePort,
-        ssl:activeSsl,
-        user:activeUser,
-        from:activeFrom,
+        enabled:Boolean(primaryCfg.enabled),
+        host:primaryCfg.host,
+        port:primaryCfg.port,
+        ssl:primaryCfg.ssl,
+        user:primaryCfg.user,
+        from:primaryCfg.from,
         secondary_smtp:{
-          enabled:secondaryCfg.enabled,
-          provider:secondaryCfg.provider,
-          email:secondaryCfg.email,
-          host:secondaryCfg.host,
-          port:secondaryCfg.port,
-          encryption:secondaryCfg.encryption,
-          ssl:"SSL"===secondaryCfg.encryption?"true":"false",
-          user:secondaryCfg.user||secondaryCfg.email,
-          from_name:secondaryCfg.from_name,
-          from_email:secondaryCfg.from_email||secondaryCfg.email,
-          failover_mode:secondaryCfg.failover_mode
+          enabled:Boolean(secToSave.enabled),
+          provider:secToSave.provider,
+          email:secToSave.email,
+          host:secToSave.host,
+          port:secToSave.port,
+          encryption:secToSave.encryption,
+          ssl:"SSL"===secToSave.encryption?"true":"false",
+          user:secToSave.user||secToSave.email,
+          from_name:secToSave.from_name,
+          from_email:secToSave.from_email||secToSave.email,
+          failover_mode:effFailoverMode
         }
       };
-      if(useSecAsMain&&secondaryCfg.password){
-        payload.password=secondaryCfg.password;
-      }else if(primaryCfg.password){
+      if(primaryCfg.password){
         payload.password=primaryCfg.password;
       }
-      if(secondaryCfg.password){
-        payload.secondary_password=secondaryCfg.password;
+      if(secToSave.password){
+        payload.secondary_password=secToSave.password;
       }
 
       let res=await u.apiAuth.patch("/bdb/system-setting/smtp",payload);
       let data=res.data?.data;
-      if(!useSecAsMain)setHasPrimaryPwd(Boolean(data?.has_password||primaryCfg.password||hasPrimaryPwd));
-      if(secondaryCfg.password)setHasSecondaryPwd(!0);
+      setHasPrimaryPwd(Boolean(data?.has_password||primaryCfg.password||hasPrimaryPwd));
+      setHasSecondaryPwd(Boolean(data?.secondary_smtp?.has_password||data?.has_secondary_password||secToSave.password||hasSecondaryPwd));
       updatePrimary("password","");
       updateSecondary("password","");
+      if(overrideFailoverMode)updateSecondary("failover_mode",overrideFailoverMode);
       try{localStorage.removeItem(LS_DRAFT_KEY)}catch{}
       toastRef.current?.show({
         severity:"success",
         summary:"Konfigurasi SMTP Tersimpan",
         detail:useSecAsMain
-          ?`Email Sekunder (${secondaryCfg.host}) disimpan dan diaktifkan sebagai SMTP Utama sistem.`
+          ?`Email Sekunder (${secToSave.host}) disimpan ke server dan aktif sebagai SMTP Utama sistem.`
           :isSecondaryAction
-          ?`SMTP Sekunder (${secondaryCfg.host}:${secondaryCfg.port}) berhasil disimpan dengan mode ${secondaryCfg.failover_mode}.`
+          ?`SMTP Sekunder (${secToSave.host}:${secToSave.port}) berhasil disimpan ke server dengan mode ${effFailoverMode}.`
           :"Konfigurasi SMTP Primer & Sekunder berhasil disimpan ke server.",
         life:5000
       });
@@ -336,7 +329,9 @@ EMAIL_FAILOVER_MODE=${secondaryCfg.failover_mode}`;
         user:(secondaryCfg.user||secondaryCfg.email||"").trim(),
         password:secondaryCfg.password||void 0,
         from:secFrom,
-        to:targetTo
+        to:targetTo,
+        is_secondary:!0,
+        use_fallback:!0
       });
       let sentTo=res.data?.data?.to||targetTo;
       toastRef.current?.show({
@@ -391,9 +386,9 @@ EMAIL_FAILOVER_MODE=${secondaryCfg.failover_mode}`;
             password:""
           });
           setHasPrimaryPwd(Boolean(t.has_password));
-          if(t.secondary_smtp&&"object"==typeof t.secondary_smtp){
+          if(t.secondary_smtp&&"object"==typeof t.secondary_smtp&&(t.secondary_smtp.host||t.secondary_smtp.email||t.secondary_smtp.has_password)){
             setSecondaryCfg(prev=>({...prev,...t.secondary_smtp,password:""}));
-            setHasSecondaryPwd(Boolean(t.secondary_smtp.has_password||t.has_password));
+            setHasSecondaryPwd(Boolean(t.secondary_smtp.has_password??t.has_secondary_password??t.has_fallback_password));
           }else if(!isPolriHost){
             // Server currently holds a non-Polri custom SMTP in primary slot
             setSecondaryCfg(prev=>({
@@ -625,7 +620,7 @@ EMAIL_FAILOVER_MODE=${secondaryCfg.failover_mode}`;
                   icon:"pi pi-bolt",
                   outlined:!0,
                   severity:"info",
-                  onClick:()=>{updateSecondary("failover_mode","SECONDARY_PRIMARY");setTimeout(()=>handleSaveAll(!0),60)},
+                  onClick:()=>handleSaveAll(!0,"SECONDARY_PRIMARY"),
                   disabled:loading
                 })
               ]}),
