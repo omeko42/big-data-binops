@@ -700,7 +700,7 @@
           borderRadius: "6px",
           border: lpCount > 0 ? "1px solid rgba(202, 138, 4,0.4)" : "1px solid #cbd5e1",
           background: lpCount > 0 ? "linear-gradient(135deg, rgba(202, 138, 4,0.14), rgba(185, 28, 28,0.1))" : "#f1f5f9",
-          color: lpCount > 0 ? "#0369a1" : "#64748b",
+          color: lpCount > 0 ? "#b91c1c" : "#64748b",
           fontWeight: 800,
           fontSize: "0.75rem",
           cursor: "pointer",
@@ -2089,7 +2089,7 @@
                           gap: "0.6rem",
                           flexWrap: "wrap",
                           fontSize: "0.76rem",
-                          color: "#0369a1"
+                          color: "#b91c1c"
                         },
                         children: [
                           jsxs("span", {
@@ -2148,7 +2148,7 @@
                       jsxs("div", {
                         style: { display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" },
                         children: [
-                          jsx("div", { style: { fontWeight: 800, fontSize: "0.86rem", color: "#0369a1" }, children: "2. LP Terkait (" + formLps.length + " LP)" }),
+                          jsx("div", { style: { fontWeight: 800, fontSize: "0.86rem", color: "#b91c1c" }, children: "2. LP Terkait (" + formLps.length + " LP)" }),
                           !isViewOnly && jsxs("button", {
                             type: "button",
                             onClick: function() { setLpPickerOpen(true); },
@@ -2755,7 +2755,7 @@
                         children: [
                           { key: "ALL", label: "Total LP", val: drillStatusCounts.ALL, color: "#b45309" },
                           { key: "LIDIK", label: "Lidik", val: drillStatusCounts.LIDIK, color: "#475569" },
-                          { key: "SIDIK", label: "Sidik", val: drillStatusCounts.SIDIK, color: "#0369a1" },
+                          { key: "SIDIK", label: "Sidik", val: drillStatusCounts.SIDIK, color: "#b91c1c" },
                           { key: "SPDP", label: "SPDP", val: drillStatusCounts.SPDP, color: "#d97706" },
                           { key: "TAHAP1", label: "Tahap I", val: drillStatusCounts.TAHAP1, color: "#b45309" },
                           { key: "P19", label: "P-19", val: drillStatusCounts.P19, color: "#dc2626" },

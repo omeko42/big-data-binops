@@ -363,7 +363,7 @@ function renderPostContent(text, onHashtagClick) {
           alignItems: "center"
         },
         onMouseEnter: (e) => {
-          e.currentTarget.style.color = '#bae6fd';
+          e.currentTarget.style.color = '#d4d4d8';
           e.currentTarget.style.background = 'rgba(202, 138, 4, 0.3)';
           e.currentTarget.style.borderColor = 'rgba(56,189,248,0.6)';
           e.currentTarget.style.transform = 'translateY(-1px)';
@@ -387,7 +387,7 @@ function renderPostContent(text, onHashtagClick) {
           if (onHashtagClick) onHashtagClick(part);
         },
         style: {
-          color: "#818cf8",
+          color: "#ca8a04",
           fontWeight: 600,
           cursor: "pointer",
           borderRadius: "4px",
@@ -396,12 +396,12 @@ function renderPostContent(text, onHashtagClick) {
           background: "rgba(99,102,241,0.12)"
         },
         onMouseEnter: (e) => {
-          e.currentTarget.style.color = '#a5b4fc';
+          e.currentTarget.style.color = '#eab308';
           e.currentTarget.style.textDecoration = 'underline';
           e.currentTarget.style.background = 'rgba(99,102,241,0.25)';
         },
         onMouseLeave: (e) => {
-          e.currentTarget.style.color = '#818cf8';
+          e.currentTarget.style.color = '#ca8a04';
           e.currentTarget.style.textDecoration = 'none';
           e.currentTarget.style.background = 'rgba(99,102,241,0.12)';
         },

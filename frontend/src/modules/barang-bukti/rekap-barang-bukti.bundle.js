@@ -1968,9 +1968,9 @@ function RekapBarangBuktiInner(){
                         style:{
                           fontSize:"0.69rem",
                           fontWeight:600,
-                          color:"#0369a1",
-                          background:"#f0f9ff",
-                          border:"1px solid #bae6fd",
+                          color:"#b91c1c",
+                          background:"#f4f4f5",
+                          border:"1px solid #d4d4d8",
                           borderRadius:4,
                           padding:"0.04rem 0.36rem",
                           whiteSpace:"nowrap",
@@ -2375,7 +2375,7 @@ function RekapBarangBuktiInner(){
                       children:[
                         (0,a.jsxs)("label",{
                           htmlFor:"bb-edit-satuan",
-                          style:{display:"block",fontSize:"0.73rem",fontWeight:700,color:"#0369a1",marginBottom:"0.25rem"},
+                          style:{display:"block",fontSize:"0.73rem",fontWeight:700,color:"#b91c1c",marginBottom:"0.25rem"},
                           children:[
                             "Satuan Barang (Standar & Input Wilayah) ",
                             (0,a.jsx)("span",{style:{color:"#ef4444"},children:"*"})

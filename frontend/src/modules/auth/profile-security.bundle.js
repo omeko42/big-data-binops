@@ -286,7 +286,7 @@ function renderPostContent(text) {
           e.stopPropagation();
           window.location.href = '/cms/broadcaster';
         },
-        style: { color: "#818cf8", fontWeight: 600, cursor: "pointer", borderRadius: "4px", padding: "0.1rem 0.3rem", background: "rgba(99,102,241,0.12)" },
+        style: { color: "#ca8a04", fontWeight: 600, cursor: "pointer", borderRadius: "4px", padding: "0.1rem 0.3rem", background: "rgba(99,102,241,0.12)" },
         children: part
       });
     }
@@ -3398,7 +3398,7 @@ isReadOnlyMode && (0,t.jsxs)("div",{
           }),
 
           (0,t.jsxs)("div",{
-            style:{background:"rgba(202, 138, 4,0.12)",color:"#0369a1",border:"1px solid rgba(202, 138, 4,0.35)",borderRadius:"10px",padding:"0.45rem 1.15rem",fontSize:"0.84rem",fontWeight:700,display:"inline-flex",alignItems:"center",gap:"0.4rem"},
+            style:{background:"rgba(202, 138, 4,0.12)",color:"#b91c1c",border:"1px solid rgba(202, 138, 4,0.35)",borderRadius:"10px",padding:"0.45rem 1.15rem",fontSize:"0.84rem",fontWeight:700,display:"inline-flex",alignItems:"center",gap:"0.4rem"},
             children:[
               (0,t.jsx)("i",{className:"pi pi-lock",style:{fontSize:"0.8rem"}}),
               (0,t.jsx)("span",{children:"Mode Kedinasan"})
@@ -3437,7 +3437,7 @@ isReadOnlyMode && (0,t.jsxs)("div",{
       ) : (
         (0,t.jsxs)("div",{style:{padding:"1rem 1.25rem",borderRadius:"10px",background:"rgba(202, 138, 4,0.06)",border:"1px dashed rgba(202, 138, 4,0.35)",display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:"0.75rem"},children:[
           (0,t.jsxs)("div",{children:[
-            (0,t.jsx)("div",{style:{fontWeight:700,fontSize:"0.88rem",color:"#0369a1"},children:isReadOnlyMode ? "Ringkasan belum ditambahkan" : "Belum ada ringkasan tentang profil Anda"}),
+            (0,t.jsx)("div",{style:{fontWeight:700,fontSize:"0.88rem",color:"#b91c1c"},children:isReadOnlyMode ? "Ringkasan belum ditambahkan" : "Belum ada ringkasan tentang profil Anda"}),
             (0,t.jsx)("div",{style:{fontSize:"0.78rem",fontWeight:500,color:"var(--cas-text-secondary, #475569)",marginTop:"0.2rem"},children:isReadOnlyMode ? "Personil bersangkutan belum menambahkan biodata publik." : "Tambahkan ringkasan peran operasional, keahlian reserse siber, atau moto integritas kedinasan."})
           ]}),
           !isReadOnlyMode && (0,t.jsx)("button",{

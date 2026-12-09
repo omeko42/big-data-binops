@@ -628,7 +628,7 @@
           borderRadius: "6px",
           border: lpCount > 0 ? "1px solid rgba(202, 138, 4,0.4)" : "1px solid #cbd5e1",
           background: lpCount > 0 ? "linear-gradient(135deg, rgba(202, 138, 4,0.14), rgba(185, 28, 28,0.1))" : "#f1f5f9",
-          color: lpCount > 0 ? "#0369a1" : "#64748b",
+          color: lpCount > 0 ? "#b91c1c" : "#64748b",
           fontWeight: 800,
           fontSize: "0.75rem",
           cursor: "pointer",
@@ -1521,7 +1521,7 @@
                         children: [
                           { key: "ALL", label: "Total LP", val: drillStatusCounts.ALL, color: "#b45309" },
                           { key: "LIDIK", label: "Lidik", val: drillStatusCounts.LIDIK, color: "#475569" },
-                          { key: "SIDIK", label: "Sidik", val: drillStatusCounts.SIDIK, color: "#0369a1" },
+                          { key: "SIDIK", label: "Sidik", val: drillStatusCounts.SIDIK, color: "#b91c1c" },
                           { key: "SPDP", label: "SPDP", val: drillStatusCounts.SPDP, color: "#d97706" },
                           { key: "TAHAP1", label: "Tahap I", val: drillStatusCounts.TAHAP1, color: "#b45309" },
                           { key: "P19", label: "P-19", val: drillStatusCounts.P19, color: "#dc2626" },
