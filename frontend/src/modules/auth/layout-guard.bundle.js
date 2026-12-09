@@ -3961,7 +3961,7 @@ function CasExecutiveFooter({sections:secs,pathname:curPath}){
   };
   const en=lang==="en";
   const canCoserse=allowedSet.has("/cms/dashboard/coserse");
-  const repoUrl="https://github.com/omeko42/big-data-binops";
+  const repoUrl="https://github.com/omeko42";
   const officeAddr="Gd. Bareskrim Lt. 11, Jl. Trunojoyo No. 3, Selong, Kebayoran Baru, Jakarta Selatan, DKI Jakarta (12110)";
   return (0,a.jsxs)(a.Fragment,{children:[
     (0,a.jsx)("footer",{className:"cas-exec-footer","aria-label":"Footer CAS Big Data Binops",children:
