@@ -2519,6 +2519,8 @@ function CasPetaKejahatanView({
   const [showThermal, setShowThermal] = (0, a.useState)(true);
   const [showLabels, setShowLabels] = (0, a.useState)(true);
   const [isFullPage, setIsFullPage] = (0, a.useState)(false);
+  const [sideListTab, setSideListTab] = (0, a.useState)("satker");
+  const [makoExpanded, setMakoExpanded] = (0, a.useState)(false);
 
   // Reactive Light vs Dark Theme synchronization (eliminates belang-belang contrast mismatch)
   const [isDark, setIsDark] = (0, a.useState)(() => {
@@ -7084,11 +7086,9 @@ function CasPetaKejahatanView({
                   style: {
                     position: "relative",
                     width: "100%",
-                    flex: "0 0 auto",
-                    flexShrink: 0,
-                    minHeight: isFullPage ? "66vh" : "460px",
-                    height: isFullPage ? "66vh" : "clamp(460px, calc(100vh - 220px), 600px)",
-                    maxHeight: isFullPage ? "78vh" : "600px",
+                    flex: "1 1 auto",
+                    minHeight: isFullPage ? "66vh" : "500px",
+                    height: isFullPage ? "66vh" : "100%",
                     borderRadius: 10,
                     overflow: "hidden",
                     border: "1px solid " + T.mapBorder,
@@ -7169,24 +7169,21 @@ function CasPetaKejahatanView({
                   style: {
                     position: "relative",
                     width: "100%",
-                    flex: "0 0 auto",
-                    flexShrink: 0,
+                    flex: "1 1 auto",
                     display: "flex",
                     flexDirection: "column",
-                    minHeight: isFullPage ? "66vh" : "460px",
-                    height: isFullPage ? "66vh" : "clamp(460px, calc(100vh - 220px), 600px)",
-                    maxHeight: isFullPage ? "78vh" : "600px"
+                    minHeight: isFullPage ? "66vh" : "500px",
+                    height: isFullPage ? "66vh" : "100%"
                   },
                   children: [
                     (0, t.jsx)("div", {
                       ref: leafletContainerRef,
                       className: "cas-peta-map-box",
                       style: {
-                        flex: "0 0 auto",
-                        flexShrink: 0,
+                        flex: "1 1 auto",
                         width: "100%",
                         height: "100%",
-                        minHeight: isFullPage ? "66vh" : "460px",
+                        minHeight: isFullPage ? "66vh" : "500px",
                         borderRadius: 10,
                         overflow: "hidden",
                         border: "1px solid " + T.mapBorder,
@@ -7203,7 +7200,7 @@ function CasPetaKejahatanView({
                         zIndex: 6,
                         background: T.tooltipBg,
                         backdropFilter: "blur(8px)",
-                        border: "1px solid " + (drillLevel === 3 ? "#f59e0b" : "#ea4335"),
+                        border: "1px solid " + T.tooltipBorder,
                         borderRadius: 8,
                         padding: "0.3rem 0.6rem",
                         fontSize: "0.68rem",
@@ -7898,81 +7895,53 @@ function CasPetaKejahatanView({
                     ]
                   }),
 
-                  // 4 KPI Mini-Cards for active Mabes Unit
+                  // Hairline 2x2 Metric Grid for Mabes Unit (Zero Nested Card Boxes)
                   (() => {
                     const activeMabes = selectedMabesUnit || mabesUnitNodes[0] || mabesSummary;
                     const mbsCA = Number(activeMabes.ca ?? Math.max(0, Number(activeMabes.ct || 0) - Number(activeMabes.cc || 0)));
                     const mbsCP = Number(activeMabes.cp ?? ((Number(activeMabes.cp_berjalan || 0) + Number(activeMabes.cp_tunggakan || 0)) || mbsCA));
-                    return (0, t.jsxs)("div", {
-                      className: "tabular-nums",
-                      style: { display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "0.5rem" },
+                    return (0, t.jsx)("div", {
+                      className: "cas-peta-side-stats tabular-nums",
                       children: [
-                        { label: "Total LP (CT)", val: z(activeMabes.ct) + " LP", sub: "Total Mabes: " + z(mabesSummary.ct) + " LP", color: T.ctText },
-                        { label: "Selesai (CC)", val: z(activeMabes.cc) + " LP", sub: "Total Mabes: " + z(mabesSummary.cc) + " LP", color: T.ccText },
-                        { label: "Rasio Selesai (CR)", val: Number(activeMabes.cr || 0).toFixed(1) + "%", sub: "Clearance Rate Satker", color: T.crText },
-                        { label: "Dalam Proses (CP)", val: z(mbsCP) + " LP", sub: "Tunggakan (CA): " + z(mbsCA) + " LP", color: T.warnText }
+                        { label: "Total LP (CT)", val: z(activeMabes.ct), sub: "Mabes: " + z(mabesSummary.ct), color: T.ctText },
+                        { label: "Selesai (CC)", val: z(activeMabes.cc), sub: "Mabes: " + z(mabesSummary.cc), color: T.ccText },
+                        { label: "Rasio (CR)", val: Number(activeMabes.cr || 0).toFixed(1) + "%", sub: "Clearance Rate", color: T.crText },
+                        { label: "Proses (CP)", val: z(mbsCP), sub: "Tunggakan: " + z(mbsCA), color: T.warnText }
                       ].map((k, idx) => (0, t.jsxs)("div", {
                         key: idx,
-                        className: "dash-minicard",
-                        style: {
-                          padding: "0.5rem 0.65rem",
-                          borderRadius: 10,
-                          background: T.subCardBg,
-                          border: "1px solid " + T.subCardBorder
-                        },
+                        className: "cas-peta-side-stat",
                         children: [
-                          (0, t.jsx)("div", { style: { fontSize: "0.65rem", fontWeight: 800, color: T.textMuted, textTransform: "uppercase" }, children: k.label }),
-                          (0, t.jsx)("div", { style: { fontSize: "1.04rem", fontWeight: 850, color: k.color, marginTop: "0.12rem" }, children: k.val }),
-                          (0, t.jsx)("div", { style: { fontSize: "0.63rem", color: T.textMuted, marginTop: "0.06rem" }, children: k.sub })
+                          (0, t.jsx)("div", { className: "cas-peta-side-stat-l", children: k.label }),
+                          (0, t.jsx)("div", { className: "cas-peta-side-stat-v", style: { color: k.color }, children: k.val }),
+                          (0, t.jsx)("div", { className: "cas-peta-side-stat-s cas-peta-clamp-1", children: k.sub })
                         ]
                       }))
                     });
                   })(),
 
-                  // Office Address & Point-Only Explanation Box
+                  // Borderless Editorial Mabes Office Strip (1-line title + max 2-line address)
                   (() => {
                     const activeMabes = selectedMabesUnit || mabesUnitNodes[0];
                     if (!activeMabes) return null;
                     return (0, t.jsxs)("div", {
-                      style: {
-                        padding: "0.55rem 0.68rem",
-                        borderRadius: 10,
-                        background: isDark ? "rgba(202, 138, 4, 0.12)" : "rgba(202, 138, 4, 0.12)",
-                        border: "1px solid " + (isDark ? "rgba(202, 138, 4, 0.34)" : "rgba(202, 138, 4, 0.3)"),
-                        fontSize: "0.69rem",
-                        lineHeight: 1.45
-                      },
+                      className: "cas-peta-mako-strip",
                       children: [
-                        (0, t.jsx)("div", {
-                          style: { fontWeight: 800, color: isDark ? "#facc15" : "#5b21b6", marginBottom: "0.18rem" },
-                          children: "Alamat Kantor & Koordinat Google Maps"
-                        }),
-                        (0, t.jsx)("div", {
-                          style: { color: T.textPrimary, fontWeight: 600 },
-                          children: activeMabes.makoAddr
-                        }),
                         (0, t.jsxs)("div", {
-                          style: { color: T.textMuted, fontSize: "0.65rem", marginTop: "0.16rem", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.3rem" },
+                          className: "cas-peta-mako-head",
                           children: [
-                            (0, t.jsx)("span", { children: "Koordinat: " + activeMabes.lat.toFixed(4) + ", " + activeMabes.lng.toFixed(4) }),
-                            (0, t.jsx)("span", { style: { fontWeight: 700, color: isDark ? "#facc15" : "#b45309" }, children: "Yurisdiksi Nasional (Non-Teritorial)" })
+                            (0, t.jsx)("span", { className: "cas-peta-mako-title", children: "Kantor & Koordinat" }),
+                            (0, t.jsx)("span", { className: "cas-peta-mako-coord tabular-nums", children: activeMabes.lat.toFixed(4) + ", " + activeMabes.lng.toFixed(4) })
                           ]
-                        })
+                        }),
+                        (0, t.jsx)("div", { className: "cas-peta-mako-addr cas-peta-clamp-2", title: activeMabes.makoAddr, children: activeMabes.makoAddr })
                       ]
                     });
                   })(),
 
-                  // List of 10 Mabes / Bareskrim Units
+                  // List of 10 Mabes / Bareskrim Units (Borderless Editorial List)
                   (0, t.jsxs)("div", {
-                    style: {
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "0.38rem",
-                      padding: "0.6rem 0.7rem",
-                      borderRadius: 10,
-                      background: T.subCardBg,
-                      border: "1px solid " + T.subCardBorder
-                    },
+                    className: "cas-peta-side-list-wrap",
+                    style: { display: "flex", flexDirection: "column", gap: "0.4rem" },
                     children: [
                       (0, t.jsxs)("div", {
                         style: { display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "0.71rem", fontWeight: 800, color: T.textPrimary },
@@ -8093,367 +8062,237 @@ function CasPetaKejahatanView({
                     ]
                   }),
 
-                  // 4 Concise KPI Mini-Cards (Matches .dash-minicard aesthetic in Ringkasan)
+                  // Hairline 2x2 Metric Grid (Zero Nested Card Boxes)
                   (() => {
                     const activeObj = (drillLevel === 2 && selectedPolsek) ? selectedPolsek : (drillLevel === 2 && selectedPolres) ? selectedPolres : selectedRegion;
                     const cpBer = Number(activeObj.cp_berjalan || 0);
                     const cpTgk = Number(activeObj.cp_tunggakan || 0);
                     const caVal = Number(activeObj.ca ?? Math.max(0, Number(activeObj.ct || 0) - Number(activeObj.cc || 0)));
                     const cpVal = Number(activeObj.cp ?? ((cpBer + cpTgk) || caVal));
-                    return (0, t.jsxs)("div", {
-                      className: "tabular-nums",
-                      style: { display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "0.5rem" },
+                    return (0, t.jsx)("div", {
+                      className: "cas-peta-side-stats tabular-nums",
                       children: [
-                        { label: "Total LP (CT)", val: z(activeObj.ct) + " LP", sub: "Laporan Polisi Masuk", color: T.ctText, tip: "Jumlah Laporan Polisi pada satuan kerja ini" },
-                        { label: "Selesai (CC)", val: z(activeObj.cc) + " LP", sub: "Perkara Diselesaikan", color: T.ccText, tip: "Jumlah perkara yang telah selesai (CC Aktual + Tunggakan)" },
-                        { label: "Rasio Selesai (CR)", val: Number(activeObj.cr || 0).toFixed(1) + "%", sub: "Clearance Rate", color: T.crText, tip: "Persentase penyelesaian perkara terhadap total LP" },
-                        { label: "Dalam Proses (CP)", val: z(cpVal) + " LP", sub: "Tunggakan (CA): " + z(caVal) + " LP", color: T.warnText, tip: "Tindak Pidana dalam Proses (CP = Crime Processed) & Tunggakan Tindak Pidana (CA = CT - CC)" }
+                        { label: "Total LP (CT)", val: z(activeObj.ct), sub: "Laporan masuk", color: T.ctText, tip: "Jumlah Laporan Polisi pada satuan kerja ini" },
+                        { label: "Selesai (CC)", val: z(activeObj.cc), sub: "Perkara selesai", color: T.ccText, tip: "Jumlah perkara selesai (Aktual + Tunggakan)" },
+                        { label: "Rasio (CR)", val: Number(activeObj.cr || 0).toFixed(1) + "%", sub: "Clearance Rate", color: T.crText, tip: "Persentase penyelesaian perkara" },
+                        { label: "Proses (CP)", val: z(cpVal), sub: "Tunggakan: " + z(caVal), color: T.warnText, tip: "Perkara dalam proses (CP) & tunggakan (CA)" }
                       ].map((k, idx) => (0, t.jsxs)("div", {
                         key: idx,
-                        className: "dash-minicard",
+                        className: "cas-peta-side-stat",
                         title: k.tip,
-                        style: {
-                          padding: "0.5rem 0.65rem",
-                          borderRadius: 10,
-                          background: T.subCardBg,
-                          border: "1px solid " + T.subCardBorder,
-                          cursor: "help"
-                        },
                         children: [
-                          (0, t.jsxs)("div", {
-                            style: { display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "0.65rem", fontWeight: 800, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.02em" },
-                            children: [(0, t.jsx)("span", { children: k.label }), renderKpInfoIcon(11)]
-                          }),
-                          (0, t.jsx)("div", { style: { fontSize: "1.04rem", fontWeight: 850, color: k.color, marginTop: "0.12rem" }, children: k.val }),
-                          (0, t.jsx)("div", { style: { fontSize: "0.63rem", color: T.textMuted, marginTop: "0.06rem" }, children: k.sub })
+                          (0, t.jsx)("div", { className: "cas-peta-side-stat-l", children: k.label }),
+                          (0, t.jsx)("div", { className: "cas-peta-side-stat-v", style: { color: k.color }, children: k.val }),
+                          (0, t.jsx)("div", { className: "cas-peta-side-stat-s cas-peta-clamp-1", children: k.sub })
                         ]
                       }))
                     });
                   })(),
 
-                  // Official Mako Address & Cakupan Wilayah Hukum (Wilkum) Card
+                  // Borderless Editorial Mako & Wilkum Strip (STRICT: Title 1-line, Addr 1-line, Wilkum max 2-lines + expand toggle)
                   (() => {
                     const activeObj = (drillLevel === 2 && selectedPolsek) ? selectedPolsek : (drillLevel === 2 && selectedPolres) ? selectedPolres : selectedRegion;
                     const addrText = activeObj.makoAddr || selectedRegion.makoAddr || ("Mako " + (activeObj.nama || selectedRegion.polda));
                     const wilkumText = activeObj.wilkum || activeObj.wilkumNote || selectedRegion.wilkumNote || ("Wilayah Hukum " + (activeObj.nama || selectedRegion.polda));
+                    const isLongWilkum = String(wilkumText || "").length > 88;
                     return (0, t.jsxs)("div", {
-                      style: {
-                        padding: "0.52rem 0.68rem",
-                        borderRadius: 10,
-                        background: T.subCardBg,
-                        border: "1px solid " + T.subCardBorder,
-                        borderLeft: "3px solid #b91c1c",
-                        fontSize: "0.68rem",
-                        lineHeight: 1.42
-                      },
+                      className: "cas-peta-mako-strip",
                       children: [
                         (0, t.jsxs)("div", {
-                          style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.35rem", marginBottom: "0.14rem" },
+                          className: "cas-peta-mako-head",
                           children: [
-                            (0, t.jsx)("span", {
-                              style: { fontWeight: 800, color: isDark ? "#fca5a5" : "#be123c" },
-                              children: "Alamat Mako & Irisan Wilayah Hukum"
-                            }),
+                            (0, t.jsx)("span", { className: "cas-peta-mako-title cas-peta-clamp-1", children: "Mako & Wilayah Hukum" }),
                             (0, t.jsxs)("div", {
-                              style: { display: "inline-flex", gap: "0.25rem" },
+                              className: "cas-peta-mako-links",
                               children: [
                                 mapEngine !== "gmaps_street" && (0, t.jsx)("button", {
                                   type: "button",
+                                  className: "cas-peta-ghost-link",
                                   onClick: () => {
                                     setMapEngine("gmaps_street");
                                     if (drillLevel === 0 && selectedRegion) handleSelectPoldaAndZoom(selectedRegion);
                                   },
-                                  style: {
-                                    padding: "0.1rem 0.38rem",
-                                    borderRadius: 5,
-                                    border: "1px solid " + T.accentBorder,
-                                    background: T.accentBg,
-                                    color: T.accentText,
-                                    fontSize: "0.6rem",
-                                    fontWeight: 800,
-                                    cursor: "pointer"
-                                  },
-                                  children: "Irisan Peta"
+                                  children: "Irisan"
                                 }),
                                 mapEngine !== "gmaps_embed" && (0, t.jsx)("button", {
                                   type: "button",
+                                  className: "cas-peta-ghost-link",
                                   onClick: () => setMapEngine("gmaps_embed"),
-                                  style: {
-                                    padding: "0.1rem 0.38rem",
-                                    borderRadius: 5,
-                                    border: "1px solid " + T.ctBorder,
-                                    background: T.ctBg,
-                                    color: T.ctText,
-                                    fontSize: "0.6rem",
-                                    fontWeight: 800,
-                                    cursor: "pointer"
-                                  },
-                                  children: "GMaps Native"
+                                  children: "GMaps"
                                 })
                               ]
                             })
                           ]
                         }),
                         (0, t.jsx)("div", {
-                          style: { color: T.textPrimary, fontWeight: 600 },
+                          className: "cas-peta-mako-addr cas-peta-clamp-1",
+                          title: addrText,
                           children: addrText
                         }),
                         (0, t.jsx)("div", {
-                          style: { color: T.textSecondary, fontSize: "0.64rem", marginTop: "0.12rem" },
-                          children: "Cakupan Wilkum: " + wilkumText
+                          className: "cas-peta-mako-desc" + (makoExpanded ? "" : " cas-peta-clamp-2"),
+                          title: wilkumText,
+                          children: wilkumText
+                        }),
+                        isLongWilkum && (0, t.jsx)("button", {
+                          type: "button",
+                          className: "cas-peta-expand-link",
+                          onClick: () => setMakoExpanded(v => !v),
+                          children: makoExpanded ? "Ringkas" : "Selengkapnya"
                         })
                       ]
                     });
                   })(),
 
-                  // NEW: Ranking Titik Rawan Kejadian (TKP) Tertinggi (Berdasarkan Koordinat Latitude & Longitude LP) — Placed FIRST for immediate visibility!
+                  // Borderless Tabbed List: Sebaran Satker (Polres/Polsek) | Titik Rawan TKP (Eliminates 2 stacked scroll cages!)
                   (0, t.jsxs)("div", {
-                    style: {
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "0.38rem",
-                      padding: "0.55rem 0.65rem",
-                      borderRadius: 10,
-                      background: T.subCardBg,
-                      border: "1px solid " + T.subCardBorder
-                    },
+                    className: "cas-peta-side-list-wrap",
                     children: [
                       (0, t.jsxs)("div", {
-                        style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.4rem", fontSize: "0.72rem", fontWeight: 800, color: T.textPrimary },
+                        className: "cas-peta-side-tabs",
                         children: [
-                          (0, t.jsx)("span", {
-                            children: "Titik Rawan Kejadian (TKP) Tertinggi"
+                          (0, t.jsxs)("button", {
+                            type: "button",
+                            className: "cas-peta-side-tab" + (sideListTab === "satker" ? " is-active" : ""),
+                            onClick: () => setSideListTab("satker"),
+                            children: [
+                              (0, t.jsx)("span", { children: drillLevel === 2 && selectedPolres ? "Polsek & Satuan" : "Sebaran Satker" }),
+                              (0, t.jsx)("span", { className: "cas-peta-tab-cnt tabular-nums", children: drillLevel === 2 ? polsekMapNodes.length : polresMapNodes.length })
+                            ]
                           }),
-                          (0, t.jsx)("span", {
-                            style: { fontSize: "0.64rem", color: T.ctText, fontWeight: 800 },
-                            children: crimeFilter !== "SEMUA" ? (activeCrimeMeta.icon + " " + activeCrimeMeta.label) : "Koordinat LP"
+                          (0, t.jsxs)("button", {
+                            type: "button",
+                            className: "cas-peta-side-tab" + (sideListTab === "tkp" ? " is-active" : ""),
+                            onClick: () => setSideListTab("tkp"),
+                            children: [
+                              (0, t.jsx)("span", { children: "Titik Rawan TKP" }),
+                              (0, t.jsx)("span", { className: "cas-peta-tab-cnt tabular-nums", children: Math.min(8, activeTopRawan.length) })
+                            ]
+                          }),
+                          drillLevel === 2 && sideListTab === "satker" && (0, t.jsx)("button", {
+                            type: "button",
+                            className: "cas-peta-ghost-link",
+                            style: { marginLeft: "auto" },
+                            onClick: handleStepBack,
+                            children: "← Polres"
                           })
                         ]
                       }),
-                      activeTopRawan.length === 0 ? (
+
+                      sideListTab === "tkp" ? (
+                        activeTopRawan.length === 0 ? (
+                          (0, t.jsx)("div", {
+                            className: "cas-peta-empty-note",
+                            children: petaLoading ? "Memuat koordinat TKP…" : "Belum ada titik koordinat TKP pada filter ini."
+                          })
+                        ) : (
+                          (0, t.jsx)("div", {
+                            className: "cas-peta-flat-list tabular-nums",
+                            children: activeTopRawan.slice(0, 8).map((hs, idx) => {
+                              const isSelHs = selectedHotspot && Math.abs(Number(selectedHotspot.lat) - Number(hs.lat)) < 0.001 && Math.abs(Number(selectedHotspot.lng) - Number(hs.lng)) < 0.001;
+                              return (0, t.jsxs)("div", {
+                                key: "rawan_" + idx + "_" + hs.lat + "_" + hs.lng,
+                                className: "cas-peta-flat-row" + (isSelHs ? " is-selected" : ""),
+                                onClick: () => handleSelectHotspotAndZoom(hs),
+                                title: (hs.tkp_label || "Lokasi TKP") + " — " + (hs.satker_nama || "-") + " (" + Number(hs.lat).toFixed(4) + ", " + Number(hs.lng).toFixed(4) + ")",
+                                children: [
+                                  (0, t.jsxs)("div", {
+                                    className: "cas-peta-flat-row-top",
+                                    children: [
+                                      (0, t.jsx)("span", { className: "cas-peta-flat-title cas-peta-clamp-1", children: "#" + (idx + 1) + " " + (hs.tkp_label || "Lokasi TKP") }),
+                                      (0, t.jsx)("span", { className: "cas-peta-flat-val", style: { color: T.ctText }, children: z(hs.ct) + " LP" })
+                                    ]
+                                  }),
+                                  (0, t.jsxs)("div", {
+                                    className: "cas-peta-flat-sub",
+                                    children: [
+                                      (0, t.jsx)("span", { className: "cas-peta-clamp-1", children: abbrSatkerName(hs.satker_nama || "-") + " · " + (hs.dominant_crime || activeCrimeMeta.label) }),
+                                      (0, t.jsx)("span", { className: "cas-peta-flat-coord", children: Number(hs.lat).toFixed(3) + ", " + Number(hs.lng).toFixed(3) })
+                                    ]
+                                  })
+                                ]
+                              });
+                            })
+                          })
+                        )
+                      ) : drillLevel === 2 ? (
+                        polsekLoading ? (
+                          (0, t.jsx)("div", { className: "cas-peta-empty-note", children: "Memuat Satuan & Polsek…" })
+                        ) : polsekMapNodes.length === 0 ? (
+                          (0, t.jsx)("div", { className: "cas-peta-empty-note", children: "Seluruh LP ditangani langsung di tingkat " + (selectedPolres?.shortName || "Polres") + "." })
+                        ) : (
+                          (0, t.jsx)("div", {
+                            className: "cas-peta-flat-list tabular-nums",
+                            children: polsekMapNodes.map((psk, idx) => {
+                              const maxPskCT = Math.max(1, Number(polsekMapNodes[0]?.ct || 1));
+                              const pct = Math.max(4, Math.round((psk.ct / maxPskCT) * 100));
+                              const isSelPsk = selectedPolsek?.kode === psk.kode;
+                              return (0, t.jsxs)("div", {
+                                key: psk.kode || idx,
+                                className: "cas-peta-flat-row" + (isSelPsk ? " is-selected" : ""),
+                                onClick: () => handleSelectPolsekAndZoom(psk),
+                                title: psk.nama,
+                                children: [
+                                  (0, t.jsxs)("div", {
+                                    className: "cas-peta-flat-row-top",
+                                    children: [
+                                      (0, t.jsx)("span", { className: "cas-peta-flat-title cas-peta-clamp-1", children: (idx + 1) + ". " + psk.shortName }),
+                                      (0, t.jsxs)("span", {
+                                        className: "cas-peta-flat-val",
+                                        style: { color: T.ctText },
+                                        children: [z(psk.ct), " ", (0, t.jsx)("span", { style: { color: T.ccText, fontWeight: 600 }, children: "(" + psk.cr.toFixed(0) + "%)" })]
+                                      })
+                                    ]
+                                  }),
+                                  (0, t.jsx)("div", {
+                                    className: "cas-peta-hairline-track",
+                                    children: (0, t.jsx)("div", { className: "cas-peta-hairline-fill", style: { width: (psk.ct > 0 ? pct : 0) + "%", background: psk.color || "#b91c1c" } })
+                                  })
+                                ]
+                              });
+                            })
+                          })
+                        )
+                      ) : subLoading ? (
+                        (0, t.jsx)("div", { className: "cas-peta-empty-note", children: "Memuat daftar Polres jajaran…" })
+                      ) : polresMapNodes.length === 0 ? (
                         (0, t.jsx)("div", {
-                          style: { fontSize: "0.7rem", color: T.textMuted, padding: "0.35rem 0" },
-                          children: petaLoading ? "Memuat klaster koordinat TKP dari LP…" : "Belum ada titik koordinat TKP pada filter ini."
+                          className: "cas-peta-empty-note",
+                          children: selectedRegion.ct > 0
+                            ? ("Tercatat " + z(selectedRegion.ct) + " LP (" + z(selectedRegion.cc) + " selesai).")
+                            : ("Belum ada LP pada " + selectedRegion.polda + ".")
                         })
                       ) : (
                         (0, t.jsx)("div", {
-                          className: "tabular-nums",
-                          style: { display: "flex", flexDirection: "column", gap: "0.3rem", maxHeight: "145px", overflowY: "auto", paddingRight: "0.2rem" },
-                          children: activeTopRawan.slice(0, 8).map((hs, idx) => {
-                            const isSelHs = selectedHotspot && Math.abs(Number(selectedHotspot.lat) - Number(hs.lat)) < 0.001 && Math.abs(Number(selectedHotspot.lng) - Number(hs.lng)) < 0.001;
+                          className: "cas-peta-flat-list tabular-nums",
+                          children: polresMapNodes.map((prs, idx) => {
+                            const maxSubCT = Math.max(1, Number(polresMapNodes[0]?.ct || 1));
+                            const pct = Math.max(4, Math.round((prs.ct / maxSubCT) * 100));
                             return (0, t.jsxs)("div", {
-                              key: "rawan_" + idx + "_" + hs.lat + "_" + hs.lng,
-                              onClick: () => handleSelectHotspotAndZoom(hs),
-                              title: "Klik untuk zoom ke titik koordinat LP (" + Number(hs.lat).toFixed(5) + ", " + Number(hs.lng).toFixed(5) + ") & lihat sampel LP",
-                              style: {
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: "0.12rem",
-                                padding: "0.32rem 0.46rem",
-                                borderRadius: 8,
-                                cursor: "pointer",
-                                background: isSelHs ? T.ctBg : T.rowCardBg,
-                                border: "1px solid " + (isSelHs ? T.ctBorder : T.rowCardBorder),
-                                transition: "all 120ms ease"
-                              },
+                              key: prs.kode || idx,
+                              className: "cas-peta-flat-row",
+                              onClick: () => handleSelectPolresAndZoom(prs),
+                              title: prs.nama,
                               children: [
                                 (0, t.jsxs)("div", {
-                                  style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.35rem", fontSize: "0.68rem" },
+                                  className: "cas-peta-flat-row-top",
                                   children: [
-                                    (0, t.jsx)("span", {
-                                      style: { fontWeight: 800, color: isSelHs ? T.ctText : T.textPrimary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-                                      children: "#" + (idx + 1) + " • " + (hs.tkp_label || "Lokasi TKP")
-                                    }),
-                                    (0, t.jsx)("span", {
-                                      style: { flexShrink: 0, fontWeight: 800, color: T.ctText, fontSize: "0.66rem", background: isDark ? "rgba(239,68,68,0.2)" : "#fef2f2", padding: "0.04rem 0.36rem", borderRadius: 6, border: "1px solid " + T.ctBorder },
-                                      children: z(hs.ct) + " LP"
-                                    })
-                                  ]
-                                }),
-                                (0, t.jsxs)("div", {
-                                  style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.35rem", fontSize: "0.62rem", color: T.textMuted },
-                                  children: [
-                                    (0, t.jsx)("span", {
-                                      style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-                                      children: abbrSatkerName(hs.satker_nama || "-") + " (" + String(hs.polda_nama || "").replace(/^POLDA\s+/i, "") + ")"
-                                    }),
-                                    (0, t.jsx)("span", {
-                                      style: { flexShrink: 0, fontFamily: "monospace", color: T.accentText, fontWeight: 700 },
-                                      children: Number(hs.lat).toFixed(4) + ", " + Number(hs.lng).toFixed(4)
+                                    (0, t.jsx)("span", { className: "cas-peta-flat-title cas-peta-clamp-1", children: (idx + 1) + ". " + prs.shortName }),
+                                    (0, t.jsxs)("span", {
+                                      className: "cas-peta-flat-val",
+                                      style: { color: T.ctText },
+                                      children: [z(prs.ct), " ", (0, t.jsx)("span", { style: { color: T.ccText, fontWeight: 600 }, children: "· CC " + z(prs.cc) })]
                                     })
                                   ]
                                 }),
                                 (0, t.jsx)("div", {
-                                  style: { fontSize: "0.61rem", color: T.textSecondary, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-                                  children: "Dominan: " + (hs.dominant_crime || activeCrimeMeta.label)
+                                  className: "cas-peta-hairline-track",
+                                  children: (0, t.jsx)("div", { className: "cas-peta-hairline-fill", style: { width: (prs.ct > 0 ? pct : 0) + "%", background: prs.color || "#b91c1c" } })
                                 })
                               ]
                             });
                           })
                         })
-                      )
-                    ]
-                  }),
-
-                  // Interactive List: Either Polres List (Level 0/1) OR Polsek List (Level 2)
-                  (0, t.jsxs)("div", {
-                    style: {
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "0.38rem",
-                      padding: "0.55rem 0.65rem",
-                      borderRadius: 10,
-                      background: T.subCardBg,
-                      border: "1px solid " + T.subCardBorder
-                    },
-                    children: [
-                      (0, t.jsxs)("div", {
-                        style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.4rem", fontSize: "0.72rem", fontWeight: 800, color: T.textPrimary },
-                        children: [
-                          (0, t.jsx)("span", {
-                            children: drillLevel === 2 && selectedPolres
-                              ? ("Satuan Polres & Polsek Jajaran (" + formatFullWilkumSatkerName(selectedPolres.nama) + ")")
-                              : ("Sebaran Polres / Satker (" + selectedRegion.abbr + ")")
-                          }),
-                          drillLevel === 2 ? (
-                            (0, t.jsx)("button", {
-                              type: "button",
-                              onClick: handleStepBack,
-                              style: { background: "transparent", border: "none", color: T.accentText, fontSize: "0.68rem", fontWeight: 800, cursor: "pointer", padding: 0 },
-                              children: "← Daftar Polres"
-                            })
-                          ) : (
-                            (0, t.jsx)("span", { style: { fontSize: "0.65rem", color: T.accentText, fontWeight: 700 }, children: polresMapNodes.length > 0 ? (polresMapNodes.length + " Satker (Klik → Satuan & Polsek)") : "" })
-                          )
-                        ]
-                      }),
-
-                      // Render Polsek List when drillLevel === 2, otherwise Polres List
-                      drillLevel === 2 ? (
-                        polsekLoading ? (
-                          (0, t.jsx)("div", { style: { fontSize: "0.73rem", color: T.textMuted, padding: "0.5rem 0" }, children: "Memuat daftar Satuan Polres & Polsek jajaran…" })
-                        ) : polsekMapNodes.length === 0 ? (
-                          (0, t.jsx)("div", {
-                            style: { fontSize: "0.72rem", color: T.textMuted, padding: "0.4rem 0", lineHeight: 1.45 },
-                            children: "Satker ini tidak memiliki rincian sub-unit Polsek atau seluruh LP ditangani langsung di tingkat " + (selectedPolres?.shortName || "Polres") + "."
-                          })
-                        ) : (
-                          (0, t.jsx)("div", {
-                            className: "tabular-nums",
-                            style: { display: "flex", flexDirection: "column", gap: "0.32rem", maxHeight: "176px", paddingBottom: "0.25rem", overflowY: "auto", paddingRight: "0.2rem" },
-                            children: polsekMapNodes.map((psk, idx) => {
-                              const maxPskCT = Math.max(1, Number(polsekMapNodes[0]?.ct || 1));
-                              const pct = Math.max(5, Math.round((psk.ct / maxPskCT) * 100));
-                              const isSelPsk = selectedPolsek?.kode === psk.kode;
-                              return (0, t.jsxs)("div", {
-                                key: psk.kode || idx,
-                                onClick: () => handleSelectPolsekAndZoom(psk),
-                                title: "Klik untuk fokus & gambar irisan poligon Kecamatan ke " + psk.nama,
-                                style: {
-                                  display: "flex",
-                                  flexDirection: "column",
-                                  gap: "0.16rem",
-                                  padding: "0.3rem 0.45rem",
-                                  borderRadius: 8,
-                                  cursor: "pointer",
-                                  background: isSelPsk ? T.accentBg : T.rowCardBg,
-                                  border: "1px solid " + (isSelPsk ? T.accentBorder : T.rowCardBorder)
-                                },
-                                children: [
-                                  (0, t.jsxs)("div", {
-                                    style: { display: "flex", justifyContent: "space-between", fontSize: "0.69rem", gap: "0.35rem" },
-                                    children: [
-                                      (0, t.jsxs)("span", {
-                                        style: { color: isSelPsk ? T.accentText : T.textPrimary, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", gap: "0.3rem" },
-                                        children: [
-                                          (0, t.jsx)("span", {
-                                            style: {
-                                              fontSize: "0.56rem",
-                                              fontWeight: 800,
-                                              padding: "0.02rem 0.28rem",
-                                              borderRadius: 4,
-                                              background: psk.unitKind === "SATUAN_POLRES" ? "rgba(185, 28, 28,0.18)" : "rgba(16,185,129,0.18)",
-                                              color: psk.unitKind === "SATUAN_POLRES" ? "#d4d4d8" : "#34d399",
-                                              flexShrink: 0
-                                            },
-                                            children: psk.unitKind === "SATUAN_POLRES" ? "SATUAN" : "POLSEK"
-                                          }),
-                                          (0, t.jsx)("span", { style: { overflow: "hidden", textOverflow: "ellipsis" }, children: (idx + 1) + ". " + psk.shortName })
-                                        ]
-                                      }),
-                                      (0, t.jsxs)("span", {
-                                        style: { flexShrink: 0, fontWeight: 800, color: T.ctText },
-                                        children: [z(psk.ct), " LP ", (0, t.jsx)("span", { style: { color: T.ccText, fontWeight: 700 }, children: "(" + psk.cr.toFixed(0) + "%)" })]
-                                      })
-                                    ]
-                                  }),
-                                  (0, t.jsx)("div", {
-                                    style: { height: 3.5, borderRadius: 999, background: T.trackBg, overflow: "hidden" },
-                                    children: (0, t.jsx)("div", {
-                                      style: { width: (psk.ct > 0 ? pct : 0) + "%", height: "100%", borderRadius: 999, background: psk.color }
-                                    })
-                                  })
-                                ]
-                              });
-                            })
-                          })
-                        )
-                      ) : (
-                        subLoading ? (
-                          (0, t.jsx)("div", { style: { fontSize: "0.73rem", color: T.textMuted, padding: "0.5rem 0" }, children: "Memuat daftar Polres/Satker jajaran…" })
-                        ) : polresMapNodes.length === 0 ? (
-                          (0, t.jsx)("div", {
-                            style: { fontSize: "0.72rem", color: T.textMuted, padding: "0.4rem 0", lineHeight: 1.45 },
-                            children: selectedRegion.ct > 0
-                              ? ("Tercatat " + z(selectedRegion.ct) + " LP dan " + z(selectedRegion.cc) + " perkara selesai pada " + selectedRegion.polda + ".")
-                              : ("Belum ada LP tercatat pada " + selectedRegion.polda + " untuk periode ini.")
-                          })
-                        ) : (
-                          (0, t.jsx)("div", {
-                            className: "tabular-nums",
-                            style: { display: "flex", flexDirection: "column", gap: "0.32rem", maxHeight: "176px", paddingBottom: "0.25rem", overflowY: "auto", paddingRight: "0.2rem" },
-                            children: polresMapNodes.map((prs, idx) => {
-                              const maxSubCT = Math.max(1, Number(polresMapNodes[0]?.ct || 1));
-                              const pct = Math.max(5, Math.round((prs.ct / maxSubCT) * 100));
-                              return (0, t.jsxs)("div", {
-                                key: prs.kode || idx,
-                                onClick: () => handleSelectPolresAndZoom(prs),
-                                title: "Klik untuk zoom ke " + prs.nama + ", gambar irisan Wilkum Kab/Kota & tampilkan Polsek jajaran",
-                                style: {
-                                  display: "flex",
-                                  flexDirection: "column",
-                                  gap: "0.16rem",
-                                  padding: "0.3rem 0.45rem",
-                                  borderRadius: 8,
-                                  cursor: "pointer",
-                                  background: T.rowCardBg,
-                                  border: "1px solid " + T.rowCardBorder
-                                },
-                                children: [
-                                  (0, t.jsxs)("div", {
-                                    style: { display: "flex", justifyContent: "space-between", fontSize: "0.69rem", gap: "0.35rem" },
-                                    children: [
-                                      (0, t.jsx)("span", {
-                                        style: { color: T.textPrimary, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-                                        children: (idx + 1) + ". " + prs.shortName 
-                                      }),
-                                      (0, t.jsxs)("span", {
-                                        style: { flexShrink: 0, fontWeight: 800, color: T.ctText },
-                                        children: [z(prs.ct), " LP ", (0, t.jsx)("span", { style: { color: T.ccText, fontWeight: 700 }, children: "(CC: " + z(prs.cc) + ")" })]
-                                      })
-                                    ]
-                                  }),
-                                  (0, t.jsx)("div", {
-                                    style: { height: 3.5, borderRadius: 999, background: T.trackBg, overflow: "hidden" },
-                                    children: (0, t.jsx)("div", {
-                                      style: { width: (prs.ct > 0 ? pct : 0) + "%", height: "100%", borderRadius: 999, background: prs.color }
-                                    })
-                                  })
-                                ]
-                              });
-                            })
-                          })
-                        )
                       )
                     ]
                   })

@@ -12773,3 +12773,442 @@ button[title*="Informasi"]:hover .pi-info-circle {
     animation: none !important;
   }
 }
+
+/* === WAVE 16: PETA KEJAHATAN ANTI-AI FLATTENING (ZERO NESTED BOXES + 1-LINE/2-LINE CLAMP) === */
+
+/* Strict Stitch Typography Clamping Helpers */
+.cas-peta-clamp-1 {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  display: block;
+}
+
+.cas-peta-clamp-2 {
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+}
+
+/* De-boxify Top Filter Bar: Compact, Whisper-Light Controls (Zero Wall-of-Boxes feel) */
+.cas-peta-filter-bar {
+  box-shadow: none !important;
+  padding: 0.65rem 0.85rem !important;
+  gap: 0.45rem !important;
+}
+
+.cas-peta-filter-bar .cas-peta-scroll-bar {
+  gap: 0.22rem !important;
+}
+
+.cas-peta-filter-bar .cas-peta-scroll-bar > button {
+  border-color: transparent !important;
+  background: transparent !important;
+  padding: 0.24rem 0.52rem !important;
+  border-radius: 6px !important;
+}
+
+.cas-peta-filter-bar .cas-peta-scroll-bar > button:hover {
+  background: rgba(15, 23, 42, 0.055) !important;
+}
+
+:root[data-theme="dark"] .cas-peta-filter-bar .cas-peta-scroll-bar > button:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+
+/* Restore crisp highlight ONLY on active pill buttons (fontWeight: 800 or colored bg) */
+.cas-peta-filter-bar .cas-peta-scroll-bar > button[style*="font-weight: 800"],
+.cas-peta-filter-bar .cas-peta-scroll-bar > button[style*="rgba(185, 28, 28"],
+.cas-peta-filter-bar .cas-peta-scroll-bar > button[style*="rgba(220, 38, 38"],
+.cas-peta-filter-bar .cas-peta-scroll-bar > button[style*="rgba(202, 138, 4"],
+.cas-peta-filter-bar .cas-peta-scroll-bar > button[style*="rgba(21, 128, 61"],
+.cas-peta-filter-bar .cas-peta-scroll-bar > button[style*="rgba(22, 163, 74"],
+.cas-peta-filter-bar .cas-peta-scroll-bar > button[style*="rgb(254, 243, 199)"] {
+  background: rgba(185, 28, 28, 0.09) !important;
+  border-color: rgba(185, 28, 28, 0.22) !important;
+}
+
+:root[data-theme="dark"] .cas-peta-filter-bar .cas-peta-scroll-bar > button[style*="font-weight: 800"],
+:root[data-theme="dark"] .cas-peta-filter-bar .cas-peta-scroll-bar > button[style*="rgba(185, 28, 28"],
+:root[data-theme="dark"] .cas-peta-filter-bar .cas-peta-scroll-bar > button[style*="rgba(220, 38, 38"],
+:root[data-theme="dark"] .cas-peta-filter-bar .cas-peta-scroll-bar > button[style*="rgba(202, 138, 4"] {
+  background: rgba(220, 38, 38, 0.16) !important;
+  border-color: rgba(239, 68, 68, 0.34) !important;
+}
+
+/* Remove Drop Shadows & Nested Visual Noise on Map + Side Card */
+.cas-peta-map-card,
+.cas-peta-side-card,
+.cas-peta-status-strip,
+.cas-peta-table-card {
+  box-shadow: none !important;
+}
+
+/* Side Panel: Borderless Hairline 2x2 Stat Grid (Zero nested rounded mini-cards) */
+.cas-peta-side-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  margin: 0 -0.95rem;
+}
+
+:root[data-theme="dark"] .cas-peta-side-stats {
+  border-top-color: rgba(255, 255, 255, 0.075);
+  border-bottom-color: rgba(255, 255, 255, 0.075);
+}
+
+.cas-peta-side-stat {
+  padding: 0.65rem 0.95rem;
+  min-width: 0;
+  border-right: 1px solid rgba(15, 23, 42, 0.07);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.cas-peta-side-stat:nth-child(2n) {
+  border-right: none;
+}
+
+.cas-peta-side-stat:nth-child(n + 3) {
+  border-bottom: none;
+}
+
+:root[data-theme="dark"] .cas-peta-side-stat {
+  border-right-color: rgba(255, 255, 255, 0.07);
+  border-bottom-color: rgba(255, 255, 255, 0.07);
+}
+
+.cas-peta-side-stat-l {
+  font-size: 0.63rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #71717a;
+}
+
+:root[data-theme="dark"] .cas-peta-side-stat-l {
+  color: #9ca3af;
+}
+
+.cas-peta-side-stat-v {
+  font-size: 1.12rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin-top: 0.14rem;
+}
+
+.cas-peta-side-stat-s {
+  font-size: 0.64rem;
+  color: #71717a;
+  margin-top: 0.08rem;
+}
+
+/* Borderless Editorial Mako & Wilkum Strip */
+.cas-peta-mako-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  padding: 0.1rem 0 0.55rem;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="dark"] .cas-peta-mako-strip {
+  border-bottom-color: rgba(255, 255, 255, 0.075);
+}
+
+.cas-peta-mako-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.cas-peta-mako-title {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #b91c1c;
+}
+
+:root[data-theme="dark"] .cas-peta-mako-title {
+  color: #f87171;
+}
+
+.cas-peta-mako-coord {
+  font-size: 0.65rem;
+  font-family: var(--cas-font-mono, monospace);
+  color: #71717a;
+}
+
+.cas-peta-mako-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+
+.cas-peta-ghost-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: #b91c1c;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.cas-peta-ghost-link:hover {
+  text-decoration: underline;
+}
+
+:root[data-theme="dark"] .cas-peta-ghost-link {
+  color: #eab308;
+}
+
+.cas-peta-mako-addr {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1.35;
+}
+
+:root[data-theme="dark"] .cas-peta-mako-addr {
+  color: #f4f4f5;
+}
+
+.cas-peta-mako-desc {
+  font-size: 0.71rem;
+  color: #71717a;
+  line-height: 1.45;
+}
+
+:root[data-theme="dark"] .cas-peta-mako-desc {
+  color: #9ca3af;
+}
+
+.cas-peta-expand-link {
+  align-self: flex-start;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin-top: 0.08rem;
+  font-size: 0.67rem;
+  font-weight: 700;
+  color: #b91c1c;
+  cursor: pointer;
+}
+
+:root[data-theme="dark"] .cas-peta-expand-link {
+  color: #f87171;
+}
+
+/* Borderless Tabbed List inside Side Panel */
+.cas-peta-side-list-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.cas-peta-side-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  padding-bottom: 0;
+}
+
+:root[data-theme="dark"] .cas-peta-side-tabs {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.cas-peta-side-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0 0.48rem;
+  border: none;
+  background: transparent;
+  color: #71717a;
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cas-peta-side-tab:hover {
+  color: #111827;
+}
+
+:root[data-theme="dark"] .cas-peta-side-tab:hover {
+  color: #f4f4f5;
+}
+
+.cas-peta-side-tab.is-active {
+  color: #111827;
+}
+
+:root[data-theme="dark"] .cas-peta-side-tab.is-active {
+  color: #ffffff;
+}
+
+.cas-peta-side-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: #b91c1c;
+  border-radius: 2px;
+}
+
+.cas-peta-tab-cnt {
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #71717a;
+  background: rgba(15, 23, 42, 0.06);
+  padding: 0.04rem 0.34rem;
+  border-radius: 999px;
+}
+
+:root[data-theme="dark"] .cas-peta-tab-cnt {
+  background: rgba(255, 255, 255, 0.08);
+  color: #d4d4d8;
+}
+
+.cas-peta-flat-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 270px;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+
+.cas-peta-flat-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+  padding: 0.48rem 0.35rem;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background 0.14s ease;
+}
+
+.cas-peta-flat-row:last-child {
+  border-bottom: none;
+}
+
+.cas-peta-flat-row:hover {
+  background: rgba(185, 28, 28, 0.055);
+}
+
+.cas-peta-flat-row.is-selected {
+  background: rgba(185, 28, 28, 0.09);
+}
+
+:root[data-theme="dark"] .cas-peta-flat-row {
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+
+:root[data-theme="dark"] .cas-peta-flat-row:hover {
+  background: rgba(220, 38, 38, 0.1);
+}
+
+.cas-peta-flat-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.74rem;
+}
+
+.cas-peta-flat-title {
+  font-weight: 700;
+  color: #111827;
+  min-width: 0;
+  flex: 1;
+}
+
+:root[data-theme="dark"] .cas-peta-flat-title {
+  color: #f4f4f5;
+}
+
+.cas-peta-flat-val {
+  font-weight: 800;
+  font-size: 0.72rem;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.cas-peta-flat-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  font-size: 0.66rem;
+  color: #71717a;
+}
+
+.cas-peta-flat-coord {
+  font-family: var(--cas-font-mono, monospace);
+  font-size: 0.62rem;
+  color: #a1a1aa;
+  flex-shrink: 0;
+}
+
+.cas-peta-hairline-track {
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+}
+
+:root[data-theme="dark"] .cas-peta-hairline-track {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.cas-peta-hairline-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.cas-peta-empty-note {
+  font-size: 0.73rem;
+  color: #71717a;
+  padding: 0.85rem 0.25rem;
+}
+
+/* Flatten Rincian Status LP Strip (Zero Heavy Individual Boxes) */
+.cas-peta-status-strip .lp-status-cards {
+  gap: 0 !important;
+  border: 1px solid #eceef2;
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+:root[data-theme="dark"] .cas-peta-status-strip .lp-status-cards {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.cas-peta-status-strip .lp-status-cards .lp-stat {
+  border: none !important;
+  border-right: 1px solid #eceef2 !important;
+  border-bottom: 1px solid #eceef2 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0.55rem 0.7rem !important;
+}
+
+:root[data-theme="dark"] .cas-peta-status-strip .lp-status-cards .lp-stat {
+  border-right-color: rgba(255, 255, 255, 0.07) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.07) !important;
+}
