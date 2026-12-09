@@ -50,32 +50,22 @@ export class AuthGuard implements CanActivate {
     }
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
-        const reqObj = context.switchToHttp().getRequest();
-        if (
-            reqObj.url &&
-            (((reqObj.url.includes('/dpo/') || reqObj.url.includes('/pihak-terlibat/')) &&
-                (reqObj.url.includes('/arsip') || reqObj.url.includes('/foto'))) ||
-                reqObj.url.includes('/bdb/jukrah/stream/') ||
-                reqObj.url.includes('/bdb/jukrah/share-challenge') ||
-                reqObj.url.includes('/bdb/jukrah/verify-share') ||
-                reqObj.url.includes('/bdb/jukrah/shared/') ||
-                reqObj.url.includes('/bdb/jukrah/public/') ||
-                reqObj.url.includes('/bdb/sharese/stream/') ||
-                reqObj.url.includes('/bdb/sharese/share-challenge') ||
-                reqObj.url.includes('/bdb/sharese/verify-share') ||
-                reqObj.url.includes('/bdb/sharese/shared/') ||
-                reqObj.url.includes('/bdb/sharese/public/') ||
-                reqObj.url.includes('/bdb/panduan/stream/') ||
-                reqObj.url.includes('/bdb/panduan/share-challenge') ||
-                reqObj.url.includes('/bdb/panduan/verify-viewer') ||
-                reqObj.url.includes('/bdb/panduan/public/') ||
-                reqObj.url.includes('/bdb/system/orchestrator/queue-status'))
-        ) {
-            // Allow internal DPO archive/photo viewing, self-authenticating tokenized media stream, public sharese/panduan verification gate, and read-only queue status
-            const optToken = this.extractTokenFromHeader(reqObj);
+        const request = context.switchToHttp().getRequest();
+        const rawUrl = String(request.originalUrl || request.url || '');
+        // Normalisasi pathname TANPA query string — cegah bypass AuthGuard via query parameter!
+        const pathname = rawUrl.split('?')[0].replace(/\/+/g, '/');
+
+        const isPublicShareOrStream =
+            /^\/(?:api\/)?bdb\/(?:jukrah|sharese)\/(?:stream\/[^/]+|share-challenge|verify-share|shared\/[^/]+|public\/.+)$/.test(pathname) ||
+            /^\/(?:api\/)?bdb\/panduan\/(?:stream\/[^/]+|share-challenge|verify-viewer|public\/.+)$/.test(pathname) ||
+            /^\/(?:api\/)?bdb\/system\/orchestrator\/queue-status$/.test(pathname);
+
+        if (isPublicShareOrStream) {
+            // Self-authenticating tokenized media stream, public sharese/panduan verification gate, and read-only queue status
+            const optToken = this.extractTokenFromHeader(request);
             if (optToken) {
                 try {
-                    reqObj['user'] = await this.jwtService.verifyAsync(optToken, {
+                    request['user'] = await this.jwtService.verifyAsync(optToken, {
                         secret: jwtConstants.secret
                     });
                 } catch {}
@@ -83,11 +73,13 @@ export class AuthGuard implements CanActivate {
             return true;
         }
 
-        const request = context.switchToHttp().getRequest();
-        const url = String(request.originalUrl || request.url || reqObj.url || '');
-        const isLogoutEndpoint = url.includes('/Authentication/logout');
+        const isLogoutEndpoint = /^\/(?:api\/)?Authentication\/logout$/.test(pathname);
+        const isDpoMediaEndpoint = /^\/(?:api\/)?bdb\/(?:pihak-terlibat\/)?dpo\/\d+\/(?:arsip|foto)$/.test(pathname);
 
-        const token = this.extractTokenFromHeader(request);
+        let token = this.extractTokenFromHeader(request);
+        if (!token && isDpoMediaEndpoint && typeof request.query?.token === 'string' && request.query.token.trim()) {
+            token = request.query.token.trim();
+        }
         if (!token) {
             throw new UnauthorizedException('Invalid token');
         }
@@ -184,10 +176,9 @@ export class AuthGuard implements CanActivate {
         if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
             const isAllowedSessionEndpoint =
                 isLogoutEndpoint ||
-                url.includes('/Authentication/refresh') ||
-                url.includes('/auth/logout') ||
-                url.includes('/auth/refresh') ||
-                url.includes('/network/probe');
+                /^\/(?:api\/)?Authentication\/refresh(?:-token)?$/.test(pathname) ||
+                /^\/(?:api\/)?auth\/(?:logout|refresh)$/.test(pathname) ||
+                /^\/(?:api\/)?network\/probe$/.test(pathname);
             if (!isAllowedSessionEndpoint) {
                 const roleBdb = session.roleBdb || String(
                     payload?.role_bdb ||
