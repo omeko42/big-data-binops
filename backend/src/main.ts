@@ -32,9 +32,11 @@ async function bootstrap() {
     app.useGlobalFilters(new ErrorExceptionFilter());
     app.use(compression());
 
-    // Security Headers & Fingerprint Hardening
+    // Security Headers, Real-IP Trust Proxy & Fingerprint Hardening
     try {
-        app.getHttpAdapter().getInstance().disable('x-powered-by');
+        const expressInstance = app.getHttpAdapter().getInstance();
+        expressInstance.disable('x-powered-by');
+        expressInstance.set('trust proxy', 'loopback, linklocal, uniquelocal');
     } catch {}
     app.use((_req: any, res: any, next: any) => {
         res.setHeader('X-Content-Type-Options', 'nosniff');

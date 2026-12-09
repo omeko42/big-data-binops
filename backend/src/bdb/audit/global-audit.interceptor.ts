@@ -2,6 +2,7 @@ import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nes
 import { Observable, catchError, tap, throwError } from 'rxjs';
 import { Request } from 'express';
 import { AuditService } from './audit.service';
+import { extractClientIp } from '@app_core/helper/util/client-ip.util';
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -92,7 +93,7 @@ export class GlobalAuditInterceptor implements NestInterceptor {
                 action: method,
                 entity: entityFromPath(path),
                 meta: { path, params: request.params, query: request.query, body: sanitize(request.body), outcome, message },
-                ip: request.ip,
+                ip: extractClientIp(request),
                 outcome
             });
         };

@@ -10,6 +10,7 @@ import { TableHelperService } from '@app_core/helper/service/table.helper.servic
 import { MailService } from '@app_core/helper/service/mail.service';
 import { AuditService } from 'src/bdb/audit/audit.service';
 import { resolveOrganisasiRoleId } from '@app_core/auth/organisasi-role.util';
+import { AuthGuard } from '@app_core/auth/auth.guard';
 
 const BDB_ROLES = ['superadmin', 'admin_binops', 'operator', 'viewer', 'sharese'] as const;
 type BdbRole = (typeof BDB_ROLES)[number];
@@ -394,15 +395,31 @@ export class UserService {
         return this.normalizeStatus(status || 'AKTIF') === 'AKTIF' && this.normalizeStatus(approvalStatus || 'APPROVED') === 'APPROVED';
     }
 
-    isApprovedActive(user: User): boolean {
-        const approvalStatus = this.normalizeStatus(user.approval_status || 'APPROVED');
-        const status = this.normalizeStatus(user.status || 'AKTIF');
-        const inactiveStatuses = ['PENDING_EMAIL', 'PENDING_APPROVAL', 'WAITING APPROVAL', 'PENDING', 'REJECTED', 'NONAKTIF_MANDIRI', 'NONAKTIF_ADMIN', 'ARSIP'];
+    private async revokeAllUserSessions(userId: number): Promise<number> {
+        const uid = Number(userId || 0);
+        if (!uid) return 0;
+        try {
+            const rows = await this.dataSource.query(
+                'DELETE FROM auth_devices WHERE "userId" = $1 RETURNING id',
+                [uid]
+            );
+            AuthGuard.evictUserCache(uid);
+            return Array.isArray(rows) ? rows.length : 0;
+        } catch {
+            AuthGuard.evictUserCache(uid);
+            return 0;
+        }
+    }
 
-        if (user.self_deactivated_at || user.deactivated_at) return false;
+    isApprovedActive(user: User): boolean {
+        if (!user) return false;
+        const approvalStatus = this.normalizeStatus(user.approval_status || 'APPROVED');
+        const status = this.normalizeStatus(user.status || '');
+        const deletedAt = (user as any)?.Timestamps?.deleted_at || (user as any)?.deleted_at;
+
+        if (deletedAt || user.self_deactivated_at || user.deactivated_at) return false;
         if (approvalStatus !== 'APPROVED') return false;
-        if (inactiveStatuses.includes(status)) return false;
-        return true;
+        return status === 'AKTIF' || status === 'ACTIVE';
     }
 
     assertCanPasswordLogin(user: User) {
@@ -684,7 +701,12 @@ export class UserService {
         queryBuilder.leftJoinAndSelect('user.OrganisasiRole', 'OrganisasiRole');
 
         const authUser = request['user'];
-        if (this.normalizeBdbRole(authUser?.role_bdb) === 'admin_binops') {
+        const rawActorRole = String(authUser?.role_bdb || authUser?.role_name || authUser?.user?.role_bdb || '').trim().toLowerCase();
+        const isReadOnlyAuditRole = ['testing', 'vendor_mitra', 'vendor', 'mitra'].includes(rawActorRole);
+        const actorRole = this.normalizeBdbRole(authUser?.role_bdb || authUser?.user?.role_bdb);
+        if (actorRole === 'superadmin' || isReadOnlyAuditRole) {
+            // Superadmin & akun read-only audit melihat seluruh daftar pengguna
+        } else if (actorRole === 'admin_binops') {
             const scopeId = authUser?.scope_satker_id ? Number(authUser.scope_satker_id) : null;
             const isMabes = !scopeId || scopeId === 1 || scopeId === 13;
             if (isMabes) {
@@ -703,7 +725,7 @@ export class UserService {
                     queryBuilder.andWhere("coalesce(user.role_bdb, 'viewer') in ('operator', 'viewer')");
                 }
             }
-        } else if (this.normalizeBdbRole(authUser?.role_bdb) === 'operator') {
+        } else if (actorRole === 'operator') {
             const scopeId = authUser?.scope_satker_id ? Number(authUser.scope_satker_id) : null;
             const isMabes = !scopeId || scopeId === 1 || scopeId === 13;
             if (isMabes) {
@@ -725,6 +747,9 @@ export class UserService {
                     );
                 }
             }
+        } else {
+            // viewer, sharese, atau role non-pengelola: HANYA boleh melihat data dirinya sendiri
+            queryBuilder.andWhere('user.id = :selfId', { selfId: Number(authUser?.id || 0) });
         }
 
         const rawRoleFilter = request?.query?.roleFilter ?? request?.query?.role_bdb;
@@ -832,6 +857,30 @@ export class UserService {
             where: { id: Number(id) },
             relations: ['Organisasi', 'OrganisasiRole']
         });
+    }
+
+    private async assertCanViewUser(authUser: User | undefined, target: User): Promise<void> {
+        if (!authUser) {
+            throw new ForbiddenException('Akses data pengguna ditolak.');
+        }
+        if (Number(authUser.id) === Number(target.id)) return;
+        const rawRole = String((authUser as any)?.role_bdb || (authUser as any)?.role_name || '').trim().toLowerCase();
+        if (rawRole === 'superadmin' || ['testing', 'vendor_mitra', 'vendor', 'mitra'].includes(rawRole)) return;
+        await this.assertCanManageUser(
+            authUser,
+            target,
+            this.normalizeBdbRole(target.role_bdb),
+            target.scope_satker_id,
+            target.scope_satker_key
+        );
+    }
+
+    async findOneAuthorized(id: string, authUser?: User): Promise<any> {
+        const target = await this.findOne(id);
+        if (!target) throw new NotFoundException('Pengguna tidak ditemukan.');
+        await this.assertCanViewUser(authUser, target);
+        const { password, security_pin_hash, totp_secret, remember_token, ...safeTarget } = target as any;
+        return safeTarget;
     }
 
     async update(id: number, dto: UpdateUserDto, authUser?: User) {
@@ -1002,6 +1051,9 @@ export class UserService {
                 user.email
             );
             await queryRunner.commitTransaction();
+            if (nextStatus !== 'AKTIF' || Boolean(dto.password)) {
+                await this.revokeAllUserSessions(id);
+            }
             return { ...user, ...updatedData, callsign: resolvedUsername };
         } catch (error) {
             await queryRunner.rollbackTransaction();
@@ -1072,6 +1124,7 @@ export class UserService {
                 rejected_at: new Date(),
                 reject_reason: dto.reason || null
             });
+            await this.revokeAllUserSessions(targetId);
             return { id: targetId, approval_status: 'REJECTED' };
         }
 
@@ -1419,6 +1472,7 @@ export class UserService {
             deactivated_at: new Date(),
             deactivation_reason: reason || null
         });
+        await this.revokeAllUserSessions(Number(authUser.id));
         return { id: authUser.id, status: 'NONAKTIF_MANDIRI' };
     }
 
@@ -1460,6 +1514,7 @@ export class UserService {
         } catch {
             /* tabel belum ada -- aman diabaikan */
         }
+        await this.revokeAllUserSessions(id);
         await this.dataSource.query('delete from auth_users where id = $1', [id]);
 
         return { status: 1, message: `Akun "${target.name}" (${target.email}) dihapus permanen.` };
@@ -1468,14 +1523,26 @@ export class UserService {
         if (!Number.isInteger(id) || id <= 0) {
             throw new BadRequestException('ID pengguna tidak valid.');
         }
+        if (Number(authUser?.id) === Number(id)) {
+            throw new BadRequestException('Tidak dapat mengajukan penghapusan akun sendiri lewat menu ini.');
+        }
         const target = await this.userRepository.findOne({ where: { id } });
         if (!target) throw new NotFoundException('Pengguna tidak ditemukan.');
+
+        const actorRole = this.normalizeBdbRole(authUser?.role_bdb);
+        const targetRole = this.normalizeBdbRole(target.role_bdb);
+        if ((targetRole === 'superadmin' || targetRole === 'admin_binops') && actorRole !== 'superadmin') {
+            throw new ForbiddenException('Tidak berwenang menonaktifkan akun Superadmin atau Admin Binops.');
+        }
+        await this.assertCanManageUser(authUser, target, targetRole, target.scope_satker_id, target.scope_satker_key);
+
         const type = String(body?.type || '').toUpperCase() === 'NONAKTIF' ? 'REQUEST_DEACTIVATE' : 'REQUEST_DELETE';
         const reason = String(body?.reason || '').trim();
         await this.dataSource.query(
             "update auth_users set status = 'NONAKTIF', approval_status = $1, deactivation_reason = $2, deactivated_at = NOW(), deactivated_by = $3, updated_at = NOW() where id = $4",
             [type, reason, authUser.id, id]
         );
+        await this.revokeAllUserSessions(id);
         return { status: 1, message: `Pengajuan akun "${target.name}" terkirim ke Superadmin. Akun telah dibekukan sementara.` };
     }
 
@@ -2458,14 +2525,14 @@ export class UserService {
     }
 
     /** Catat perubahan password sendiri tanpa pernah menyimpan password/hash ke audit. */
-    async logOwnPasswordChange(authUser: User, sessionRevoked: boolean): Promise<void> {
+    async logOwnPasswordChange(authUser: User, sessionRevoked: boolean, revokedDeviceCount?: number): Promise<void> {
         await this.audit.log({
             user: authUser,
             action: 'CHANGE_OWN_PASSWORD',
             entity: 'user',
             entityId: authUser?.id,
             outcome: 'SUCCESS',
-            meta: { session_revoked: sessionRevoked }
+            meta: { session_revoked: sessionRevoked, revoked_devices: revokedDeviceCount ?? null }
         });
     }
 
@@ -2489,7 +2556,8 @@ export class UserService {
 
         await this.userRepository.update(id, { password: await bcrypt.hash(password, 10) } as any);
         await this.dataSource.query('UPDATE auth_users SET must_change_password = true WHERE id = $1', [id]).catch(() => {});
-        await this.audit.log({ user: authUser, action: 'RESET_PASSWORD_EMAIL', entity: 'user', entityId: id, meta: { target_email: recipient, must_change_password: true } });
+        const revokedDevices = await this.revokeAllUserSessions(id);
+        await this.audit.log({ user: authUser, action: 'RESET_PASSWORD_EMAIL', entity: 'user', entityId: id, meta: { target_email: recipient, must_change_password: true, revoked_devices: revokedDevices } });
         return { email: recipient };
     }
 
@@ -2541,7 +2609,8 @@ export class UserService {
                 const password = this.generateImportPassword();
                 const html = this.mailService.createCredentialEmail(t.name || '', recipient, password);
                 await this.mailService.sendEmail(recipient, 'Kredensial Login BDB - Password Baru', 'Password baru akun BDB Anda telah dibuat.', html);
-                await this.dataSource.query('update auth_users set password=$1 where id=$2', [await bcrypt.hash(password, 10), t.id]);
+                await this.dataSource.query('update auth_users set password=$1, must_change_password=true where id=$2', [await bcrypt.hash(password, 10), t.id]);
+                await this.revokeAllUserSessions(Number(t.id));
             } catch (e: any) {
                 ok = false;
                 message = e?.response?.errors || e?.message || 'Gagal mengirim email.';
@@ -2631,9 +2700,12 @@ export class UserService {
         });
     }
 
-    async getUserActivityDetail(userId: number) {
+    async getUserActivityDetail(userId: number, authUser?: User) {
         const user = await this.userRepository.findOne({ where: { id: userId } });
         if (!user) throw new NotFoundException('User tidak ditemukan');
+        if (authUser) {
+            await this.assertCanViewUser(authUser, user);
+        }
 
         const isSharese = String(user.role_bdb || user.role_name || '').trim().toLowerCase() === 'sharese';
         const cacheRow = await this.dataSource.query(
@@ -2716,6 +2788,14 @@ export class UserService {
         if (user.role_bdb === 'superadmin' || user.role_bdb === 'admin_binops') {
             throw new BadRequestException('User Admin Binops atau Superadmin tidak dapat dimutasi satker.');
         }
+
+        await this.assertCanManageUser(
+            authUser,
+            user,
+            this.normalizeBdbRole(user.role_bdb),
+            user.scope_satker_id,
+            user.scope_satker_key
+        );
 
         const isKeluarReserse = Boolean(dto.is_keluar_reserse);
 
@@ -2859,6 +2939,7 @@ export class UserService {
                 );
 
                 await queryRunner.commitTransaction();
+                await this.revokeAllUserSessions(userId);
                 return {
                     success: true,
                     requires_approval: true,
@@ -2934,6 +3015,7 @@ export class UserService {
                 );
 
                 await queryRunner.commitTransaction();
+                await this.revokeAllUserSessions(userId);
                 return {
                     success: true,
                     message: `Personil ${user.name} berhasil dimutasikan keluar fungsi Reserse/Reskrim ke ${targetSatker.deskripsi}. Seluruh histori LP lama tetap tersimpan.`,
@@ -3023,6 +3105,7 @@ export class UserService {
                 );
 
                 await queryRunner.commitTransaction();
+                await this.revokeAllUserSessions(userId);
                 return {
                     success: true,
                     message: `User ${user.name} berhasil dimutasi ke ${targetSatker.deskripsi}`,
@@ -3041,7 +3124,12 @@ export class UserService {
         }
     }
 
-    async getUserMutations(userId: number) {
+    async getUserMutations(userId: number, authUser?: User) {
+        if (authUser) {
+            const target = await this.userRepository.findOne({ where: { id: userId } });
+            if (!target) throw new NotFoundException('User tidak ditemukan');
+            await this.assertCanViewUser(authUser, target);
+        }
         const rows = await this.dataSource.query(
             `
             SELECT m.*, u.name as mutated_by_name, r.name as reviewed_by_name

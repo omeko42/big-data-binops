@@ -78,6 +78,7 @@ export class SystemSettingController {
      *  email SMTP gagal terkirim. */
     @Post('smtp/test')
     async testSmtp(@Req() req: any, @Body() body: { host?: string; port?: string; ssl?: string; user?: string; password?: string; from?: string; to?: string }, @Res() res) {
+        this.assertAdmin(req.user);
         try {
             const result = await this.mail.sendTestEmail({ host: body?.host || '', port: body?.port || '', ssl: body?.ssl || 'true', user: body?.user || '', password: body?.password, from: body?.from, to: body?.to });
             await this.audit.log({

@@ -14,6 +14,7 @@ import { ControllerTag } from './route/route-name.decorator';
 import { ForgotPasswordConfirmDto, ForgotPasswordRequestDto, ResetPasswordDto, sendOtpEmailDto } from './user/dto/updateUser.dto';
 import { AuditService } from 'src/bdb/audit/audit.service';
 import { SystemSettingService } from 'src/bdb/system-setting/system-setting.service';
+import { extractClientIp } from '@app_core/helper/util/client-ip.util';
 
 @ApiTags('auth')
 @ControllerTag('auth')
@@ -63,11 +64,11 @@ export class AuthController {
                 userName = payload?.username || payload?.user?.name;
             }
             const outcome = data?.access_token ? 'SUCCESS' : data?.requires_totp ? 'PARTIAL_TOTP' : data?.requires_pin ? 'PARTIAL_PIN' : 'SUCCESS';
-            void this.audit.log({ userId, userName: userName || userDto?.email, action: 'LOGIN', entity: 'auth', meta: { email: userDto?.email, outcome }, ip: req?.ip });
+            void this.audit.log({ userId, userName: userName || userDto?.email, action: 'LOGIN', entity: 'auth', meta: { email: userDto?.email, outcome, ua: userAgent || null }, ip: extractClientIp(req), outcome: 'SUCCESS' });
             return res.sendSuccess(data);
         } catch (e: any) {
             const message = e?.response?.errors ? JSON.stringify(e.response.errors) : e?.message || 'Login gagal';
-            void this.audit.log({ userName: userDto?.email, action: 'LOGIN', entity: 'auth', meta: { email: userDto?.email, outcome: 'ERROR', message }, ip: req?.ip });
+            void this.audit.log({ userName: userDto?.email, action: 'LOGIN', entity: 'auth', meta: { email: userDto?.email, outcome: 'ERROR', message, ua: userAgent || null }, ip: extractClientIp(req), outcome: 'ERROR' });
             throw e;
         }
     }
@@ -80,11 +81,11 @@ export class AuthController {
         try {
             const data = await this.authService.verifyLoginOtp(dto, result);
             const payload: any = data?.access_token ? this.jwtService.decode(data.access_token) : null;
-            void this.audit.log({ userId: payload?.id ? Number(payload.id) : undefined, userName: payload?.username, action: 'LOGIN_OTP', entity: 'auth', meta: { outcome: data?.access_token ? 'SUCCESS' : 'ERROR' }, ip: req?.ip });
+            void this.audit.log({ userId: payload?.id ? Number(payload.id) : undefined, userName: payload?.username, action: 'LOGIN_OTP', entity: 'auth', meta: { outcome: data?.access_token ? 'SUCCESS' : 'ERROR', ua: userAgent || null }, ip: extractClientIp(req), outcome: data?.access_token ? 'SUCCESS' : 'ERROR' });
             return res.sendSuccess(data);
         } catch (e: any) {
             const message = e?.response?.errors ? JSON.stringify(e.response.errors) : e?.message || 'Verifikasi OTP gagal';
-            void this.audit.log({ action: 'LOGIN_OTP', entity: 'auth', meta: { outcome: 'ERROR', message }, ip: req?.ip });
+            void this.audit.log({ action: 'LOGIN_OTP', entity: 'auth', meta: { outcome: 'ERROR', message, ua: userAgent || null }, ip: extractClientIp(req), outcome: 'ERROR' });
             throw e;
         }
     }
@@ -244,8 +245,8 @@ export class AuthController {
     @Post('profile/security/password')
     @UseGuards(AuthGuard)
     @UseInterceptors(CurrentUserInterceptor)
-    async changePasswordWithMfa(@CurrentUser() authUser, @Body() dto: any, @Res() res) {
-        return res.sendSuccess(await this.authService.changePasswordWithMfa(authUser, dto));
+    async changePasswordWithMfa(@CurrentUser() authUser, @Body() dto: any, @Req() req: any, @Res() res) {
+        return res.sendSuccess(await this.authService.changePasswordWithMfa(authUser, dto, req));
     }
 
     @Get('profile/security/mfa-methods')
@@ -273,6 +274,7 @@ export class AuthController {
     }
 
     @Post('reset-password')
+    @UseGuards(AuthGuard)
     @UseInterceptors(CurrentUserInterceptor)
     async resetPassword(@Body() updateUserDto: ResetPasswordDto, @CurrentUser() authUser, @Res() res, @Req() req) {
         return res.sendSuccess(await this.authService.resetPassword(updateUserDto, authUser, req));
@@ -330,16 +332,18 @@ export class AuthController {
                 userName: payload?.username,
                 action: 'LOGIN_PASSKEY',
                 entity: 'auth',
-                meta: { outcome: 'SUCCESS' },
-                ip: req?.ip
+                meta: { outcome: 'SUCCESS', ua: userAgent || null },
+                ip: extractClientIp(req),
+                outcome: 'SUCCESS'
             });
             return res.sendSuccess(data);
         } catch (e: any) {
             void this.audit.log({
                 action: 'LOGIN_PASSKEY',
                 entity: 'auth',
-                meta: { outcome: 'ERROR', message: e?.message || 'Login biometrik gagal' },
-                ip: req?.ip
+                meta: { outcome: 'ERROR', message: e?.message || 'Login biometrik gagal', ua: userAgent || null },
+                ip: extractClientIp(req),
+                outcome: 'ERROR'
             });
             throw e;
         }

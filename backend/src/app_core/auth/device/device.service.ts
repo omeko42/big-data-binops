@@ -1,11 +1,11 @@
-import { Injectable, Query, Req } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { CreateDeviceDto } from '@app_core/auth/device/dto/create-device.dto';
 import { UpdateDeviceDto } from '@app_core/auth/device/dto/update-device.dto';
 import { DataSource, Repository } from 'typeorm';
 import { Device } from '@app_core/auth/device/entities/device.entity';
 import { TableHelperService } from '@app_core/helper/service/table.helper.service';
-import { ApplyFiltersDto } from '@app_core/helper/helperTable.dto';
 import { v4 as uuidv4 } from 'uuid';
+import { AuthGuard } from '@app_core/auth/auth.guard';
 
 @Injectable()
 export class DeviceService {
@@ -62,11 +62,29 @@ export class DeviceService {
     }
 
     async ReNewRefreshToken(refresh_token: string) {
-        const data = await this.deviceRepository.findOneOrFail({
+        const data = await this.deviceRepository.findOne({
             where: { refresh_token: refresh_token },
             relations: ['user'] // join dengan relasi user
         });
-        const { password, ...userWithoutPassword } = data.user;
+        if (!data || !data.user) {
+            throw new UnauthorizedException('Sesi refresh token tidak valid.');
+        }
+
+        const userStatus = String(data.user.status || '').trim().toUpperCase();
+        const approvalStatus = String(data.user.approval_status || 'APPROVED').trim().toUpperCase();
+        const isActive =
+            !data.user.deactivated_at &&
+            !data.user.self_deactivated_at &&
+            !(data.user as any)?.Timestamps?.deleted_at &&
+            approvalStatus === 'APPROVED' &&
+            (userStatus === 'AKTIF' || userStatus === 'ACTIVE');
+
+        if (!isActive) {
+            await this.revokeAllByUserId(Number(data.user.id)).catch(() => {});
+            throw new UnauthorizedException('Akun Anda tidak aktif atau telah dinonaktifkan.');
+        }
+
+        const { password, security_pin_hash, totp_secret, ...userWithoutPassword } = data.user as any;
         const payload = {
             id: data.user.id,
             username: data.user.name,
@@ -75,7 +93,8 @@ export class DeviceService {
             user: userWithoutPassword
         };
         if (data.refresh_token_expired_at <= new Date()) {
-            throw new Error('Refresh token has expired');
+            await this.remove(data.id).catch(() => {});
+            throw new UnauthorizedException('Refresh token has expired');
         }
 
         const newRefreshToken = uuidv4();
@@ -114,6 +133,33 @@ export class DeviceService {
         const data = await this.deviceRepository.findOneBy({
             id: id
         });
+        if (!data) return null;
+        AuthGuard.evictDeviceToken(data.device_token);
         return await this.deviceRepository.remove(data);
+    }
+
+    /**
+     * Cabut SEMUA sesi perangkat milik userId (hard-delete di auth_devices + bersihkan cache lokal AuthGuard).
+     * Dipakai saat ganti password, reset password, suspend/nonaktif akun, atau mutasi keluar Reserse.
+     */
+    async revokeAllByUserId(userId: number, exceptDeviceId?: number): Promise<number> {
+        const uid = Number(userId || 0);
+        if (!uid) return 0;
+        const keepId = Number(exceptDeviceId || 0);
+        let rows: any[] = [];
+        if (keepId > 0) {
+            rows = await this.dataSource.query(
+                'DELETE FROM auth_devices WHERE "userId" = $1 AND id <> $2 RETURNING id, device_token',
+                [uid, keepId]
+            );
+            for (const r of rows) AuthGuard.evictDeviceToken(r?.device_token);
+        } else {
+            rows = await this.dataSource.query(
+                'DELETE FROM auth_devices WHERE "userId" = $1 RETURNING id, device_token',
+                [uid]
+            );
+            AuthGuard.evictUserCache(uid);
+        }
+        return Array.isArray(rows) ? rows.length : 0;
     }
 }

@@ -164,8 +164,8 @@ export class UserController {
     }
     @Get(':id')
     @Route({ name: 'master.manajemen pengguna (akun user).show', parent: 'master.manajemen pengguna (akun user)' })
-    findOne(@Param('id') id: string) {
-        return this.userService.findOne(id);
+    findOne(@CurrentUser() authUser, @Param('id') id: string) {
+        return this.userService.findOneAuthorized(id, authUser);
     }
 
     @Patch(':id')
@@ -198,8 +198,8 @@ export class UserController {
     
     @Get(':id/activity-detail')
     @Route({ name: 'master.manajemen pengguna (akun user).activity detail', parent: 'master.manajemen pengguna (akun user)' })
-    async getActivityDetail(@Param('id') id: string, @Res() res) {
-        const results = await this.userService.getUserActivityDetail(+id);
+    async getActivityDetail(@CurrentUser() authUser, @Param('id') id: string, @Res() res) {
+        const results = await this.userService.getUserActivityDetail(+id, authUser);
         return res.sendSuccess(results);
     }
 
@@ -212,8 +212,8 @@ export class UserController {
 
     @Get(':id/mutations')
     @Route({ name: 'master.manajemen pengguna (akun user).mutations', parent: 'master.manajemen pengguna (akun user)' })
-    async getMutations(@Param('id') id: string, @Res() res) {
-        const results = await this.userService.getUserMutations(+id);
+    async getMutations(@CurrentUser() authUser, @Param('id') id: string, @Res() res) {
+        const results = await this.userService.getUserMutations(+id, authUser);
         return res.sendSuccess(results);
     }
 }

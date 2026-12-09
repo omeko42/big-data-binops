@@ -276,11 +276,13 @@ export class AuthService {
 
     /**
      * Gerbang TERAKHIR sebelum sesi dibuat -- dipanggil setelah PIN/TOTP (kalau ada) lolos.
-     * OTP email global selalu dicek di sini juga, supaya PIN/TOTP tidak jadi jalan pintas
-     * yang melewati OTP wajib (mis. akun dgn TOTP aktif tetap harus OTP kalau global-nya nyala).
+     * OTP email dicek dari pengaturan GLOBAL superadmin ATAU flag per-akun (email_otp_required),
+     * supaya akun berisiko/terpulihkan atau yg mengaktifkan Email OTP di profil selalu wajib OTP.
      */
     private async finishLoginAfterFactors(user: User, result: any, method: string): Promise<any> {
-        if (await this.systemSetting.isLoginOtpRequired()) {
+        const globalOtpRequired = await this.systemSetting.isLoginOtpRequired();
+        const perUserOtpRequired = Boolean((user as any).email_otp_required) && Boolean(this.normalizeEmail(user.email_polri));
+        if (globalOtpRequired || perUserOtpRequired) {
             const otp = await this.sendLoginOtp(user);
             return {
                 requires_otp: true,
@@ -460,6 +462,11 @@ export class AuthService {
         if (!user || Number(user.id) !== Number(payload.user_id)) {
             throw new BadRequestException({
                 errors: { otp_token: ['Sesi OTP tidak valid'] }
+            });
+        }
+        if (!this.usersService.isApprovedActive(user)) {
+            throw new BadRequestException({
+                errors: { account: ['akun belum aktif atau sudah dinonaktifkan'] }
             });
         }
         return this.createLoginSession(user, result, 'LOCAL_OTP');
@@ -799,7 +806,7 @@ export class AuthService {
             is_pns: Boolean(user.is_pns || policeProfile?.is_pns),
             social_media: user.social_media || policeProfile?.social_media || {},
             two_factor_required: user.two_factor_required,
-            email_otp_required: await this.systemSetting.isLoginOtpRequired(),
+            email_otp_required: (await this.systemSetting.isLoginOtpRequired()) || Boolean(user.email_otp_required),
             totp_enabled: Boolean(user.totp_secret || user.totp),
             pin_required: Boolean(user.pin_required),
             satker: satker,
@@ -1635,6 +1642,7 @@ export class AuthService {
             });
 
             await queryRunner.commitTransaction();
+            await this.deviceService.revokeAllByUserId(Number(user.id)).catch(() => {});
             return { message: 'Password berhasil direset' };
         } catch (error) {
             await queryRunner.rollbackTransaction();
@@ -1732,22 +1740,23 @@ export class AuthService {
             await queryRunner.release();
         }
 
-        // Password sudah committed. Pencabutan device tidak boleh membatalkan password baru.
+        // Password sudah committed. Cabut SEMUA sesi perangkat milik user (termasuk perangkat lain/penyerang).
         let sessionRevoked = true;
+        let revokedCount = 0;
         try {
-            await this.signOut(req);
+            revokedCount = await this.deviceService.revokeAllByUserId(Number(authUser.id));
         } catch {
             sessionRevoked = false;
         }
-        await this.usersService.logOwnPasswordChange(authUser, sessionRevoked);
-        return { message: 'Password berhasil diubah' };
+        await this.usersService.logOwnPasswordChange(authUser, sessionRevoked, revokedCount);
+        return { message: 'Password berhasil diubah. Seluruh sesi perangkat telah dicabut.' };
     }
 
     /**
      * Ubah password tanpa password lama (wajib lolos minimal 1 verifikasi MFA sekunder).
      * Password baru HANYA ditulis ke DB setelah verifikasi sekunder sukses.
      */
-    async changePasswordWithMfa(authUser: User, dto: any) {
+    async changePasswordWithMfa(authUser: User, dto: any, req?: any) {
         const newPassword = String(dto?.new_password || dto?.newPassword || '').trim();
         const confirmPassword = String(dto?.confirm_password || dto?.confirmPassword || newPassword).trim();
         const method = String(dto?.method || '').trim().toLowerCase();
@@ -1815,12 +1824,21 @@ export class AuthService {
         const hashedPassword = await bcrypt.hash(newPassword, 10);
         await userRepo.update(Number(user.id), { password: hashedPassword } as any);
         await this.dataSource.query('UPDATE auth_users SET must_change_password = false WHERE id = $1', [Number(user.id)]).catch(() => {});
+        let keepDeviceId: number | undefined;
+        try {
+            const token = req ? await this.extractTokenFromHeader(req) : undefined;
+            if (token) {
+                const decoded: any = this.jwtService.decode(token);
+                if (decoded?.device_id) keepDeviceId = Number(decoded.device_id);
+            }
+        } catch {}
+        const revokedOtherDevices = await this.deviceService.revokeAllByUserId(Number(user.id), keepDeviceId).catch(() => 0);
         await this.audit.log({
             user: authUser,
             action: 'CHANGE_PASSWORD_MFA',
             entity: 'user',
             entityId: Number(user.id),
-            meta: { method, without_old_password: true }
+            meta: { method, without_old_password: true, revoked_other_devices: revokedOtherDevices }
         });
         return { message: 'Password berhasil diubah melalui verifikasi ' + method };
     }
@@ -1999,6 +2017,7 @@ export class AuthService {
              WHERE id = $3`,
             [hashedPassword, mustChange, targetId]
         );
+        const revokedDevices = await this.deviceService.revokeAllByUserId(targetId).catch(() => 0);
 
         await this.audit.log({
             user: authUser,
@@ -2010,7 +2029,8 @@ export class AuthService {
                 target_username: target.username || null,
                 target_email: target.email_polri || target.email || null,
                 method,
-                must_change_password: mustChange
+                must_change_password: mustChange,
+                revoked_devices: revokedDevices
             }
         });
 
@@ -2342,7 +2362,8 @@ export class AuthService {
             `SELECT p.id, p.user_id, p.credential_id, p.public_key, p.counter, p.transports, p.device_name,
                     p.aaguid, p.credential_device_type, p.credential_backed_up, p.os_name, p.browser_name,
                     p.device_fingerprint, p.os_signature,
-                    u.id as user_db_id, u.username, u.name, u.email, u.role_bdb, u.role_name, u.scope_satker_id, u.status
+                    u.id as user_db_id, u.username, u.name, u.email, u.role_bdb, u.role_name, u.scope_satker_id,
+                    u.status, u.approval_status, u.deactivated_at, u.self_deactivated_at, u.deleted_at
              FROM auth_passkeys p
              JOIN auth_users u ON u.id = p.user_id
              WHERE p.credential_id = $1`,
@@ -2354,7 +2375,15 @@ export class AuthService {
         }
 
         const pk = pkRows[0];
-        if (String(pk.status).toUpperCase() === 'NONAKTIF' || String(pk.status).toLowerCase() === 'inactive') {
+        const pkStatus = String(pk.status || '').trim().toUpperCase();
+        const pkApproval = String(pk.approval_status || 'APPROVED').trim().toUpperCase();
+        if (
+            pk.deleted_at ||
+            pk.deactivated_at ||
+            pk.self_deactivated_at ||
+            pkApproval !== 'APPROVED' ||
+            (pkStatus !== 'AKTIF' && pkStatus !== 'ACTIVE')
+        ) {
             throw new UnauthorizedException('Akun personil sedang dinonaktifkan.');
         }
 

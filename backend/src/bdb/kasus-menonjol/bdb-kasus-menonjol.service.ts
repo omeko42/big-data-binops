@@ -50,7 +50,12 @@ export class BdbKasusMenonjolService {
             );
             alter table bdb_kasus_menonjol
                 add column if not exists is_pinned boolean not null default false,
-                add column if not exists pinned_at timestamptz;
+                add column if not exists pinned_at timestamptz,
+                add column if not exists delete_status text,
+                add column if not exists deleted_by bigint,
+                add column if not exists delete_reason text,
+                add column if not exists delete_requested_at timestamptz;
+            update bdb_kasus_menonjol set delete_status = 'ARCHIVED' where deleted_at is not null and delete_status is null;
         `)
                 .then(() => undefined)
                 .catch((error) => {
@@ -189,8 +194,11 @@ export class BdbKasusMenonjolService {
                     (select lp0.satker_nama from bdb_kasus_menonjol_lp l0 join bdb_laporan_polisi lp0 on lp0.id = l0.lp_id where l0.kasus_menonjol_id = k.id order by l0.id limit 1)
                 ) as satker_nama,
                 k.created_by, k.updated_by, k.created_at, k.updated_at,
+                k.deleted_at, k.delete_status, k.deleted_by, k.delete_reason, k.delete_requested_at,
                 (select u.username from auth_users u where u.id = k.created_by limit 1) as created_by_username,
                 (select u.name from auth_users u where u.id = k.created_by limit 1) as created_by_name,
+                (select u.username from auth_users u where u.id = k.deleted_by limit 1) as deleted_by_username,
+                (select u.name from auth_users u where u.id = k.deleted_by limit 1) as deleted_by_name,
                 (select count(*)::int from bdb_kasus_menonjol_lp l where l.kasus_menonjol_id = k.id) as jumlah_lp,
                 (select count(*)::int from bdb_kasus_menonjol_attachments a where a.kasus_menonjol_id = k.id) as jumlah_lampiran,
                 (select string_agg(distinct s.satker_nama, ', ') from bdb_kasus_menonjol_lp l
@@ -334,7 +342,60 @@ export class BdbKasusMenonjolService {
         const offset = (page - 1) * limit;
 
         const params: any[] = [];
-        const where: string[] = ['k.deleted_at is null'];
+        const deletedMode = String(query.deleted_mode || '').trim().toUpperCase();
+        const isDeletedQuery = ['PENDING_DELETE', 'ARCHIVED', 'ALL_DELETED'].includes(deletedMode);
+        const where: string[] = [];
+
+        if (isDeletedQuery) {
+            if (!scope.all) {
+                if (actor.isReadOnly) {
+                    return {
+                        data: [],
+                        meta: {
+                            total: 0,
+                            page,
+                            limit,
+                            totalPages: 1,
+                            summary: { total_all: 0, disematkan: 0, nasional: 0, regional: 0, tidak_viral: 0, sudah_rilis: 0, belum_rilis: 0, total_lp_terkait: 0 }
+                        }
+                    };
+                }
+                // Non-admin (operator): HANYA boleh melihat arsip/permohonan hapus milik satkernya atau yang dibuat/diajukan sendiri
+                const ownerConds: string[] = [];
+                if (scope.satkerId) {
+                    params.push(scope.satkerId);
+                    ownerConds.push(`k.satker_id = $${params.length}`);
+                }
+                if (actor.id) {
+                    params.push(actor.id);
+                    const pActor = params.length;
+                    ownerConds.push(`k.created_by = $${pActor} or k.deleted_by = $${pActor}`);
+                }
+                if (!ownerConds.length) {
+                    return {
+                        data: [],
+                        meta: {
+                            total: 0,
+                            page,
+                            limit,
+                            totalPages: 1,
+                            summary: { total_all: 0, disematkan: 0, nasional: 0, regional: 0, tidak_viral: 0, sudah_rilis: 0, belum_rilis: 0, total_lp_terkait: 0 }
+                        }
+                    };
+                }
+                where.push(`(${ownerConds.join(' or ')})`);
+            }
+
+            if (deletedMode === 'PENDING_DELETE') {
+                where.push(`k.deleted_at is not null and coalesce(k.delete_status, 'ARCHIVED') = 'PENDING_DELETE'`);
+            } else if (deletedMode === 'ARCHIVED') {
+                where.push(`k.deleted_at is not null and coalesce(k.delete_status, 'ARCHIVED') = 'ARCHIVED'`);
+            } else {
+                where.push(`k.deleted_at is not null`);
+            }
+        } else {
+            where.push('k.deleted_at is null');
+        }
         if (query.scope === 'scoped' && !scope.all) {
             if (!scope.satkerId) {
                 return {
@@ -536,8 +597,66 @@ export class BdbKasusMenonjolService {
         return this.findOne(id, userId);
     }
 
+    async restore(id: number, userId: number | undefined) {
+        await this.ensureTables();
+        const [actor, rows] = await Promise.all([
+            this.resolveActor(userId),
+            this.dataSource.query(`${this.buildBaseSelect()} where k.id = $1`, [id])
+        ]);
+        const existing = rows?.[0];
+        if (!existing) throw new NotFoundException('Kasus menonjol tidak ditemukan.');
+        if (!actor.isSuperAdmin && !this.canActorManageRow(existing, actor) && Number(existing.deleted_by || 0) !== Number(actor.id || 0)) {
+            throw new ForbiddenException('Hanya Superadmin atau pengaju yang dapat memulihkan data ini.');
+        }
+        await this.dataSource.query(
+            `update bdb_kasus_menonjol
+             set deleted_at = null,
+                 delete_status = null,
+                 deleted_by = null,
+                 delete_reason = null,
+                 delete_requested_at = null,
+                 updated_by = $2,
+                 updated_at = now()
+             where id = $1`,
+            [id, actor.id ?? userId ?? null]
+        );
+        return { status: 1, message: 'Data kasus menonjol berhasil dipulihkan ke daftar aktif.' };
+    }
+
+    async approveDelete(id: number, userId: number | undefined) {
+        await this.ensureTables();
+        const actor = await this.resolveActor(userId);
+        if (!actor.isSuperAdmin) {
+            throw new ForbiddenException('Hanya Superadmin yang dapat menyetujui permohonan hapus ke arsip.');
+        }
+        await this.dataSource.query(
+            `update bdb_kasus_menonjol
+             set delete_status = 'ARCHIVED',
+                 updated_by = $2,
+                 updated_at = now()
+             where id = $1 and deleted_at is not null`,
+            [id, actor.id ?? userId ?? null]
+        );
+        return { status: 1, message: 'Permohonan hapus disetujui dan dipindahkan ke Arsip Terhapus.' };
+    }
+
+    async permanentDelete(id: number, userId: number | undefined) {
+        await this.ensureTables();
+        const actor = await this.resolveActor(userId);
+        if (!actor.isSuperAdmin) {
+            throw new ForbiddenException('Hanya Superadmin yang dapat menghapus data secara permanen dari arsip.');
+        }
+        await this.dataSource.query(`delete from bdb_kasus_menonjol_lp where kasus_menonjol_id = $1`, [id]);
+        await this.dataSource.query(`delete from bdb_kasus_menonjol_attachments where kasus_menonjol_id = $1`, [id]);
+        await this.dataSource.query(`delete from bdb_kasus_menonjol where id = $1`, [id]);
+        return { status: 1, message: 'Data kasus menonjol dihapus permanen dari arsip.' };
+    }
+
     async update(id: number, userId: number | undefined, dto: Payload) {
         await this.ensureTables();
+        if (dto && dto._action === 'RESTORE') return this.restore(id, userId);
+        if (dto && dto._action === 'APPROVE_DELETE') return this.approveDelete(id, userId);
+        if (dto && dto._action === 'PERMANENT_DELETE') return this.permanentDelete(id, userId);
         const scope = await resolveScope(this.dataSource, userId);
         const existing = await this.findOne(id, userId); // scope-checked
         await this.assertCanManageRow(existing, userId, 'mengubah');
@@ -601,12 +720,31 @@ export class BdbKasusMenonjolService {
         return this.findOne(id, userId);
     }
 
-    async remove(id: number, userId: number | undefined) {
+    async remove(id: number, userId: number | undefined, alasan?: string) {
         await this.ensureTables();
         const existing = await this.findOne(id, userId); // scope-checked
-        await this.assertCanManageRow(existing, userId, 'menghapus');
-        await this.dataSource.query('update bdb_kasus_menonjol set deleted_at = now() where id = $1', [id]);
-        return { status: 1, message: 'Kasus menonjol dihapus.' };
+        const actor = await this.assertCanManageRow(existing, userId, 'menghapus');
+        const reason = this.toText(alasan) || (actor.isSuperAdmin ? 'Dihapus ke arsip oleh Superadmin' : 'Permohonan hapus oleh pengelola data');
+        const nextStatus = actor.isSuperAdmin ? 'ARCHIVED' : 'PENDING_DELETE';
+        await this.dataSource.query(
+            `update bdb_kasus_menonjol
+             set deleted_at = now(),
+                 delete_status = $2,
+                 deleted_by = $3,
+                 delete_reason = $4,
+                 delete_requested_at = now(),
+                 updated_by = $3,
+                 updated_at = now()
+             where id = $1`,
+            [id, nextStatus, actor.id ?? userId ?? null, reason]
+        );
+        return {
+            status: 1,
+            delete_status: nextStatus,
+            message: actor.isSuperAdmin
+                ? 'Kasus menonjol dipindahkan ke Arsip Terhapus.'
+                : 'Permohonan hapus berhasil dikirim dan ditampung di tab Permohonan Hapus & Arsip.'
+        };
     }
 
     // ===== Lampiran (MinIO) =====
