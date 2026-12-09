@@ -12502,3 +12502,274 @@ button[title*="Informasi"]:hover .pi-info-circle {
   margin-bottom: 0 !important;
   flex-shrink: 0 !important;
 }
+
+/* === WAVE 15: PETA KEJAHATAN — STITCH x MOTIONFORMAT RESERSE REBUILD === */
+@keyframes cas-peta-rise {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.cas-peta-kejahatan-root {
+  gap: 0.9rem !important;
+}
+
+.cas-peta-kejahatan-root .cas-peta-filter-bar {
+  animation: cas-peta-rise 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cas-peta-kejahatan-root .cas-peta-kpi-ribbon {
+  animation: cas-peta-rise 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+}
+
+.cas-peta-kejahatan-root .cas-peta-grid {
+  animation: cas-peta-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.cas-peta-kejahatan-root .cas-peta-status-strip {
+  animation: cas-peta-rise 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.cas-peta-kejahatan-root .cas-peta-table-card {
+  animation: cas-peta-rise 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+}
+
+/* Connected 4-Cell Editorial KPI Metric Ribbon (Zero floating icon cards) */
+.cas-peta-kpi-ribbon {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(10, 10, 12, 0.04);
+}
+
+:root[data-theme="dark"] .cas-peta-kpi-ribbon {
+  background: #121316;
+  border-color: #23252e;
+  box-shadow: none;
+}
+
+.cas-peta-metric-cell {
+  padding: 0.9rem 1.05rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  min-width: 0;
+  border-right: 1px solid #eceef2;
+  transition: background 0.16s ease;
+}
+
+.cas-peta-metric-cell:last-child {
+  border-right: none;
+}
+
+.cas-peta-metric-cell:hover {
+  background: rgba(185, 28, 28, 0.03);
+}
+
+:root[data-theme="dark"] .cas-peta-metric-cell {
+  border-right-color: rgba(255, 255, 255, 0.07);
+}
+
+:root[data-theme="dark"] .cas-peta-metric-cell:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.cas-peta-metric-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.cas-peta-metric-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.67rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #71717a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root[data-theme="dark"] .cas-peta-metric-label {
+  color: #9ca3af;
+}
+
+.cas-peta-metric-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.cas-peta-metric-chip {
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 0.1rem 0.42rem;
+  border-radius: 5px;
+  background: #f4f4f5;
+  color: #3f3f46;
+  border: 1px solid #e4e4e7;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+:root[data-theme="dark"] .cas-peta-metric-chip {
+  background: #1b1d24;
+  color: #d4d4d8;
+  border-color: #2c2f3a;
+}
+
+.cas-peta-metric-cell.is-crimson .cas-peta-metric-chip {
+  background: rgba(185, 28, 28, 0.09);
+  color: #b91c1c;
+  border-color: rgba(185, 28, 28, 0.25);
+}
+
+:root[data-theme="dark"] .cas-peta-metric-cell.is-crimson .cas-peta-metric-chip {
+  background: rgba(220, 38, 38, 0.16);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.cas-peta-metric-cell.is-emerald .cas-peta-metric-chip {
+  background: rgba(21, 128, 61, 0.09);
+  color: #15803d;
+  border-color: rgba(21, 128, 61, 0.25);
+}
+
+:root[data-theme="dark"] .cas-peta-metric-cell.is-emerald .cas-peta-metric-chip {
+  background: rgba(22, 163, 74, 0.16);
+  color: #86efac;
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.cas-peta-metric-val {
+  font-size: 1.48rem;
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cas-peta-metric-note {
+  font-size: 0.72rem;
+  color: #71717a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root[data-theme="dark"] .cas-peta-metric-note {
+  color: #9ca3af;
+}
+
+/* Tactile Press & Clean Surface Refinement on Peta Filter Bar & Side Panel */
+.cas-peta-kejahatan-root button {
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.cas-peta-kejahatan-root button:active {
+  transform: scale(0.97);
+}
+
+.cas-peta-filter-bar input:focus,
+.cas-peta-table-card input:focus,
+.cas-peta-table-card select:focus {
+  outline: none !important;
+  border-color: #b91c1c !important;
+  box-shadow: 0 0 0 2.5px rgba(185, 28, 28, 0.14) !important;
+}
+
+/* Sleek Dark-Mode Leaflet Controls (Zero bright white default Leaflet boxes) */
+:root[data-theme="dark"] .cas-peta-kejahatan-root .leaflet-bar a {
+  background: #14161b !important;
+  color: #e4e4e7 !important;
+  border-color: #2a2d37 !important;
+}
+
+:root[data-theme="dark"] .cas-peta-kejahatan-root .leaflet-bar a:hover {
+  background: #1e2028 !important;
+  color: #ffffff !important;
+}
+
+:root[data-theme="dark"] .cas-peta-kejahatan-root .leaflet-control-attribution {
+  background: rgba(10, 10, 12, 0.75) !important;
+  color: #71717a !important;
+}
+
+/* Editorial Ranked Table Polish */
+.cas-peta-rank-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  letter-spacing: 0.045em !important;
+  white-space: nowrap;
+}
+
+.cas-peta-rank-table tbody tr {
+  transition: background 0.14s ease !important;
+}
+
+.cas-peta-rank-table tbody tr:hover {
+  background: rgba(185, 28, 28, 0.065) !important;
+}
+
+:root[data-theme="dark"] .cas-peta-rank-table tbody tr:hover {
+  background: rgba(220, 38, 38, 0.11) !important;
+}
+
+/* Responsive Breakpoints (Tablet, Split-Screen & Mobile HP) */
+@media (max-width: 1120px) {
+  .cas-peta-kpi-ribbon {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cas-peta-metric-cell:nth-child(2) {
+    border-right: none;
+  }
+  .cas-peta-metric-cell:nth-child(1),
+  .cas-peta-metric-cell:nth-child(2) {
+    border-bottom: 1px solid #eceef2;
+  }
+  :root[data-theme="dark"] .cas-peta-metric-cell:nth-child(1),
+  :root[data-theme="dark"] .cas-peta-metric-cell:nth-child(2) {
+    border-bottom-color: rgba(255, 255, 255, 0.07);
+  }
+}
+
+@media (max-width: 640px) {
+  .cas-peta-metric-cell {
+    padding: 0.68rem 0.78rem;
+  }
+  .cas-peta-metric-val {
+    font-size: 1.15rem;
+  }
+  .cas-peta-metric-chip {
+    display: none;
+  }
+  .cas-peta-table-card input {
+    min-width: 100% !important;
+  }
+  .cas-peta-table-card select {
+    width: 100% !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cas-peta-kejahatan-root .cas-peta-filter-bar,
+  .cas-peta-kejahatan-root .cas-peta-kpi-ribbon,
+  .cas-peta-kejahatan-root .cas-peta-grid,
+  .cas-peta-kejahatan-root .cas-peta-status-strip,
+  .cas-peta-kejahatan-root .cas-peta-table-card {
+    animation: none !important;
+  }
+}

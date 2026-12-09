@@ -2552,97 +2552,97 @@ function CasPetaKejahatanView({
       return {
         pageBg: "#0a0a0c",
         cardBg: "#121316",
-        cardBorder: "#1f2b45",
+        cardBorder: "#23252e",
         cardShadow: "none",
-        subCardBg: "#121316",
-        subCardBorder: "#1f2b45",
-        rowCardBg: "#162038",
-        rowCardBorder: "#263554",
-        divider: "#1f2b45",
-        trackBg: "#191b20",
-        textPrimary: "#f1f5f9",
-        textSecondary: "#cbd5e1",
-        textMuted: "#94a3b8",
-        textSubtle: "#64748b",
-        btnBg: "#162038",
-        btnBorder: "#293856",
-        btnText: "#cbd5e1",
-        inputBg: "#0f1a2e",
-        inputBorder: "#334155",
-        mapOcean: "radial-gradient(ellipse at 50% 50%, #0c1e38 0%, #071324 70%, #040b17 100%)",
-        mapBorder: "#1f2b45",
-        mapGridLine: "#ca8a04",
-        mapGridText: "#64748b",
-        mapZeroFill: "#191b20",
-        mapZeroStroke: "#334155",
-        mapSelStroke: "#ca8a04",
-        labelPillBg: "rgba(15, 23, 42, 0.90)",
-        labelPillText: "#f8fafc",
-        tooltipBg: "rgba(15, 23, 42, 0.95)",
-        tooltipBorder: "#334155",
+        subCardBg: "#17191f",
+        subCardBorder: "#262832",
+        rowCardBg: "#16181e",
+        rowCardBorder: "#242731",
+        divider: "rgba(255, 255, 255, 0.075)",
+        trackBg: "#22252e",
+        textPrimary: "#f4f4f5",
+        textSecondary: "#d4d4d8",
+        textMuted: "#9ca3af",
+        textSubtle: "#71717a",
+        btnBg: "#181a20",
+        btnBorder: "#2a2d37",
+        btnText: "#d4d4d8",
+        inputBg: "#0e0f13",
+        inputBorder: "#2a2d37",
+        mapOcean: "radial-gradient(ellipse at 50% 45%, #12141a 0%, #0b0c10 72%, #08090c 100%)",
+        mapBorder: "#23252e",
+        mapGridLine: "rgba(234, 179, 8, 0.28)",
+        mapGridText: "#71717a",
+        mapZeroFill: "#1b1d24",
+        mapZeroStroke: "#2e313c",
+        mapSelStroke: "#eab308",
+        labelPillBg: "rgba(12, 13, 17, 0.92)",
+        labelPillText: "#f4f4f5",
+        tooltipBg: "rgba(14, 15, 19, 0.96)",
+        tooltipBorder: "#2c2f3a",
         ctText: "#f87171",
-        ctBg: "rgba(239, 68, 68, 0.18)",
-        ctBorder: "rgba(239, 68, 68, 0.45)",
-        ccText: "#34d399",
-        ccBg: "rgba(16, 185, 129, 0.18)",
-        ccBorder: "rgba(16, 185, 129, 0.45)",
-        crText: "#d4d4d8",
-        crBg: "rgba(185, 28, 28, 0.20)",
-        crBorder: "rgba(185, 28, 28, 0.45)",
+        ctBg: "rgba(220, 38, 38, 0.16)",
+        ctBorder: "rgba(239, 68, 68, 0.42)",
+        ccText: "#4ade80",
+        ccBg: "rgba(22, 163, 74, 0.16)",
+        ccBorder: "rgba(34, 197, 94, 0.4)",
+        crText: "#f4f4f5",
+        crBg: "rgba(255, 255, 255, 0.07)",
+        crBorder: "rgba(255, 255, 255, 0.16)",
         warnText: "#fbbf24",
-        warnBg: "rgba(245, 158, 11, 0.18)",
-        warnBorder: "rgba(245, 158, 11, 0.45)",
-        accentText: "#ca8a04",
-        accentBg: "rgba(202, 138, 4, 0.22)",
-        accentBorder: "rgba(234, 179, 8, 0.45)"
+        warnBg: "rgba(202, 138, 4, 0.16)",
+        warnBorder: "rgba(234, 179, 8, 0.4)",
+        accentText: "#eab308",
+        accentBg: "rgba(202, 138, 4, 0.15)",
+        accentBorder: "rgba(234, 179, 8, 0.38)"
       };
     }
     return {
-      pageBg: "#f1f5f9",
+      pageBg: "#f5f5f7",
       cardBg: "#ffffff",
-      cardBorder: "#e2e8f0",
-      cardShadow: "0 8px 24px rgba(15, 23, 42, 0.05)",
-      subCardBg: "#f8fafc",
-      subCardBorder: "#e2e8f0",
+      cardBorder: "#e4e4e7",
+      cardShadow: "0 1px 3px rgba(10, 10, 12, 0.04)",
+      subCardBg: "#f9fafb",
+      subCardBorder: "#e4e4e7",
       rowCardBg: "#ffffff",
-      rowCardBorder: "#e2e8f0",
-      divider: "#eef2f7",
-      trackBg: "#e2e8f0",
-      textPrimary: "#121316",
-      textSecondary: "#334155",
-      textMuted: "#64748b",
-      textSubtle: "#94a3b8",
-      btnBg: "#f8fafc",
-      btnBorder: "#dbe3ee",
-      btnText: "#334155",
+      rowCardBorder: "#e4e4e7",
+      divider: "#eceef2",
+      trackBg: "#e4e4e7",
+      textPrimary: "#111827",
+      textSecondary: "#3f3f46",
+      textMuted: "#71717a",
+      textSubtle: "#a1a1aa",
+      btnBg: "#fafafa",
+      btnBorder: "#d4d4d8",
+      btnText: "#27272a",
       inputBg: "#ffffff",
-      inputBorder: "#cbd5e1",
-      mapOcean: "linear-gradient(180deg, #f0f7ff 0%, rgba(202, 138, 4, 0.12) 58%, rgba(185, 28, 28, 0.14) 100%)",
-      mapBorder: "#cbd5e1",
-      mapGridLine: "#64748b",
-      mapGridText: "#64748b",
-      mapZeroFill: "#cbd5e1",
+      inputBorder: "#d4d4d8",
+      mapOcean: "linear-gradient(180deg, #f4f5f7 0%, #eceef2 100%)",
+      mapBorder: "#d4d4d8",
+      mapGridLine: "#a1a1aa",
+      mapGridText: "#71717a",
+      mapZeroFill: "#d4d4d8",
       mapZeroStroke: "#ffffff",
       mapSelStroke: "#b91c1c",
       labelPillBg: "rgba(255, 255, 255, 0.94)",
-      labelPillText: "#121316",
-      tooltipBg: "rgba(255, 255, 255, 0.96)",
-      tooltipBorder: "#cbd5e1",
-      ctText: "#dc2626",
-      ctBg: "#fef2f2",
-      ctBorder: "#fca5a5",
+      labelPillText: "#111827",
+      tooltipBg: "rgba(255, 255, 255, 0.97)",
+      tooltipBorder: "#d4d4d8",
+      ctText: "#b91c1c",
+      ctBg: "rgba(185, 28, 28, 0.08)",
+      ctBorder: "rgba(185, 28, 28, 0.32)",
       ccText: "#15803d",
-      ccBg: "#f0fdf4",
-      ccBorder: "#86efac",
-      crText: "#b91c1c",
-      crBg: "rgba(185, 28, 28, 0.08)",
-      crBorder: "#93c5fd",
-      warnText: "#b45309",
-      warnBg: "#fffbeb",
-      warnBorder: "#fcd34d",
+      ccBg: "rgba(21, 128, 61, 0.08)",
+      ccBorder: "rgba(21, 128, 61, 0.3)",
+      crText: "#18181b",
+      crBg: "#f4f4f5",
+      crBorder: "#d4d4d8",
+      warnText: "#a16207",
+      warnBg: "rgba(202, 138, 4, 0.1)",
+      warnBorder: "rgba(202, 138, 4, 0.36)",
       accentText: "#b91c1c",
       accentBg: "rgba(185, 28, 28, 0.08)",
-      accentBorder: "#93c5fd"
+      accentBorder: "rgba(185, 28, 28, 0.32)"
     };
   }, [isDark]);
 
@@ -2653,7 +2653,7 @@ function CasPetaKejahatanView({
       danger: { bg: "#fef2f2", border: "#fecaca", color: "#dc2626", fw: 700 },
       warning: { bg: "#fffbeb", border: "#fde68a", color: "#b45309", fw: 700 },
       success: { bg: "#f0fdf4", border: "#bbf7d0", color: "#15803d", fw: 700 },
-      blue: { bg: "rgba(185, 28, 28, 0.08)", border: "#bfdbfe", color: "#b91c1c", fw: 700 },
+      blue: { bg: "rgba(185, 28, 28, 0.08)", border: "rgba(185, 28, 28, 0.28)", color: "#b91c1c", fw: 700 },
       neutral: { bg: "#f1f5f9", border: "#cbd5e1", color: "#475569", fw: 700 }
     };
     const mapDark = {
@@ -4995,7 +4995,7 @@ function CasPetaKejahatanView({
           ".cas-map-prov-path { transition: fill 160ms ease, stroke 160ms ease, stroke-width 160ms ease, filter 160ms ease; cursor: pointer; }",
           ".cas-map-prov-path:hover { filter: brightness(1.08); stroke: #b91c1c !important; }",
           ".cas-peta-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; align-items: stretch; }",
-          ".cas-peta-grid { display: grid; grid-template-columns: minmax(0, 1.88fr) minmax(320px, 1fr); gap: 0.85rem; align-items: flex-start; }",
+          ".cas-peta-grid { display: grid; grid-template-columns: minmax(0, 1.92fr) minmax(330px, 1fr); gap: 0.9rem; align-items: stretch; }",
           ".cas-peta-scroll-bar { display: flex; align-items: center; gap: 0.38rem; flex-wrap: wrap; max-width: 100%; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }",
           ".cas-peta-scroll-bar::-webkit-scrollbar { display: none; }",
           ".cas-peta-pop-hdr, .cas-peta-pop-hdr .cas-peta-pop-title { color: #ffffff !important; }",
@@ -5059,1823 +5059,6 @@ function CasPetaKejahatanView({
             children: "✕ Tutup Layar Penuh (Esc)"
           })
         ]
-      }),
-
-      // 1. Interactive Map Canvas + Right Side Drilldown Panel (Positioned directly at the very top)
-      (0, t.jsxs)("div", {
-        className: "cas-peta-grid",
-        children: [
-          // Left Column: Map Canvas Card (Stretches 100% of column height with ZERO top/bottom white space!)
-          (0, t.jsxs)("div", {
-            className: "cms-card",
-            style: {
-              padding: "0.85rem",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "flex-start",
-              gap: "0.55rem",
-              background: T.cardBg,
-              border: "1px solid " + T.cardBorder,
-              borderRadius: 12,
-              boxShadow: T.cardShadow,
-              overflow: "hidden",
-              position: "relative",
-              minHeight: isFullPage ? "68vh" : "39rem"
-            },
-            children: [
-              // Interactive 4-Mode Map Breadcrumb & Back Bar
-              (0, t.jsxs)("div", {
-                style: {
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  flexWrap: "wrap",
-                  gap: "0.45rem",
-                  zIndex: 2
-                },
-                children: [
-                  // Breadcrumb Pills: Nasional -> Polda -> Polres -> Polsek (or Mabes Polri)
-                  (0, t.jsxs)("div", {
-                    style: { display: "flex", alignItems: "center", gap: "0.32rem", flexWrap: "wrap" },
-                    children: [
-                      (drillLevel > 0 || zoom > 1.05 || selectedHotspot) && (0, t.jsx)("button", {
-                        type: "button",
-                        onClick: handleStepBack,
-                        title: "Kembali ke tingkat sebelumnya",
-                        style: {
-                          padding: "0.24rem 0.58rem",
-                          borderRadius: 7,
-                          border: "1px solid " + T.accentBorder,
-                          background: T.accentBg,
-                          color: T.accentText,
-                          fontSize: "0.72rem",
-                          fontWeight: 800,
-                          cursor: "pointer",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "0.25rem"
-                        },
-                        children: "← Kembali"
-                      }),
-                      (0, t.jsx)("button", {
-                        type: "button",
-                        onClick: handleResetNasional,
-                        style: {
-                          padding: "0.24rem 0.56rem",
-                          borderRadius: 6,
-                          border: "1px solid " + ((drillLevel === 0 || (isScopedUser && !isScopedBareskrim)) ? T.accentBorder : T.btnBorder),
-                          background: (drillLevel === 0 || (isScopedUser && !isScopedBareskrim)) ? T.accentBg : T.subCardBg,
-                          color: (drillLevel === 0 || (isScopedUser && !isScopedBareskrim)) ? T.accentText : T.textSecondary,
-                          fontSize: "0.72rem",
-                          fontWeight: 800,
-                          cursor: "pointer"
-                        },
-                        children: (isScopedUser && !isScopedBareskrim)
-                          ? ("Cakupan: " + scopeSatkerShort + " + Jajaran")
-                          : "🇮🇩 Nasional (36 Wilkum Polda)"
-                      }),
-                      drillLevel === 3 && (0, t.jsxs)(t.Fragment, {
-                        children: [
-                          (0, t.jsx)("span", { style: { color: T.textSubtle, fontSize: "0.75rem", fontWeight: 700 }, children: "›" }),
-                          (0, t.jsx)("span", {
-                            style: {
-                              padding: "0.24rem 0.58rem",
-                              borderRadius: 6,
-                              border: "1px solid #f59e0b",
-                              background: T.warnBg,
-                              color: T.warnText,
-                              fontSize: "0.72rem",
-                              fontWeight: 800
-                            },
-                            children: "Titik Kantor Mabes / Bareskrim Polri" + (selectedMabesUnit ? (" — " + selectedMabesUnit.shortName) : "")
-                          })
-                        ]
-                      }),
-                      drillLevel >= 1 && drillLevel !== 3 && selectedRegion && (0, t.jsxs)(t.Fragment, {
-                        children: [
-                          (0, t.jsx)("span", { style: { color: T.textSubtle, fontSize: "0.75rem", fontWeight: 700 }, children: "›" }),
-                          (0, t.jsx)("button", {
-                            type: "button",
-                            onClick: () => handleSelectPoldaAndZoom(selectedRegion),
-                            style: {
-                              padding: "0.24rem 0.56rem",
-                              borderRadius: 6,
-                              border: "1px solid " + (drillLevel === 1 ? T.warnBorder : T.btnBorder),
-                              background: drillLevel === 1 ? T.warnBg : T.subCardBg,
-                              color: drillLevel === 1 ? T.warnText : T.textSecondary,
-                              fontSize: "0.72rem",
-                              fontWeight: 800,
-                              cursor: "pointer"
-                            },
-                            children:"Wilkum " + selectedRegion.polda
-                          })
-                        ]
-                      }),
-                      drillLevel === 2 && selectedPolres && (0, t.jsxs)(t.Fragment, {
-                        children: [
-                          (0, t.jsx)("span", { style: { color: T.textSubtle, fontSize: "0.75rem", fontWeight: 700 }, children: "›" }),
-                          (0, t.jsx)("button", {
-                            type: "button",
-                            onClick: () => handleSelectPolresAndZoom(selectedPolres),
-                            style: {
-                              padding: "0.24rem 0.56rem",
-                              borderRadius: 6,
-                              border: "1px solid " + (!selectedPolsek ? T.ctBorder : T.btnBorder),
-                              background: !selectedPolsek ? T.ctBg : T.subCardBg,
-                              color: !selectedPolsek ? T.ctText : T.textSecondary,
-                              fontSize: "0.72rem",
-                              fontWeight: 800,
-                              cursor: "pointer"
-                            },
-                            children:"Wilkum " + formatFullWilkumSatkerName(selectedPolres.nama)
-                          })
-                        ]
-                      }),
-                      drillLevel === 2 && selectedPolsek && (0, t.jsxs)(t.Fragment, {
-                        children: [
-                          (0, t.jsx)("span", { style: { color: T.textSubtle, fontSize: "0.75rem", fontWeight: 700 }, children: "›" }),
-                          (0, t.jsx)("span", {
-                            style: {
-                              padding: "0.24rem 0.56rem",
-                              borderRadius: 6,
-                              border: "1px solid " + T.ctBorder,
-                              background: T.ctBg,
-                              color: T.ctText,
-                              fontSize: "0.72rem",
-                              fontWeight: 800
-                            },
-                            children: "Wilkum " + formatFullWilkumSatkerName(selectedPolsek.nama) + " (Kec. " + formatFullWilkumSatkerName(cleanPolsekKecName(selectedPolsek.nama)) + ")"
-                          })
-                        ]
-                      }),
-                      selectedHotspot && (0, t.jsxs)(t.Fragment, {
-                        children: [
-                          (0, t.jsx)("span", { style: { color: T.textSubtle, fontSize: "0.75rem", fontWeight: 700 }, children: "›" }),
-                          (0, t.jsx)("span", {
-                            style: {
-                              padding: "0.24rem 0.56rem",
-                              borderRadius: 6,
-                              border: "1px solid #ef4444",
-                              background: T.ctBg,
-                              color: T.ctText,
-                              fontSize: "0.71rem",
-                              fontWeight: 800
-                            },
-                            children: "TKP #" + (selectedHotspot.rank || 1) + ": " + String(selectedHotspot.tkp_label || "").slice(0, 28)
-                          })
-                        ]
-                      })
-                    ]
-                  }),
-
-                  (0, t.jsx)("span", {
-                    style: { fontSize: "0.69rem", color: T.textMuted, fontWeight: 600 },
-                    children: drillLevel === 3
-                      ? "Titik Koordinat Kantor Bareskrim Polri (Tanpa Poligon Wilayah — Klik Pin untuk CT/CC)"
-                      : drillLevel === 0
-                      ? "Klik Poligon Polda atau Titik Rawan TKP untuk detail LP"
-                      : drillLevel === 1
-                      ? "Klik titik Polres / Titik Rawan TKP untuk melihat Irisan Wilkum & Polsek"
-                      : "Klik titik Polsek / Titik Rawan TKP untuk detail Kecamatan & LP"
-                  })
-                ]
-              }),
-
-              // Main Map Viewport: Locked height so right-panel list growth never stretches the map
-              isGoogleEmbedMode ? (
-                (0, t.jsxs)("div", {
-                  className: "cas-peta-map-box",
-                  style: {
-                    position: "relative",
-                    width: "100%",
-                    flex: "0 0 auto",
-                    flexShrink: 0,
-                    minHeight: isFullPage ? "66vh" : "460px",
-                    height: isFullPage ? "66vh" : "clamp(460px, calc(100vh - 220px), 600px)",
-                    maxHeight: isFullPage ? "78vh" : "600px",
-                    borderRadius: 10,
-                    overflow: "hidden",
-                    border: "1px solid " + T.mapBorder,
-                    background: isDark ? "#0a0a0c" : "rgba(202, 138, 4, 0.12)"
-                  },
-                  children: [
-                    (0, t.jsx)("iframe", {
-                      key: gmapsEmbedInfo.q,
-                      title: gmapsEmbedInfo.title,
-                      src: "https://maps.google.com/maps?q=" + encodeURIComponent(gmapsEmbedInfo.q) + "&hl=id&z=" + gmapsEmbedInfo.z + "&output=embed",
-                      style: { width: "100%", height: "100%", minHeight: isFullPage ? "66vh" : "460px", border: 0, display: "block" },
-                      loading: "lazy",
-                      referrerPolicy: "no-referrer-when-downgrade"
-                    }),
-                    // Top-Left Query Pill on Google Maps Native Embed
-                    (0, t.jsxs)("div", {
-                      style: {
-                        position: "absolute",
-                        top: 10,
-                        left: 10,
-                        zIndex: 10,
-                        background: T.tooltipBg,
-                        backdropFilter: "blur(8px)",
-                        border: "1px solid " + T.tooltipBorder,
-                        borderRadius: 8,
-                        padding: "0.35rem 0.65rem",
-                        fontSize: "0.7rem",
-                        fontWeight: 800,
-                        color: T.textPrimary,
-                        boxShadow: "0 4px 14px rgba(15,23,42,0.18)"
-                      },
-                      children: [
-                        (0, t.jsx)("span", { style: { color: "#ea4335", marginRight: "0.3rem" }, children: "●" }),
-                        gmapsEmbedInfo.title
-                      ]
-                    }),
-                    // Bottom-Left Crime Data Overlay on Google Maps Native Embed
-                    activeTip && (0, t.jsxs)("div", {
-                      style: {
-                        position: "absolute",
-                        left: 10,
-                        bottom: 10,
-                        zIndex: 10,
-                        background: T.tooltipBg,
-                        backdropFilter: "blur(8px)",
-                        border: "1px solid " + T.tooltipBorder,
-                        borderRadius: 10,
-                        padding: "0.52rem 0.72rem",
-                        color: T.textPrimary,
-                        fontSize: "0.72rem",
-                        boxShadow: "0 10px 25px rgba(15,23,42,0.22)",
-                        maxWidth: "330px"
-                      },
-                      children: [
-                        (0, t.jsx)("div", {
-                          style: { fontWeight: 800, color: T.accentText, fontSize: "0.78rem", marginBottom: "0.18rem" },
-                          children: activeTip.nama || activeTip.polda
-                        }),
-                        activeTip.makoAddr && (0, t.jsx)("div", {
-                          style: { fontSize: "0.66rem", color: T.textMuted, marginBottom: "0.22rem" },
-                          children: "" + activeTip.makoAddr
-                        }),
-                        (0, t.jsxs)("div", {
-                          className: "tabular-nums",
-                          style: { display: "flex", gap: "0.55rem", flexWrap: "wrap", fontSize: "0.7rem" },
-                          children: [
-                            (0, t.jsxs)("span", { children: ["CT: ", (0, t.jsx)("strong", { style: { color: T.ctText }, children: z(activeTip.ct) }), " LP"] }),
-                            (0, t.jsxs)("span", { children: ["✅ CC: ", (0, t.jsx)("strong", { style: { color: T.ccText }, children: z(activeTip.cc) })] }),
-                            (0, t.jsxs)("span", { children: ["🛡️ CR: ", (0, t.jsx)("strong", { style: { color: T.crText }, children: Number(activeTip.cr || 0).toFixed(1) + "%" })] })
-                          ]
-                        })
-                      ]
-                    })
-                  ]
-                })
-              ) : isGoogleTileMode ? (
-                (0, t.jsxs)("div", {
-                  style: {
-                    position: "relative",
-                    width: "100%",
-                    flex: "0 0 auto",
-                    flexShrink: 0,
-                    display: "flex",
-                    flexDirection: "column",
-                    minHeight: isFullPage ? "66vh" : "460px",
-                    height: isFullPage ? "66vh" : "clamp(460px, calc(100vh - 220px), 600px)",
-                    maxHeight: isFullPage ? "78vh" : "600px"
-                  },
-                  children: [
-                    (0, t.jsx)("div", {
-                      ref: leafletContainerRef,
-                      className: "cas-peta-map-box",
-                      style: {
-                        flex: "0 0 auto",
-                        flexShrink: 0,
-                        width: "100%",
-                        height: "100%",
-                        minHeight: isFullPage ? "66vh" : "460px",
-                        borderRadius: 10,
-                        overflow: "hidden",
-                        border: "1px solid " + T.mapBorder,
-                        background: isDark ? "#0a0a0c" : "rgba(202, 138, 4, 0.12)"
-                      }
-                    }),
-                    // Status Pill for GeoJSON Wilkum Polygon Boundary Overlay & Active Crime Heatmap
-                    (0, t.jsx)("div", {
-                      style: {
-                        position: "absolute",
-                        top: 10,
-                        right: 10,
-                        maxWidth: "calc(100% - 62px)",
-                        zIndex: 6,
-                        background: T.tooltipBg,
-                        backdropFilter: "blur(8px)",
-                        border: "1px solid " + (drillLevel === 3 ? "#f59e0b" : "#ea4335"),
-                        borderRadius: 8,
-                        padding: "0.3rem 0.6rem",
-                        fontSize: "0.68rem",
-                        fontWeight: 800,
-                        color: T.textPrimary,
-                        boxShadow: "0 4px 12px rgba(15,23,42,0.16)",
-                        pointerEvents: "none"
-                      },
-                      children: drillLevel === 3
-                        ? "Titik Koordinat Kantor Bareskrim Polri (Tanpa Poligon Wilayah)"
-                        : drillLevel === 0
-                        ? ("Heatmap Titik Rawan LP: " + (crimeFilter !== "SEMUA" ? activeCrimeMeta.label : "36 Wilkum Polda & TKP Nasional"))
-                        : wilkumGeoLoading
-                        ? "⏳ Memuat irisan batas Wilkum Google Maps…"
-                        : wilkumGeoJson
-                        ? ("✅ Irisan Peta & Heatmap TKP: " + (wilkumGeoJson.label || "Batas Wilkum Aktif"))
-                        : ("🛡️ Wilkum " + (drillLevel === 2 && selectedPolres ? formatFullWilkumSatkerName(selectedPolres.nama) : (selectedRegion?.polda || "Aktif")))
-                    })
-                  ]
-                })
-              ) : (
-                (0, t.jsxs)("div", {
-                  className: "cas-peta-map-box",
-                  onMouseDown: ev => {
-                    if (zoom <= 1) return;
-                    setIsDragging(true);
-                    dragStartRef.current = { x: ev.clientX, y: ev.clientY, panX: pan.x, panY: pan.y, moved: false };
-                  },
-                  onMouseMove: ev => {
-                    if (!isDragging) return;
-                    const dx = ev.clientX - dragStartRef.current.x;
-                    const dy = ev.clientY - dragStartRef.current.y;
-                    if (Math.hypot(dx, dy) > 4) dragStartRef.current.moved = true;
-                    setPan({ x: dragStartRef.current.panX + dx, y: dragStartRef.current.panY + dy });
-                  },
-                  onMouseUp: () => setIsDragging(false),
-                  onMouseLeave: () => { setIsDragging(false); setHoveredItem(null); },
-                  style: {
-                    position: "relative",
-                    width: "100%",
-                    flex: "1 1 auto",
-                    minHeight: isFullPage ? "56vh" : "375px",
-                    borderRadius: 10,
-                    overflow: "hidden",
-                    background: T.mapOcean,
-                    border: "1px solid " + T.mapBorder,
-                    cursor: zoom > 1 ? (isDragging ? "grabbing" : "grab") : "default",
-                    userSelect: "none"
-                  },
-                  children: [
-                    (0, t.jsxs)("svg", {
-                      viewBox: "0 0 1200 470",
-                      preserveAspectRatio: "xMidYMid meet",
-                      style: { width: "100%", height: "100%", display: "block" },
-                      children: [
-                        (0, t.jsxs)("defs", {
-                          children: [
-                            (0, t.jsxs)("radialGradient", {
-                              id: "cas-therm-hotspot",
-                              cx: "50%", cy: "50%", r: "50%",
-                              children: [
-                                (0, t.jsx)("stop", { offset: "0%", stopColor: "#ef4444", stopOpacity: isDark ? "0.75" : "0.42" }),
-                                (0, t.jsx)("stop", { offset: "50%", stopColor: "#f97316", stopOpacity: isDark ? "0.35" : "0.18" }),
-                                (0, t.jsx)("stop", { offset: "100%", stopColor: "#ef4444", stopOpacity: "0" })
-                              ]
-                            }),
-                            (0, t.jsxs)("radialGradient", {
-                              id: "cas-therm-high",
-                              cx: "50%", cy: "50%", r: "50%",
-                              children: [
-                                (0, t.jsx)("stop", { offset: "0%", stopColor: "#f97316", stopOpacity: isDark ? "0.65" : "0.36" }),
-                                (0, t.jsx)("stop", { offset: "55%", stopColor: "#eab308", stopOpacity: isDark ? "0.28" : "0.14" }),
-                                (0, t.jsx)("stop", { offset: "100%", stopColor: "#f97316", stopOpacity: "0" })
-                              ]
-                            }),
-                            (0, t.jsxs)("radialGradient", {
-                              id: "cas-therm-med",
-                              cx: "50%", cy: "50%", r: "50%",
-                              children: [
-                                (0, t.jsx)("stop", { offset: "0%", stopColor: "#eab308", stopOpacity: isDark ? "0.55" : "0.28" }),
-                                (0, t.jsx)("stop", { offset: "100%", stopColor: "#eab308", stopOpacity: "0" })
-                              ]
-                            }),
-                            (0, t.jsxs)("radialGradient", {
-                              id: "cas-therm-low",
-                              cx: "50%", cy: "50%", r: "50%",
-                              children: [
-                                (0, t.jsx)("stop", { offset: "0%", stopColor: "#10b981", stopOpacity: isDark ? "0.45" : "0.22" }),
-                                (0, t.jsx)("stop", { offset: "100%", stopColor: "#10b981", stopOpacity: "0" })
-                              ]
-                            })
-                          ]
-                        }),
-
-                        // Graticule Grid Lines
-                        (0, t.jsxs)("g", {
-                          opacity: isDark ? "0.2" : "0.28",
-                          children: [
-                            [100, 105, 110, 115, 120, 125, 130, 135, 140].map(lng => {
-                              const x = Math.round(((lng - 94.5) / 47.0) * 1140 + 30);
-                              return (0, t.jsxs)("g", {
-                                key: "lng_" + lng,
-                                children: [
-                                  (0, t.jsx)("line", { x1: x, y1: 0, x2: x, y2: 470, stroke: T.mapGridLine, strokeWidth: "0.6", strokeDasharray: "3,4" }),
-                                  (0, t.jsx)("text", { x: x + 3, y: 12, fill: T.mapGridText, fontSize: "8", fontWeight: "700", children: lng + "°BT" })
-                                ]
-                              });
-                            }),
-                            [5, 0, -5, -10].map(lat => {
-                              const y = Math.round(((6.5 - lat) / 18.0) * 430 + 25);
-                              const isEq = lat === 0;
-                              return (0, t.jsxs)("g", {
-                                key: "lat_" + lat,
-                                children: [
-                                  (0, t.jsx)("line", {
-                                    x1: 0, y1: y, x2: 1200, y2: y,
-                                    stroke: isEq ? "#f59e0b" : T.mapGridLine,
-                                    strokeWidth: isEq ? "0.9" : "0.6",
-                                    strokeDasharray: isEq ? "6,4" : "3,4"
-                                  }),
-                                  (0, t.jsx)("text", {
-                                    x: 8, y: y - 3,
-                                    fill: isEq ? "#d97706" : T.mapGridText,
-                                    fontSize: "8",
-                                    fontWeight: "700",
-                                    children: isEq ? "0° KHATULISTIWA" : (lat > 0 ? lat + "°LU" : Math.abs(lat) + "°LS")
-                                  })
-                                ]
-                              });
-                            })
-                          ]
-                        }),
-
-                        // Camera Transform Group (transformOrigin: 0 0 ensures exact pixel math!)
-                        (0, t.jsxs)("g", {
-                          transform: "translate(" + pan.x + "," + pan.y + ") scale(" + zoom + ")",
-                          style: { transformOrigin: "0 0", transition: isDragging ? "none" : "transform 360ms cubic-bezier(0.22, 1, 0.36, 1)" },
-                          children: [
-                            // Layer 1: 36 Wilkum Polda Polygons
-                            (0, t.jsx)("g", {
-                              children: mergedRegions.map(reg => {
-                                const st = getRegionStyle(reg);
-                                const isSel = drillLevel !== 3 && selectedRegion?.id === reg.id;
-                                const isDimmed = (pulauFilter !== "Semua" && reg.pulau !== pulauFilter) || (drillLevel >= 1 && !isSel);
-                                return (0, t.jsx)("path", {
-                                  d: reg.d,
-                                  fill: showThermal ? st.fill : T.mapZeroFill,
-                                  fillOpacity: isDimmed ? (isDark ? 0.22 : 0.35) : (showThermal ? (isSel ? 0.95 : 0.86) : 0.45),
-                                  stroke: isSel ? T.mapSelStroke : st.stroke,
-                                  strokeWidth: isSel ? (2.0 * invScale) : (1.0 * invScale),
-                                  className: "cas-map-prov-path",
-                                  onClick: ev => {
-                                    ev.stopPropagation();
-                                    if (dragStartRef.current.moved) return;
-                                    handleSelectPoldaAndZoom(reg);
-                                  },
-                                  onMouseEnter: () => setHoveredItem({ kind: "polda", ...reg })
-                                }, reg.id);
-                              })
-                            }),
-
-                            // Layer 2: Thermal Heatmap Glow Blobs
-                            showThermal && drillLevel !== 3 && (0, t.jsx)("g", {
-                              style: { pointerEvents: "none" },
-                              children: mergedRegions.map(reg => {
-                                if (reg.ct <= 0 && reg.cc <= 0) return null;
-                                if (pulauFilter !== "Semua" && reg.pulau !== pulauFilter) return null;
-                                if (drillLevel >= 1 && selectedRegion?.id !== reg.id) return null;
-                                const gradId = reg.level === "hotspot"
-                                  ? "url(#cas-therm-hotspot)"
-                                  : reg.level === "high"
-                                  ? "url(#cas-therm-high)"
-                                  : reg.level === "medium"
-                                  ? "url(#cas-therm-med)"
-                                  : "url(#cas-therm-low)";
-                                const rad = Math.round(20 + reg.ratioCT * 44);
-                                return (0, t.jsx)("circle", {
-                                  cx: reg.cx,
-                                  cy: reg.cy,
-                                  r: rad,
-                                  fill: gradId
-                                }, "therm_" + reg.id);
-                              })
-                            }),
-
-                            // Layer 3A: Level 0 (Nasional) Polda Markers & Labels + Gold Mabes Polri Star Marker
-                            drillLevel === 0 && (0, t.jsxs)("g", {
-                              children: [
-                                mergedRegions.map(reg => {
-                                  if (pulauFilter !== "Semua" && reg.pulau !== pulauFilter) return null;
-                                  const st = getRegionStyle(reg);
-                                  const isSel = selectedRegion?.id === reg.id;
-                                  const isTop5 = reg.ct > 0 && reg.rank <= 5;
-                                  const dotR = (isSel ? 5.8 : Math.max(3.2, 3.0 + reg.ratioCT * 3.8)) * invScale;
-                                  return (0, t.jsxs)("g", {
-                                    key: "polda_node_" + reg.id,
-                                    style: { cursor: "pointer" },
-                                    onClick: ev => {
-                                      ev.stopPropagation();
-                                      if (dragStartRef.current.moved) return;
-                                      handleSelectPoldaAndZoom(reg);
-                                    },
-                                    onMouseEnter: () => setHoveredItem({ kind: "polda", ...reg }),
-                                    children: [
-                                      showHotspotPins && (isTop5 || isSel) && (0, t.jsx)("circle", {
-                                        cx: reg.cx,
-                                        cy: reg.cy,
-                                        r: 13 * invScale,
-                                        fill: "none",
-                                        stroke: isSel ? T.mapSelStroke : st.badgeColor,
-                                        strokeWidth: 1.5 * invScale,
-                                        style: { animation: "casHotspotPulse 2s infinite" }
-                                      }),
-                                      showHotspotPins && (0, t.jsx)("circle", {
-                                        cx: reg.cx,
-                                        cy: reg.cy,
-                                        r: dotR,
-                                        fill: isSel ? "#b91c1c" : st.badgeColor,
-                                        stroke: "#ffffff",
-                                        strokeWidth: 1.3 * invScale
-                                      }),
-                                      showLabels && (reg.ct > 0 || isSel || zoom >= 1.5) && (0, t.jsxs)("g", {
-                                        transform: "translate(" + reg.cx + "," + (reg.cy - dotR - 3 * invScale) + ") scale(" + invScale + ")",
-                                        children: [
-                                          (0, t.jsx)("rect", {
-                                            x: -29,
-                                            y: -12,
-                                            width: 58,
-                                            height: 12,
-                                            rx: 3.5,
-                                            fill: isSel ? "#b91c1c" : T.labelPillBg,
-                                            stroke: isSel ? "#ffffff" : st.badgeColor,
-                                            strokeWidth: 0.8
-                                          }),
-                                          (0, t.jsx)("text", {
-                                            x: 0,
-                                            y: -3.5,
-                                            textAnchor: "middle",
-                                            fill: isSel ? "#ffffff" : T.labelPillText,
-                                            fontSize: "6.4",
-                                            fontWeight: "800",
-                                            children: reg.abbr.slice(0, 8) + (reg.ct > 0 ? " • " + st.text : "")
-                                          })
-                                        ]
-                                      })
-                                    ]
-                                  });
-                                }),
-                                // Special Gold Marker for Mabes Polri / Bareskrim Polri (Jl. Trunojoyo No. 3, Jakarta Selatan)
-                                (pulauFilter === "Semua" || pulauFilter === "Jawa") && (0, t.jsxs)("g", {
-                                  style: { cursor: "pointer" },
-                                  onClick: ev => {
-                                    ev.stopPropagation();
-                                    if (dragStartRef.current.moved) return;
-                                    handleSelectMabesAndZoom(mabesUnitNodes[0]);
-                                  },
-                                  onMouseEnter: () => setHoveredItem({ kind: "mabes", ...mabesSummary }),
-                                  children: [
-                                    showHotspotPins && (0, t.jsx)("circle", {
-                                      cx: mabesSummary.px,
-                                      cy: mabesSummary.py + 8 * invScale,
-                                      r: 6.2 * invScale,
-                                      fill: "#f59e0b",
-                                      stroke: "#ffffff",
-                                      strokeWidth: 1.5 * invScale
-                                    }),
-                                    showLabels && (0, t.jsxs)("g", {
-                                      transform: "translate(" + mabesSummary.px + "," + (mabesSummary.py + 21 * invScale) + ") scale(" + invScale + ")",
-                                      children: [
-                                        (0, t.jsx)("rect", {
-                                          x: -36,
-                                          y: -11,
-                                          width: 72,
-                                          height: 11.5,
-                                          rx: 3.5,
-                                          fill: "#fef3c7",
-                                          stroke: "#d97706",
-                                          strokeWidth: 0.9
-                                        }),
-                                        (0, t.jsx)("text", {
-                                          x: 0,
-                                          y: -3,
-                                          textAnchor: "middle",
-                                          fill: "#92400e",
-                                          fontSize: "6.1",
-                                          fontWeight: "800",
-                                          children: "⭐ MABES POLRI"
-                                        })
-                                      ]
-                                    })
-                                  ]
-                                })
-                              ]
-                            }),
-
-                            // Layer 3B: Level 1 (Polda Zoomed) -> Interactive Polres Pins at Real Kab/Kota & Mako Coords
-                            drillLevel === 1 && selectedRegion && (0, t.jsxs)("g", {
-                              children: [
-                                showHotspotPins && polresMapNodes.map((prs, idx) => (0, t.jsx)("line", {
-                                  key: "line_prs_" + idx,
-                                  x1: selectedRegion.bx || selectedRegion.cx,
-                                  y1: selectedRegion.by || selectedRegion.cy,
-                                  x2: prs.px,
-                                  y2: prs.py,
-                                  stroke: isDark ? "rgba(234, 179, 8,0.4)" : "rgba(185, 28, 28,0.4)",
-                                  strokeWidth: 0.9 * invScale,
-                                  strokeDasharray: (2 * invScale) + "," + (2 * invScale)
-                                })),
-                                polresMapNodes.map((prs, idx) => {
-                                  const rPin = Math.max(3.5, 3.5 + prs.ratio * 4.5) * invScale;
-                                  return (0, t.jsxs)("g", {
-                                    key: "prs_pin_" + (prs.kode || idx),
-                                    style: { cursor: "pointer" },
-                                    onClick: ev => {
-                                      ev.stopPropagation();
-                                      if (dragStartRef.current.moved) return;
-                                      handleSelectPolresAndZoom(prs);
-                                    },
-                                    onMouseEnter: () => setHoveredItem({ kind: "polres", polda: selectedRegion.polda, ...prs }),
-                                    children: [
-                                      showHotspotPins && idx < 3 && prs.ct > 0 && (0, t.jsx)("circle", {
-                                        cx: prs.px,
-                                        cy: prs.py,
-                                        r: rPin * 2.1,
-                                        fill: prs.color,
-                                        fillOpacity: 0.25
-                                      }),
-                                      showHotspotPins && (0, t.jsx)("circle", {
-                                        cx: prs.px,
-                                        cy: prs.py,
-                                        r: rPin,
-                                        fill: prs.color,
-                                        stroke: "#ffffff",
-                                        strokeWidth: 1.3 * invScale
-                                      }),
-                                      showLabels && (0, t.jsxs)("g", {
-                                        transform: "translate(" + prs.px + "," + (prs.py - rPin - 2.5 * invScale) + ") scale(" + invScale + ")",
-                                        children: [
-                                          (0, t.jsx)("rect", {
-                                            x: -38,
-                                            y: -12,
-                                            width: 76,
-                                            height: 12,
-                                            rx: 3.5,
-                                            fill: T.labelPillBg,
-                                            stroke: prs.color,
-                                            strokeWidth: 0.85
-                                          }),
-                                          (0, t.jsx)("text", {
-                                            x: 0,
-                                            y: -3.5,
-                                            textAnchor: "middle",
-                                            fill: T.labelPillText,
-                                            fontSize: "6.3",
-                                            fontWeight: "800",
-                                            children: prs.shortName.slice(0, 12) + " (" + z(prs.ct) + ")"
-                                          })
-                                        ]
-                                      })
-                                    ]
-                                  });
-                                })
-                              ]
-                            }),
-
-                            // Layer 3C: Level 2 (Polres Zoomed) -> Interactive Polsek Nodes at Real Kecamatan Coords
-                            drillLevel === 2 && selectedPolres && (0, t.jsxs)("g", {
-                              children: [
-                                showHotspotPins && (0, t.jsx)("circle", {
-                                  cx: selectedPolres.px,
-                                  cy: selectedPolres.py,
-                                  r: 18 * invScale,
-                                  fill: isDark ? "rgba(202, 138, 4,0.12)" : "rgba(185, 28, 28,0.08)",
-                                  stroke: isDark ? "rgba(234, 179, 8,0.4)" : "rgba(185, 28, 28,0.4)",
-                                  strokeWidth: 0.8 * invScale,
-                                  strokeDasharray: (2 * invScale) + "," + (2 * invScale)
-                                }),
-                                showHotspotPins && polsekMapNodes.map((psk, idx) => (0, t.jsx)("line", {
-                                  key: "line_psk_" + idx,
-                                  x1: selectedPolres.px,
-                                  y1: selectedPolres.py,
-                                  x2: psk.px,
-                                  y2: psk.py,
-                                  stroke: "rgba(234,88,12,0.5)",
-                                  strokeWidth: 0.9 * invScale,
-                                  strokeDasharray: (1.5 * invScale) + "," + (1.5 * invScale)
-                                })),
-                                (0, t.jsxs)("g", {
-                                  children: [
-                                    showHotspotPins && (0, t.jsx)("circle", {
-                                      cx: selectedPolres.px,
-                                      cy: selectedPolres.py,
-                                      r: 6.5 * invScale,
-                                      fill: "#b91c1c",
-                                      stroke: "#ffffff",
-                                      strokeWidth: 1.6 * invScale
-                                    }),
-                                    showLabels && (0, t.jsxs)("g", {
-                                      transform: "translate(" + selectedPolres.px + "," + (selectedPolres.py + 12 * invScale) + ") scale(" + invScale + ")",
-                                      children: [
-                                        (0, t.jsx)("rect", { x: -44, y: -10, width: 88, height: 12, rx: 3.5, fill: "#b91c1c", stroke: "#ffffff", strokeWidth: 0.8 }),
-                                        (0, t.jsx)("text", { x: 0, y: -1.8, textAnchor: "middle", fill: "#ffffff", fontSize: "6.4", fontWeight: "800", children: "MAKO: " + selectedPolres.shortName.slice(0, 13) })
-                                      ]
-                                    })
-                                  ]
-                                }),
-                                polsekMapNodes.map((psk, idx) => {
-                                  const isSelPsk = selectedPolsek?.kode === psk.kode;
-                                  const rPsk = (isSelPsk ? 5.5 : Math.max(3.4, 3.2 + psk.ratio * 3.8)) * invScale;
-                                  return (0, t.jsxs)("g", {
-                                    key: "psk_pin_" + (psk.kode || idx),
-                                    style: { cursor: "pointer" },
-                                    onClick: ev => {
-                                      ev.stopPropagation();
-                                      if (dragStartRef.current.moved) return;
-                                      handleSelectPolsekAndZoom(psk);
-                                    },
-                                    onMouseEnter: () => setHoveredItem({ kind: "polsek", polres: selectedPolres.shortName, ...psk }),
-                                    children: [
-                                      showHotspotPins && (0, t.jsx)("circle", {
-                                        cx: psk.px,
-                                        cy: psk.py,
-                                        r: rPsk,
-                                        fill: isSelPsk ? "#b91c1c" : psk.color,
-                                        stroke: "#ffffff",
-                                        strokeWidth: 1.3 * invScale
-                                      }),
-                                      showLabels && (0, t.jsxs)("g", {
-                                        transform: "translate(" + psk.px + "," + (psk.py - rPsk - 2.2 * invScale) + ") scale(" + invScale + ")",
-                                        children: [
-                                          (0, t.jsx)("rect", {
-                                            x: -36,
-                                            y: -11.5,
-                                            width: 72,
-                                            height: 11.5,
-                                            rx: 3.5,
-                                            fill: isSelPsk ? "#b91c1c" : T.labelPillBg,
-                                            stroke: isSelPsk ? "#ffffff" : psk.color,
-                                            strokeWidth: 0.8
-                                          }),
-                                          (0, t.jsx)("text", {
-                                            x: 0,
-                                            y: -3.2,
-                                            textAnchor: "middle",
-                                            fill: isSelPsk ? "#ffffff" : T.labelPillText,
-                                            fontSize: "6.2",
-                                            fontWeight: "800",
-                                            children: psk.shortName.slice(0, 12) + " (" + z(psk.ct) + ")"
-                                          })
-                                        ]
-                                      })
-                                    ]
-                                  });
-                                })
-                              ]
-                            }),
-
-                            // Layer 3D: Level 3 (Mabes Polri / Bareskrim Polri) -> ONLY Office Coordinate Pins (No Polygon!)
-                            drillLevel === 3 && (0, t.jsx)("g", {
-                              children: mabesUnitNodes.map((u, idx) => {
-                                const isSelU = (selectedMabesUnit?.id || mabesUnitNodes[0]?.id) === u.id;
-                                const angle = idx === 0 ? 0 : ((idx - 1) / (mabesUnitNodes.length - 1)) * Math.PI * 2;
-                                const radDist = idx === 0 ? 0 : 12 * invScale;
-                                const pinX = idx === 0 ? u.px : +(mabesUnitNodes[0].px + Math.cos(angle) * radDist).toFixed(1);
-                                const pinY = idx === 0 ? u.py : +(mabesUnitNodes[0].py + Math.sin(angle) * radDist * 0.85).toFixed(1);
-                                return (0, t.jsxs)("g", {
-                                  key: "mbs_pin_" + u.id,
-                                  style: { cursor: "pointer" },
-                                  onClick: ev => {
-                                    ev.stopPropagation();
-                                    if (dragStartRef.current.moved) return;
-                                    handleSelectMabesAndZoom(u);
-                                  },
-                                  onMouseEnter: () => setHoveredItem({ kind: "mabes_unit", ...u }),
-                                  children: [
-                                    showHotspotPins && idx > 0 && (0, t.jsx)("line", {
-                                      x1: mabesUnitNodes[0].px,
-                                      y1: mabesUnitNodes[0].py,
-                                      x2: pinX,
-                                      y2: pinY,
-                                      stroke: "rgba(245,158,11,0.55)",
-                                      strokeWidth: 0.9 * invScale,
-                                      strokeDasharray: (1.5 * invScale) + "," + (1.5 * invScale)
-                                    }),
-                                    showHotspotPins && (0, t.jsx)("circle", {
-                                      cx: pinX,
-                                      cy: pinY,
-                                      r: (isSelU ? 6.2 : 4.4) * invScale,
-                                      fill: isSelU ? "#d97706" : "#f59e0b",
-                                      stroke: "#ffffff",
-                                      strokeWidth: 1.5 * invScale
-                                    }),
-                                    showLabels && (isSelU || idx === 0 || idx === 1 || idx === 2 || idx === 4) && (0, t.jsxs)("g", {
-                                      transform: "translate(" + pinX + "," + (pinY - 7 * invScale) + ") scale(" + invScale + ")",
-                                      children: [
-                                        (0, t.jsx)("rect", {
-                                          x: -42,
-                                          y: -11.5,
-                                          width: 84,
-                                          height: 11.5,
-                                          rx: 3.5,
-                                          fill: isSelU ? "#d97706" : T.labelPillBg,
-                                          stroke: "#f59e0b",
-                                          strokeWidth: 0.85
-                                        }),
-                                        (0, t.jsx)("text", {
-                                          x: 0,
-                                          y: -3.2,
-                                          textAnchor: "middle",
-                                          fill: isSelU ? "#ffffff" : T.labelPillText,
-                                          fontSize: "6.0",
-                                          fontWeight: "800",
-                                          children: u.shortName.slice(0, 14) + " (" + z(u.ct) + ")"
-                                        })
-                                      ]
-                                    })
-                                  ]
-                                });
-                              })
-                            })
-                          ]
-                        })
-                      ]
-                    }),
-
-                    // Floating Hover / Active Tooltip inside Map Bottom-Left
-                    activeTip && (0, t.jsxs)("div", {
-                      style: {
-                        position: "absolute",
-                        left: 10,
-                        bottom: 10,
-                        background: T.tooltipBg,
-                        backdropFilter: "blur(8px)",
-                        border: "1px solid " + T.tooltipBorder,
-                        borderRadius: 10,
-                        padding: "0.48rem 0.68rem",
-                        color: T.textPrimary,
-                        fontSize: "0.72rem",
-                        boxShadow: isDark ? "0 10px 25px rgba(0,0,0,0.45)" : "0 10px 24px rgba(15,23,42,0.12)",
-                        pointerEvents: "none",
-                        maxWidth: "320px"
-                      },
-                      children: [
-                        (0, t.jsxs)("div", {
-                          style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.45rem", marginBottom: "0.14rem" },
-                          children: [
-                            (0, t.jsx)("strong", {
-                              style: { color: T.accentText, fontSize: "0.78rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-                              children: activeTip.nama || activeTip.polda
-                            }),
-                            activeTip.rank && (0, t.jsx)("span", {
-                              className: "tabular-nums",
-                              style: { fontSize: "0.64rem", fontWeight: 800, padding: "0.06rem 0.38rem", borderRadius: 6, background: T.ctBg, color: T.ctText, border: "1px solid " + T.ctBorder, flexShrink: 0 },
-                              children: "#" + activeTip.rank
-                            })
-                          ]
-                        }),
-                        activeTip.makoAddr && (0, t.jsx)("div", {
-                          style: { fontSize: "0.65rem", color: T.textMuted, marginBottom: "0.18rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
-                          children: "" + activeTip.makoAddr
-                        }),
-                        (0, t.jsxs)("div", {
-                          className: "tabular-nums",
-                          style: { display: "flex", gap: "0.55rem", flexWrap: "wrap", color: T.textSecondary, fontSize: "0.7rem" },
-                          children: [
-                            (0, t.jsxs)("span", { children: ["CT: ", (0, t.jsx)("strong", { style: { color: T.ctText }, children: z(activeTip.ct) }), " LP"] }),
-                            (0, t.jsxs)("span", { children: ["✅ CC: ", (0, t.jsx)("strong", { style: { color: T.ccText }, children: z(activeTip.cc) })] }),
-                            (0, t.jsxs)("span", { children: ["🛡️ CR: ", (0, t.jsx)("strong", { style: { color: T.crText }, children: Number(activeTip.cr || 0).toFixed(1) + "%" })] })
-                          ]
-                        })
-                      ]
-                    })
-                  ]
-                })
-              ),
-
-              // Clean Map Footer: Only Color Scale Legend
-              (0, t.jsxs)("div", {
-                style: {
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  flexWrap: "wrap",
-                  gap: "0.5rem",
-                  marginTop: "0.55rem",
-                  paddingTop: "0.45rem",
-                  borderTop: "1px solid " + T.divider,
-                  fontSize: "0.69rem",
-                  color: T.textMuted
-                },
-                children: [
-                  (0, t.jsxs)("div", {
-                    style: { display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" },
-                    children: [
-                      (0, t.jsx)("span", { style: { fontWeight: 800, color: T.textSecondary }, children: "Skala Warna:" }),
-                      [
-                        { c: "#ef4444", l: "Tertinggi" },
-                        { c: "#f97316", l: "Tinggi" },
-                        { c: "#eab308", l: "Sedang" },
-                        { c: "#10b981", l: "Rendah" },
-                        { c: T.mapZeroFill, l: "Nihil" }
-                      ].map(lg => (0, t.jsxs)("span", {
-                        key: lg.l,
-                        style: { display: "inline-flex", alignItems: "center", gap: "0.25rem" },
-                        children: [
-                          (0, t.jsx)("span", { style: { width: 9, height: 9, borderRadius: 2, background: lg.c, border: "1px solid rgba(15,23,42,0.18)", display: "inline-block" } }),
-                          (0, t.jsx)("span", { children: lg.l })
-                        ]
-                      }))
-                    ]
-                  }),
-                  (0, t.jsx)("span", {
-                    style: { color: T.textMuted, fontSize: "0.68rem" },
-                    children: zoom > 1 ? ("Perbesaran: " + zoom.toFixed(1) + "x (Geser peta untuk navigasi)") : "36 Wilayah Hukum Polda • 514 Kab/Kota • Kecamatan"
-                  })
-                ]
-              })
-            ]
-          }),
-
-          // Right Column: 3-Level Drilldown Side Panel (Polda -> Polres -> Polsek + Mabes Polri Point-Only Mode)
-          (0, t.jsxs)("div", {
-            className: "cms-card",
-            style: {
-              padding: "0.9rem",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-              gap: "0.65rem",
-              background: T.cardBg,
-              border: "1px solid " + T.cardBorder,
-              borderRadius: 12,
-              boxShadow: T.cardShadow
-            },
-            children: [
-              drillLevel === 3 ? (0, t.jsxs)("div", {
-                style: { display: "flex", flexDirection: "column", gap: "0.65rem" },
-                children: [
-                  (0, t.jsxs)("div", {
-                    style: {
-                      display: "flex",
-                      alignItems: "flex-start",
-                      justifyContent: "space-between",
-                      gap: "0.45rem",
-                      paddingBottom: "0.55rem",
-                      borderBottom: "1px solid " + T.divider
-                    },
-                    children: [
-                      (0, t.jsxs)("div", {
-                        style: { minWidth: 0, flex: 1 },
-                        children: [
-                          (0, t.jsxs)("div", {
-                            style: { display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap" },
-                            children: [
-                              (0, t.jsx)("span", {
-                                style: { fontSize: "0.64rem", fontWeight: 800, padding: "0.1rem 0.45rem", borderRadius: 6, background: isDark ? "rgba(202, 138, 4, 0.2)" : "rgba(202, 138, 4, 0.12)", color: isDark ? "#facc15" : "#b45309", border: "1px solid " + (isDark ? "rgba(202, 138, 4, 0.42)" : "#facc15") },
-                                children: "Satker Pusat Mabes Polri"
-                              }),
-                              (0, t.jsx)("span", {
-                                style: { fontSize: "0.63rem", fontWeight: 800, padding: "0.1rem 0.45rem", borderRadius: 6, background: T.ctBg, color: T.ctText, border: "1px solid " + T.ctBorder },
-                                children: "Titik Kantor (Tanpa Polygon)"
-                              })
-                            ]
-                          }),
-                          (0, t.jsx)("h2", {
-                            style: { margin: "0.3rem 0 0.08rem", fontSize: "1.02rem", fontWeight: 850, color: T.textPrimary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-                            title: (selectedMabesUnit || mabesUnitNodes[0])?.nama,
-                            children: (selectedMabesUnit || mabesUnitNodes[0])?.shortName || "Bareskrim Polri"
-                          }),
-                          (0, t.jsx)("div", {
-                            style: { fontSize: "0.69rem", color: T.textMuted },
-                            children: (selectedMabesUnit || mabesUnitNodes[0])?.nama || "Badan Reserse Kriminal Polri"
-                          })
-                        ]
-                      }),
-                      (0, t.jsx)("button", {
-                        type: "button",
-                        onClick: handleResetNasional,
-                        style: {
-                          padding: "0.28rem 0.55rem",
-                          borderRadius: 7,
-                          border: "1px solid " + T.accentBorder,
-                          background: T.accentBg,
-                          color: T.accentText,
-                          fontSize: "0.67rem",
-                          fontWeight: 800,
-                          cursor: "pointer",
-                          whiteSpace: "nowrap"
-                        },
-                        children: "← 36 Polda"
-                      })
-                    ]
-                  }),
-
-                  // 4 KPI Mini-Cards for active Mabes Unit
-                  (() => {
-                    const activeMabes = selectedMabesUnit || mabesUnitNodes[0] || mabesSummary;
-                    const mbsCA = Number(activeMabes.ca ?? Math.max(0, Number(activeMabes.ct || 0) - Number(activeMabes.cc || 0)));
-                    const mbsCP = Number(activeMabes.cp ?? ((Number(activeMabes.cp_berjalan || 0) + Number(activeMabes.cp_tunggakan || 0)) || mbsCA));
-                    return (0, t.jsxs)("div", {
-                      className: "tabular-nums",
-                      style: { display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "0.5rem" },
-                      children: [
-                        { label: "Total LP (CT)", val: z(activeMabes.ct) + " LP", sub: "Total Mabes: " + z(mabesSummary.ct) + " LP", color: T.ctText },
-                        { label: "Selesai (CC)", val: z(activeMabes.cc) + " LP", sub: "Total Mabes: " + z(mabesSummary.cc) + " LP", color: T.ccText },
-                        { label: "Rasio Selesai (CR)", val: Number(activeMabes.cr || 0).toFixed(1) + "%", sub: "Clearance Rate Satker", color: T.crText },
-                        { label: "Dalam Proses (CP)", val: z(mbsCP) + " LP", sub: "Tunggakan (CA): " + z(mbsCA) + " LP", color: T.warnText }
-                      ].map((k, idx) => (0, t.jsxs)("div", {
-                        key: idx,
-                        className: "dash-minicard",
-                        style: {
-                          padding: "0.5rem 0.65rem",
-                          borderRadius: 10,
-                          background: T.subCardBg,
-                          border: "1px solid " + T.subCardBorder
-                        },
-                        children: [
-                          (0, t.jsx)("div", { style: { fontSize: "0.65rem", fontWeight: 800, color: T.textMuted, textTransform: "uppercase" }, children: k.label }),
-                          (0, t.jsx)("div", { style: { fontSize: "1.04rem", fontWeight: 850, color: k.color, marginTop: "0.12rem" }, children: k.val }),
-                          (0, t.jsx)("div", { style: { fontSize: "0.63rem", color: T.textMuted, marginTop: "0.06rem" }, children: k.sub })
-                        ]
-                      }))
-                    });
-                  })(),
-
-                  // Office Address & Point-Only Explanation Box
-                  (() => {
-                    const activeMabes = selectedMabesUnit || mabesUnitNodes[0];
-                    if (!activeMabes) return null;
-                    return (0, t.jsxs)("div", {
-                      style: {
-                        padding: "0.55rem 0.68rem",
-                        borderRadius: 10,
-                        background: isDark ? "rgba(202, 138, 4, 0.12)" : "rgba(202, 138, 4, 0.12)",
-                        border: "1px solid " + (isDark ? "rgba(202, 138, 4, 0.34)" : "rgba(202, 138, 4, 0.3)"),
-                        fontSize: "0.69rem",
-                        lineHeight: 1.45
-                      },
-                      children: [
-                        (0, t.jsx)("div", {
-                          style: { fontWeight: 800, color: isDark ? "#facc15" : "#5b21b6", marginBottom: "0.18rem" },
-                          children: "Alamat Kantor & Koordinat Google Maps"
-                        }),
-                        (0, t.jsx)("div", {
-                          style: { color: T.textPrimary, fontWeight: 600 },
-                          children: activeMabes.makoAddr
-                        }),
-                        (0, t.jsxs)("div", {
-                          style: { color: T.textMuted, fontSize: "0.65rem", marginTop: "0.16rem", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.3rem" },
-                          children: [
-                            (0, t.jsx)("span", { children: "Koordinat: " + activeMabes.lat.toFixed(4) + ", " + activeMabes.lng.toFixed(4) }),
-                            (0, t.jsx)("span", { style: { fontWeight: 700, color: isDark ? "#facc15" : "#b45309" }, children: "Yurisdiksi Nasional (Non-Teritorial)" })
-                          ]
-                        })
-                      ]
-                    });
-                  })(),
-
-                  // List of 10 Mabes / Bareskrim Units
-                  (0, t.jsxs)("div", {
-                    style: {
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "0.38rem",
-                      padding: "0.6rem 0.7rem",
-                      borderRadius: 10,
-                      background: T.subCardBg,
-                      border: "1px solid " + T.subCardBorder
-                    },
-                    children: [
-                      (0, t.jsxs)("div", {
-                        style: { display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "0.71rem", fontWeight: 800, color: T.textPrimary },
-                        children: [
-                          (0, t.jsx)("span", { children: "Direktorat & Satker Bareskrim Polri" }),
-                          (0, t.jsx)("span", { style: { fontSize: "0.64rem", color: T.accentText }, children: mabesUnitNodes.length + " Titik Kantor" })
-                        ]
-                      }),
-                      (0, t.jsx)("div", {
-                        className: "tabular-nums",
-                        style: { display: "flex", flexDirection: "column", gap: "0.32rem", maxHeight: "175px", overflowY: "auto", paddingRight: "0.2rem" },
-                        children: mabesUnitNodes.map((u, idx) => {
-                          const isSelU = (selectedMabesUnit?.id || mabesUnitNodes[0]?.id) === u.id;
-                          const maxUCT = Math.max(1, Number(mabesUnitNodes[0]?.ct || 1));
-                          const pct = Math.max(6, Math.round((u.ct / maxUCT) * 100));
-                          return (0, t.jsxs)("div", {
-                            key: u.id,
-                            onClick: () => handleSelectMabesAndZoom(u),
-                            style: {
-                              display: "flex",
-                              flexDirection: "column",
-                              gap: "0.16rem",
-                              padding: "0.34rem 0.48rem",
-                              borderRadius: 8,
-                              cursor: "pointer",
-                              background: isSelU ? T.accentBg : T.rowCardBg,
-                              border: "1px solid " + (isSelU ? T.accentBorder : T.rowCardBorder)
-                            },
-                            children: [
-                              (0, t.jsxs)("div", {
-                                style: { display: "flex", justifyContent: "space-between", fontSize: "0.69rem", gap: "0.35rem" },
-                                children: [
-                                  (0, t.jsx)("span", {
-                                    style: { color: isSelU ? T.accentText : T.textPrimary, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-                                    children: (idx + 1) + ". " + u.shortName
-                                  }),
-                                  (0, t.jsxs)("span", {
-                                    style: { flexShrink: 0, fontWeight: 800, color: T.ctText },
-                                    children: [z(u.ct), " LP ", (0, t.jsx)("span", { style: { color: T.ccText, fontWeight: 700 }, children: "(" + u.cr.toFixed(0) + "%)" })]
-                                  })
-                                ]
-                              }),
-                              (0, t.jsx)("div", {
-                                style: { height: 4, borderRadius: 999, background: T.trackBg, overflow: "hidden" },
-                                children: (0, t.jsx)("div", {
-                                  style: { width: pct + "%", height: "100%", borderRadius: 999, background: "#ca8a04" }
-                                })
-                              })
-                            ]
-                          });
-                        })
-                      })
-                    ]
-                  })
-                ]
-              }) : selectedRegion ? (0, t.jsxs)("div", {
-                style: { display: "flex", flexDirection: "column", gap: "0.65rem" },
-                children: [
-                  // Top Header of Drilldown Panel (adapts to Level 0/1 Polda vs Level 2 Polres/Polsek)
-                  (0, t.jsxs)("div", {
-                    style: {
-                      display: "flex",
-                      alignItems: "flex-start",
-                      justifyContent: "space-between",
-                      gap: "0.45rem",
-                      paddingBottom: "0.55rem",
-                      borderBottom: "1px solid " + T.divider
-                    },
-                    children: [
-                      (0, t.jsxs)("div", {
-                        style: { minWidth: 0, flex: 1 },
-                        children: [
-                          (0, t.jsxs)("div", {
-                            style: { display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap" },
-                            children: [
-                              (0, t.jsx)("span", {
-                                style: { fontSize: "0.64rem", fontWeight: 800, padding: "0.1rem 0.45rem", borderRadius: 6, background: T.accentBg, color: T.accentText, border: "1px solid " + T.accentBorder },
-                                children: drillLevel === 2 ? (selectedPolsek ? "Tingkat Polsek (Wilkum Kecamatan)" : "Tingkat Polres (Wilkum Kab/Kota)") : ("Wilkum " + selectedRegion.pulau)
-                              }),
-                              (0, t.jsx)("span", {
-                                className: "tabular-nums",
-                                style: { fontSize: "0.64rem", fontWeight: 800, padding: "0.1rem 0.45rem", borderRadius: 6, background: T.ctBg, color: T.ctText, border: "1px solid " + T.ctBorder },
-                                children: drillLevel === 2 && selectedPolres ? ("Rank #" + selectedPolres.rank + " di " + selectedRegion.abbr) : ("Peringkat #" + selectedRegion.rank + " Nasional")
-                              })
-                            ]
-                          }),
-                          (0, t.jsx)("h2", {
-                            style: { margin: "0.3rem 0 0.08rem", fontSize: "1.05rem", fontWeight: 850, color: T.textPrimary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-                            title: drillLevel === 2 && selectedPolsek ? ("Wilkum " + formatFullWilkumSatkerName(selectedPolsek.nama)) : (drillLevel === 2 && selectedPolres ? ("Wilkum " + formatFullWilkumSatkerName(selectedPolres.nama)) : ("Wilkum " + selectedRegion.polda)),
-                            children: drillLevel === 2 && selectedPolsek ? ("Wilkum " + formatFullWilkumSatkerName(selectedPolsek.nama)) : (drillLevel === 2 && selectedPolres ? ("Wilkum " + formatFullWilkumSatkerName(selectedPolres.nama)) : selectedRegion.polda)
-                          }),
-                          (0, t.jsx)("div", {
-                            style: { fontSize: "0.7rem", color: T.textMuted },
-                            children: drillLevel === 2 && selectedPolres
-                              ? ("Induk: " + selectedRegion.polda + (selectedPolsek ? (" • " + formatFullWilkumSatkerName(selectedPolres.nama)) : ""))
-                              : ("Intensitas: " + selectedRegion.levelLabel + " (" + selectedRegion.sharePct.toFixed(1) + "% LP Nasional)")
-                          })
-                        ]
-                      }),
-                      drillLevel === 0 && (0, t.jsx)("button", {
-                        type: "button",
-                        onClick: () => handleSelectPoldaAndZoom(selectedRegion),
-                        title: "Perbesar peta ke wilayah hukum Polda ini & tampilkan irisan batas wilayah + titik Polres jajaran",
-                        style: {
-                          padding: "0.3rem 0.58rem",
-                          borderRadius: 7,
-                          border: "1px solid " + T.accentBorder,
-                          background: T.accentBg,
-                          color: T.accentText,
-                          fontSize: "0.68rem",
-                          fontWeight: 800,
-                          cursor: "pointer",
-                          whiteSpace: "nowrap",
-                          flexShrink: 0
-                        },
-                        children: "Zoom Wilkum"
-                      })
-                    ]
-                  }),
-
-                  // 4 Concise KPI Mini-Cards (Matches .dash-minicard aesthetic in Ringkasan)
-                  (() => {
-                    const activeObj = (drillLevel === 2 && selectedPolsek) ? selectedPolsek : (drillLevel === 2 && selectedPolres) ? selectedPolres : selectedRegion;
-                    const cpBer = Number(activeObj.cp_berjalan || 0);
-                    const cpTgk = Number(activeObj.cp_tunggakan || 0);
-                    const caVal = Number(activeObj.ca ?? Math.max(0, Number(activeObj.ct || 0) - Number(activeObj.cc || 0)));
-                    const cpVal = Number(activeObj.cp ?? ((cpBer + cpTgk) || caVal));
-                    return (0, t.jsxs)("div", {
-                      className: "tabular-nums",
-                      style: { display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "0.5rem" },
-                      children: [
-                        { label: "Total LP (CT)", val: z(activeObj.ct) + " LP", sub: "Laporan Polisi Masuk", color: T.ctText, tip: "Jumlah Laporan Polisi pada satuan kerja ini" },
-                        { label: "Selesai (CC)", val: z(activeObj.cc) + " LP", sub: "Perkara Diselesaikan", color: T.ccText, tip: "Jumlah perkara yang telah selesai (CC Aktual + Tunggakan)" },
-                        { label: "Rasio Selesai (CR)", val: Number(activeObj.cr || 0).toFixed(1) + "%", sub: "Clearance Rate", color: T.crText, tip: "Persentase penyelesaian perkara terhadap total LP" },
-                        { label: "Dalam Proses (CP)", val: z(cpVal) + " LP", sub: "Tunggakan (CA): " + z(caVal) + " LP", color: T.warnText, tip: "Tindak Pidana dalam Proses (CP = Crime Processed) & Tunggakan Tindak Pidana (CA = CT - CC)" }
-                      ].map((k, idx) => (0, t.jsxs)("div", {
-                        key: idx,
-                        className: "dash-minicard",
-                        title: k.tip,
-                        style: {
-                          padding: "0.5rem 0.65rem",
-                          borderRadius: 10,
-                          background: T.subCardBg,
-                          border: "1px solid " + T.subCardBorder,
-                          cursor: "help"
-                        },
-                        children: [
-                          (0, t.jsxs)("div", {
-                            style: { display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "0.65rem", fontWeight: 800, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.02em" },
-                            children: [(0, t.jsx)("span", { children: k.label }), renderKpInfoIcon(11)]
-                          }),
-                          (0, t.jsx)("div", { style: { fontSize: "1.04rem", fontWeight: 850, color: k.color, marginTop: "0.12rem" }, children: k.val }),
-                          (0, t.jsx)("div", { style: { fontSize: "0.63rem", color: T.textMuted, marginTop: "0.06rem" }, children: k.sub })
-                        ]
-                      }))
-                    });
-                  })(),
-
-                  // Official Mako Address & Cakupan Wilayah Hukum (Wilkum) Card
-                  (() => {
-                    const activeObj = (drillLevel === 2 && selectedPolsek) ? selectedPolsek : (drillLevel === 2 && selectedPolres) ? selectedPolres : selectedRegion;
-                    const addrText = activeObj.makoAddr || selectedRegion.makoAddr || ("Mako " + (activeObj.nama || selectedRegion.polda));
-                    const wilkumText = activeObj.wilkum || activeObj.wilkumNote || selectedRegion.wilkumNote || ("Wilayah Hukum " + (activeObj.nama || selectedRegion.polda));
-                    return (0, t.jsxs)("div", {
-                      style: {
-                        padding: "0.52rem 0.68rem",
-                        borderRadius: 10,
-                        background: isDark ? "rgba(239,68,68,0.09)" : "#fff1f2",
-                        border: "1px solid " + (isDark ? "rgba(248,113,113,0.32)" : "#fecdd3"),
-                        fontSize: "0.68rem",
-                        lineHeight: 1.42
-                      },
-                      children: [
-                        (0, t.jsxs)("div", {
-                          style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.35rem", marginBottom: "0.14rem" },
-                          children: [
-                            (0, t.jsx)("span", {
-                              style: { fontWeight: 800, color: isDark ? "#fca5a5" : "#be123c" },
-                              children: "Alamat Mako & Irisan Wilayah Hukum"
-                            }),
-                            (0, t.jsxs)("div", {
-                              style: { display: "inline-flex", gap: "0.25rem" },
-                              children: [
-                                mapEngine !== "gmaps_street" && (0, t.jsx)("button", {
-                                  type: "button",
-                                  onClick: () => {
-                                    setMapEngine("gmaps_street");
-                                    if (drillLevel === 0 && selectedRegion) handleSelectPoldaAndZoom(selectedRegion);
-                                  },
-                                  style: {
-                                    padding: "0.1rem 0.38rem",
-                                    borderRadius: 5,
-                                    border: "1px solid " + T.accentBorder,
-                                    background: T.accentBg,
-                                    color: T.accentText,
-                                    fontSize: "0.6rem",
-                                    fontWeight: 800,
-                                    cursor: "pointer"
-                                  },
-                                  children: "Irisan Peta"
-                                }),
-                                mapEngine !== "gmaps_embed" && (0, t.jsx)("button", {
-                                  type: "button",
-                                  onClick: () => setMapEngine("gmaps_embed"),
-                                  style: {
-                                    padding: "0.1rem 0.38rem",
-                                    borderRadius: 5,
-                                    border: "1px solid " + T.ctBorder,
-                                    background: T.ctBg,
-                                    color: T.ctText,
-                                    fontSize: "0.6rem",
-                                    fontWeight: 800,
-                                    cursor: "pointer"
-                                  },
-                                  children: "GMaps Native"
-                                })
-                              ]
-                            })
-                          ]
-                        }),
-                        (0, t.jsx)("div", {
-                          style: { color: T.textPrimary, fontWeight: 600 },
-                          children: addrText
-                        }),
-                        (0, t.jsx)("div", {
-                          style: { color: T.textSecondary, fontSize: "0.64rem", marginTop: "0.12rem" },
-                          children: "Cakupan Wilkum: " + wilkumText
-                        })
-                      ]
-                    });
-                  })(),
-
-                  // NEW: Ranking Titik Rawan Kejadian (TKP) Tertinggi (Berdasarkan Koordinat Latitude & Longitude LP) — Placed FIRST for immediate visibility!
-                  (0, t.jsxs)("div", {
-                    style: {
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "0.38rem",
-                      padding: "0.55rem 0.65rem",
-                      borderRadius: 10,
-                      background: T.subCardBg,
-                      border: "1px solid " + T.subCardBorder
-                    },
-                    children: [
-                      (0, t.jsxs)("div", {
-                        style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.4rem", fontSize: "0.72rem", fontWeight: 800, color: T.textPrimary },
-                        children: [
-                          (0, t.jsx)("span", {
-                            children: "Titik Rawan Kejadian (TKP) Tertinggi"
-                          }),
-                          (0, t.jsx)("span", {
-                            style: { fontSize: "0.64rem", color: T.ctText, fontWeight: 800 },
-                            children: crimeFilter !== "SEMUA" ? (activeCrimeMeta.icon + " " + activeCrimeMeta.label) : "Koordinat LP"
-                          })
-                        ]
-                      }),
-                      activeTopRawan.length === 0 ? (
-                        (0, t.jsx)("div", {
-                          style: { fontSize: "0.7rem", color: T.textMuted, padding: "0.35rem 0" },
-                          children: petaLoading ? "Memuat klaster koordinat TKP dari LP…" : "Belum ada titik koordinat TKP pada filter ini."
-                        })
-                      ) : (
-                        (0, t.jsx)("div", {
-                          className: "tabular-nums",
-                          style: { display: "flex", flexDirection: "column", gap: "0.3rem", maxHeight: "145px", overflowY: "auto", paddingRight: "0.2rem" },
-                          children: activeTopRawan.slice(0, 8).map((hs, idx) => {
-                            const isSelHs = selectedHotspot && Math.abs(Number(selectedHotspot.lat) - Number(hs.lat)) < 0.001 && Math.abs(Number(selectedHotspot.lng) - Number(hs.lng)) < 0.001;
-                            return (0, t.jsxs)("div", {
-                              key: "rawan_" + idx + "_" + hs.lat + "_" + hs.lng,
-                              onClick: () => handleSelectHotspotAndZoom(hs),
-                              title: "Klik untuk zoom ke titik koordinat LP (" + Number(hs.lat).toFixed(5) + ", " + Number(hs.lng).toFixed(5) + ") & lihat sampel LP",
-                              style: {
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: "0.12rem",
-                                padding: "0.32rem 0.46rem",
-                                borderRadius: 8,
-                                cursor: "pointer",
-                                background: isSelHs ? T.ctBg : T.rowCardBg,
-                                border: "1px solid " + (isSelHs ? T.ctBorder : T.rowCardBorder),
-                                transition: "all 120ms ease"
-                              },
-                              children: [
-                                (0, t.jsxs)("div", {
-                                  style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.35rem", fontSize: "0.68rem" },
-                                  children: [
-                                    (0, t.jsx)("span", {
-                                      style: { fontWeight: 800, color: isSelHs ? T.ctText : T.textPrimary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-                                      children: "#" + (idx + 1) + " • " + (hs.tkp_label || "Lokasi TKP")
-                                    }),
-                                    (0, t.jsx)("span", {
-                                      style: { flexShrink: 0, fontWeight: 800, color: T.ctText, fontSize: "0.66rem", background: isDark ? "rgba(239,68,68,0.2)" : "#fef2f2", padding: "0.04rem 0.36rem", borderRadius: 6, border: "1px solid " + T.ctBorder },
-                                      children: z(hs.ct) + " LP"
-                                    })
-                                  ]
-                                }),
-                                (0, t.jsxs)("div", {
-                                  style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.35rem", fontSize: "0.62rem", color: T.textMuted },
-                                  children: [
-                                    (0, t.jsx)("span", {
-                                      style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-                                      children: "🛡️ " + abbrSatkerName(hs.satker_nama || "-") + " (" + String(hs.polda_nama || "").replace(/^POLDA\s+/i, "") + ")"
-                                    }),
-                                    (0, t.jsx)("span", {
-                                      style: { flexShrink: 0, fontFamily: "monospace", color: T.accentText, fontWeight: 700 },
-                                      children: Number(hs.lat).toFixed(4) + ", " + Number(hs.lng).toFixed(4)
-                                    })
-                                  ]
-                                }),
-                                (0, t.jsx)("div", {
-                                  style: { fontSize: "0.61rem", color: T.textSecondary, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-                                  children: "⚖️ Dominan: " + (hs.dominant_crime || activeCrimeMeta.label)
-                                })
-                              ]
-                            });
-                          })
-                        })
-                      )
-                    ]
-                  }),
-
-                  // Interactive List: Either Polres List (Level 0/1) OR Polsek List (Level 2)
-                  (0, t.jsxs)("div", {
-                    style: {
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "0.38rem",
-                      padding: "0.55rem 0.65rem",
-                      borderRadius: 10,
-                      background: T.subCardBg,
-                      border: "1px solid " + T.subCardBorder
-                    },
-                    children: [
-                      (0, t.jsxs)("div", {
-                        style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.4rem", fontSize: "0.72rem", fontWeight: 800, color: T.textPrimary },
-                        children: [
-                          (0, t.jsx)("span", {
-                            children: drillLevel === 2 && selectedPolres
-                              ? ("Satuan Polres & Polsek Jajaran (" + formatFullWilkumSatkerName(selectedPolres.nama) + ")")
-                              : ("Sebaran Polres / Satker (" + selectedRegion.abbr + ")")
-                          }),
-                          drillLevel === 2 ? (
-                            (0, t.jsx)("button", {
-                              type: "button",
-                              onClick: handleStepBack,
-                              style: { background: "transparent", border: "none", color: T.accentText, fontSize: "0.68rem", fontWeight: 800, cursor: "pointer", padding: 0 },
-                              children: "← Daftar Polres"
-                            })
-                          ) : (
-                            (0, t.jsx)("span", { style: { fontSize: "0.65rem", color: T.accentText, fontWeight: 700 }, children: polresMapNodes.length > 0 ? (polresMapNodes.length + " Satker (Klik → Satuan & Polsek)") : "" })
-                          )
-                        ]
-                      }),
-
-                      // Render Polsek List when drillLevel === 2, otherwise Polres List
-                      drillLevel === 2 ? (
-                        polsekLoading ? (
-                          (0, t.jsx)("div", { style: { fontSize: "0.73rem", color: T.textMuted, padding: "0.5rem 0" }, children: "Memuat daftar Satuan Polres & Polsek jajaran…" })
-                        ) : polsekMapNodes.length === 0 ? (
-                          (0, t.jsx)("div", {
-                            style: { fontSize: "0.72rem", color: T.textMuted, padding: "0.4rem 0", lineHeight: 1.45 },
-                            children: "Satker ini tidak memiliki rincian sub-unit Polsek atau seluruh LP ditangani langsung di tingkat " + (selectedPolres?.shortName || "Polres") + "."
-                          })
-                        ) : (
-                          (0, t.jsx)("div", {
-                            className: "tabular-nums",
-                            style: { display: "flex", flexDirection: "column", gap: "0.32rem", maxHeight: "176px", paddingBottom: "0.25rem", overflowY: "auto", paddingRight: "0.2rem" },
-                            children: polsekMapNodes.map((psk, idx) => {
-                              const maxPskCT = Math.max(1, Number(polsekMapNodes[0]?.ct || 1));
-                              const pct = Math.max(5, Math.round((psk.ct / maxPskCT) * 100));
-                              const isSelPsk = selectedPolsek?.kode === psk.kode;
-                              return (0, t.jsxs)("div", {
-                                key: psk.kode || idx,
-                                onClick: () => handleSelectPolsekAndZoom(psk),
-                                title: "Klik untuk fokus & gambar irisan poligon Kecamatan ke " + psk.nama,
-                                style: {
-                                  display: "flex",
-                                  flexDirection: "column",
-                                  gap: "0.16rem",
-                                  padding: "0.3rem 0.45rem",
-                                  borderRadius: 8,
-                                  cursor: "pointer",
-                                  background: isSelPsk ? T.accentBg : T.rowCardBg,
-                                  border: "1px solid " + (isSelPsk ? T.accentBorder : T.rowCardBorder)
-                                },
-                                children: [
-                                  (0, t.jsxs)("div", {
-                                    style: { display: "flex", justifyContent: "space-between", fontSize: "0.69rem", gap: "0.35rem" },
-                                    children: [
-                                      (0, t.jsxs)("span", {
-                                        style: { color: isSelPsk ? T.accentText : T.textPrimary, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", gap: "0.3rem" },
-                                        children: [
-                                          (0, t.jsx)("span", {
-                                            style: {
-                                              fontSize: "0.56rem",
-                                              fontWeight: 800,
-                                              padding: "0.02rem 0.28rem",
-                                              borderRadius: 4,
-                                              background: psk.unitKind === "SATUAN_POLRES" ? "rgba(185, 28, 28,0.18)" : "rgba(16,185,129,0.18)",
-                                              color: psk.unitKind === "SATUAN_POLRES" ? "#d4d4d8" : "#34d399",
-                                              flexShrink: 0
-                                            },
-                                            children: psk.unitKind === "SATUAN_POLRES" ? "SATUAN" : "POLSEK"
-                                          }),
-                                          (0, t.jsx)("span", { style: { overflow: "hidden", textOverflow: "ellipsis" }, children: (idx + 1) + ". " + psk.shortName })
-                                        ]
-                                      }),
-                                      (0, t.jsxs)("span", {
-                                        style: { flexShrink: 0, fontWeight: 800, color: T.ctText },
-                                        children: [z(psk.ct), " LP ", (0, t.jsx)("span", { style: { color: T.ccText, fontWeight: 700 }, children: "(" + psk.cr.toFixed(0) + "%)" })]
-                                      })
-                                    ]
-                                  }),
-                                  (0, t.jsx)("div", {
-                                    style: { height: 5, borderRadius: 999, background: T.trackBg, overflow: "hidden" },
-                                    children: (0, t.jsx)("div", {
-                                      style: { width: (psk.ct > 0 ? pct : 0) + "%", height: "100%", borderRadius: 999, background: psk.color }
-                                    })
-                                  })
-                                ]
-                              });
-                            })
-                          })
-                        )
-                      ) : (
-                        subLoading ? (
-                          (0, t.jsx)("div", { style: { fontSize: "0.73rem", color: T.textMuted, padding: "0.5rem 0" }, children: "Memuat daftar Polres/Satker jajaran…" })
-                        ) : polresMapNodes.length === 0 ? (
-                          (0, t.jsx)("div", {
-                            style: { fontSize: "0.72rem", color: T.textMuted, padding: "0.4rem 0", lineHeight: 1.45 },
-                            children: selectedRegion.ct > 0
-                              ? ("Tercatat " + z(selectedRegion.ct) + " LP dan " + z(selectedRegion.cc) + " perkara selesai pada " + selectedRegion.polda + ".")
-                              : ("Belum ada LP tercatat pada " + selectedRegion.polda + " untuk periode ini.")
-                          })
-                        ) : (
-                          (0, t.jsx)("div", {
-                            className: "tabular-nums",
-                            style: { display: "flex", flexDirection: "column", gap: "0.32rem", maxHeight: "176px", paddingBottom: "0.25rem", overflowY: "auto", paddingRight: "0.2rem" },
-                            children: polresMapNodes.map((prs, idx) => {
-                              const maxSubCT = Math.max(1, Number(polresMapNodes[0]?.ct || 1));
-                              const pct = Math.max(5, Math.round((prs.ct / maxSubCT) * 100));
-                              return (0, t.jsxs)("div", {
-                                key: prs.kode || idx,
-                                onClick: () => handleSelectPolresAndZoom(prs),
-                                title: "Klik untuk zoom ke " + prs.nama + ", gambar irisan Wilkum Kab/Kota & tampilkan Polsek jajaran",
-                                style: {
-                                  display: "flex",
-                                  flexDirection: "column",
-                                  gap: "0.16rem",
-                                  padding: "0.3rem 0.45rem",
-                                  borderRadius: 8,
-                                  cursor: "pointer",
-                                  background: T.rowCardBg,
-                                  border: "1px solid " + T.rowCardBorder
-                                },
-                                children: [
-                                  (0, t.jsxs)("div", {
-                                    style: { display: "flex", justifyContent: "space-between", fontSize: "0.69rem", gap: "0.35rem" },
-                                    children: [
-                                      (0, t.jsx)("span", {
-                                        style: { color: T.textPrimary, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-                                        children: (idx + 1) + ". " + prs.shortName + " ➔"
-                                      }),
-                                      (0, t.jsxs)("span", {
-                                        style: { flexShrink: 0, fontWeight: 800, color: T.ctText },
-                                        children: [z(prs.ct), " LP ", (0, t.jsx)("span", { style: { color: T.ccText, fontWeight: 700 }, children: "(CC: " + z(prs.cc) + ")" })]
-                                      })
-                                    ]
-                                  }),
-                                  (0, t.jsx)("div", {
-                                    style: { height: 5, borderRadius: 999, background: T.trackBg, overflow: "hidden" },
-                                    children: (0, t.jsx)("div", {
-                                      style: { width: (prs.ct > 0 ? pct : 0) + "%", height: "100%", borderRadius: 999, background: prs.color }
-                                    })
-                                  })
-                                ]
-                              });
-                            })
-                          })
-                        )
-                      )
-                    ]
-                  })
-                ]
-              }) : null,
-
-              // Action Buttons at bottom of Drilldown Panel
-              (0, t.jsxs)("div", {
-                style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem", marginTop: "auto" },
-                children: [
-                  (0, t.jsx)("button", {
-                    type: "button",
-                    title: "Buka halaman Daftar Laporan Polisi sesuai filter aktif pada Peta Kejahatan",
-                    onClick: () => {
-                      const sp = new URLSearchParams();
-                      if (ee) sp.set("from", ee);
-                      if (et) sp.set("to", et);
-                      if (kelompokFilter && kelompokFilter !== "SEMUA") sp.set("kelompok", kelompokFilter);
-                      if (drillLevel === 3 && selectedMabesUnit?.nama) {
-                        sp.set("satker", selectedMabesUnit.nama);
-                      } else if (drillLevel === 2 && selectedPolsek?.nama) {
-                        sp.set("satker", selectedPolsek.nama);
-                      } else if (drillLevel === 2 && selectedPolres?.nama) {
-                        sp.set("satker", selectedPolres.nama);
-                      } else if (drillLevel >= 1 && selectedRegion?.polda) {
-                        sp.set("polda", selectedRegion.polda);
-                      }
-                      if (activeKelompokCrime && activeKelompokCrime !== "SEMUA") sp.set("kelompok_kejahatan", activeKelompokCrime);
-                      if (activeTipidCrime && activeTipidCrime !== "SEMUA") sp.set("tipid", activeTipidCrime);
-                      if (selectedCrimeNames.length > 0) sp.set("jenis_kejahatan", selectedCrimeNames.join(","));
-                      else if (crimeFilter && crimeFilter !== "SEMUA") sp.set("crime", crimeFilter);
-                      const qs = sp.toString();
-                      e.push("/cms/laporan-polisi" + (qs ? ("?" + qs) : ""));
-                    },
-                    style: {
-                      padding: "0.5rem 0.65rem",
-                      borderRadius: 9,
-                      border: "1px solid " + T.ctBorder,
-                      background: T.ctBg,
-                      color: T.ctText,
-                      fontSize: "0.73rem",
-                      fontWeight: 800,
-                      cursor: "pointer"
-                    },
-                    children: "Lihat Daftar LP"
-                  }),
-                  (0, t.jsx)("button", {
-                    type: "button",
-                    title: "Buka halaman matriks lengkap Kinerja Perkara sesuai filter aktif",
-                    onClick: () => {
-                      const sp = new URLSearchParams();
-                      if (ee) sp.set("from", ee);
-                      if (et) sp.set("to", et);
-                      if (kelompokFilter && kelompokFilter !== "SEMUA") sp.set("kelompok", kelompokFilter);
-                      if (drillLevel >= 1 && selectedRegion?.polda) sp.set("polda", selectedRegion.polda);
-                      const qs = sp.toString();
-                      e.push("/cms/report/kinerja-perkara" + (qs ? ("?" + qs) : ""));
-                    },
-                    style: {
-                      padding: "0.5rem 0.65rem",
-                      borderRadius: 9,
-                      border: "1px solid " + T.accentBorder,
-                      background: T.accentBg,
-                      color: T.accentText,
-                      fontSize: "0.73rem",
-                      fontWeight: 800,
-                      cursor: "pointer"
-                    },
-                    children: "Kinerja Perkara"
-                  })
-                ]
-              })
-            ]
-          })
-        ]
-      }),
-
-      // 2. 4 Concise KPI Summary Cards (Positioned below Map + Right Panel)
-      (0, t.jsxs)("div", {
-        className: "cas-peta-kpi-grid",
-        children: [
-          {
-            title: "Crime Total (CT): Total Laporan Polisi yang tercatat pada periode terpilih.",
-            label: "Total LP (CT)",
-            value: isBusy ? "…" : z(stats.totalCT),
-            valueFontSize: "1.35rem",
-            color: "#ef4444",
-            bg: isDark ? "rgba(239,68,68,0.16)" : "#fef2f2",
-            icon: "pi-file",
-            note: periodLabel || "Periode Aktif",
-            rightBadge: isScopedUser
-              ? scopeSatkerShort
-              : ((petaData ? Number(petaData.ct_today || 0) : (canSyncWithMainDash ? Number(l?.ct_today || 0) : 0)) > 0
-                ? "+" + z(petaData ? petaData.ct_today : l?.ct_today) + " Hari Ini"
-                : (hasCustomPetaFilter ? "Sesuai Filter" : "Nasional"))
-          },
-          {
-            title: isScopedUser
-              ? ("Cakupan Wilayah Hukum (Wilkum) Satker + Jajaran: " + scopeSatkerShort + " (" + scopePoldaNama + ")")
-              : "Wilayah Hukum (Wilkum) Polda dengan jumlah Laporan Polisi (CT) tertinggi secara nasional.",
-            label: isScopedUser ? "CAKUPAN WILKUM" : "Wilkum Tertinggi",
-            value: isBusy ? "…" : (isScopedUser ? scopeSatkerShort : (stats.topHotspot ? (z(stats.topHotspot.ct) + " LP") : "0 LP")),
-            valueFontSize: isScopedUser ? "0.78rem" : "1.35rem",
-            color: "#f97316",
-            bg: isDark ? "rgba(249,115,22,0.16)" : "#fff7ed",
-            icon: isScopedUser ? "pi-shield" : "pi-bolt",
-            note: isScopedUser
-              ? ("Wilkum " + abbrSatkerName(scopePoldaNama.replace(/^Wilkum\s+/i, ""), false))
-              : (stats.topHotspot ? String(stats.topHotspot.polda || "-").replace(/^Polda\s+Polda\s+/i, "Polda ") : "-"),
-            rightBadge: isScopedUser
-              ? (specificSatkerKey === "ALL" ? "Satker + Jajaran" : "Sesuai Filter")
-              : (stats.topHotspot ? (stats.topHotspot.sharePct.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "% Nasional") : "0% Nasional")
-          },
-          {
-            title: "Crime Clearance (CC): Total perkara selesai beserta persentase penyelesaian (CR%).",
-            label: "Perkara Selesai (CC)",
-            value: isBusy ? "…" : z(stats.totalCC),
-            valueFontSize: "1.35rem",
-            color: "#16a34a",
-            bg: isDark ? "rgba(22,163,74,0.16)" : "#f0fdf4",
-            icon: "pi-check-circle",
-            note: "Aktual + Tunggakan",
-            rightBadge: "CR " + stats.avgCR.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%"
-          },
-          {
-            title: isScopedUser
-              ? ("Clearance Rate (CR) & Perkara Belum Selesai pada Cakupan Satker " + scopeSatkerShort + " + Jajaran")
-              : "Cakupan Wilayah Hukum (Wilkum) Polri: 36 Wilkum Polda (termasuk Wilkum Lintas Provinsi seperti Polda Metro Jaya & Polda Papua) + Mabes Polri.",
-            label: isScopedUser ? "Clearance Rate (CR)" : "Cakupan Wilkum",
-            value: isBusy
-              ? "…"
-              : (isScopedUser
-                ? (stats.avgCR.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%")
-                : (stats.activeCount + " / " + stats.totalRegions)),
-            valueFontSize: "1.35rem",
-            color: "#b91c1c",
-            bg: isDark ? "rgba(185, 28, 28,0.16)" : "rgba(185, 28, 28, 0.08)",
-            icon: isScopedUser ? "pi-chart-line" : "pi-map",
-            note: isScopedUser
-              ? ("Belum Selesai: " + z(Math.max(0, stats.totalCT - stats.totalCC)) + " LP")
-              : "36 Wilkum Polda + Mabes",
-            rightBadge: isScopedUser
-              ? scopeSatkerShort
-              : (drillLevel === 3 ? "Mabes Polri" : drillLevel === 0 ? "Level Nasional" : drillLevel === 1 ? "Level Polres" : "Level Polsek")
-          }
-        ].map((card, cIdx) => (0, t.jsxs)("div", {
-          key: cIdx,
-          className: "dash-hero-card",
-          title: card.title,
-          style: {
-            "--dash-accent": card.color,
-            height: "78px",
-            minHeight: "78px",
-            maxHeight: "78px",
-            padding: "0.68rem 0.78rem",
-            display: "flex",
-            flexDirection: "row",
-            flexWrap: "nowrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "0.42rem",
-            boxSizing: "border-box",
-            overflow: "hidden"
-          },
-          children: [
-            (0, t.jsxs)("div", {
-              style: { display: "flex", alignItems: "center", gap: "0.52rem", minWidth: 0, flex: "1 1 auto", overflow: "hidden" },
-              children: [
-                (0, t.jsx)("span", {
-                  className: "dash-icon-badge",
-                  style: {
-                    background: card.bg,
-                    width: "2.05rem",
-                    height: "2.05rem",
-                    borderRadius: 6,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0
-                  },
-                  children: (0, t.jsx)("i", { className: "pi " + card.icon, style: { color: card.color, fontSize: "0.92rem" } })
-                }),
-                (0, t.jsxs)("div", {
-                  style: { minWidth: 0, display: "flex", flexDirection: "column", gap: "0.14rem", overflow: "hidden" },
-                  children: [
-                    (0, t.jsx)("div", {
-                      className: "dash-hero-label",
-                      style: {
-                        marginTop: 0,
-                        fontSize: "0.68rem",
-                        fontWeight: 800,
-                        lineHeight: 1.2,
-                        textTransform: "uppercase",
-                        letterSpacing: "0.02em",
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis"
-                      },
-                      children: card.label
-                    }),
-                    (0, t.jsx)("div", {
-                      className: "dash-hero-note",
-                      style: {
-                        marginTop: 0,
-                        fontSize: "0.68rem",
-                        opacity: 0.84,
-                        lineHeight: 1.2,
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis"
-                      },
-                      title: card.note,
-                      children: card.note
-                    })
-                  ]
-                })
-              ]
-            }),
-            (0, t.jsxs)("div", {
-              style: {
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "flex-end",
-                justifyContent: "center",
-                gap: "0.22rem",
-                flexShrink: 0,
-                marginLeft: "auto"
-              },
-              children: [
-                (0, t.jsx)("div", {
-                  className: "dash-hero-value",
-                  style: {
-                    color: card.color,
-                    fontSize: card.valueFontSize,
-                    fontWeight: 800,
-                    lineHeight: 1.15,
-                    marginTop: 0,
-                    whiteSpace: "nowrap"
-                  },
-                  children: card.value
-                }),
-                card.rightBadge && (0, t.jsx)("span", {
-                  style: {
-                    fontSize: "0.63rem",
-                    fontWeight: 700,
-                    padding: "0.12rem 0.48rem",
-                    borderRadius: "6px",
-                    background: "rgba(185, 28, 28, 0.11)",
-                    color: card.color,
-                    border: "1px solid rgba(185, 28, 28, 0.28)",
-                    whiteSpace: "nowrap",
-                    lineHeight: 1.2
-                  },
-                  children: card.rightBadge
-                })
-              ]
-            })
-          ]
-        }))
       }),
 
       // 3. Clean Theme-Harmonized Operational Filter & Control Bar (Positioned below Map & KPI Summary Cards)
@@ -8298,7 +6481,7 @@ function CasPetaKejahatanView({
                   }),
                   petaLoading && (0, t.jsx)("span", {
                     style: { fontSize: "0.68rem", fontWeight: 800, color: T.accentText, padding: "0.2rem 0.45rem", borderRadius: 6, background: T.accentBg, whiteSpace: "nowrap" },
-                    children: "⏳ Memuat…"
+                    children: "Memuat…"
                   }),
                   (0, t.jsxs)("button", {
                     type: "button",
@@ -8309,8 +6492,8 @@ function CasPetaKejahatanView({
                       fontSize: "0.75rem",
                       fontWeight: 700,
                       borderRadius: 6,
-                      background: "#ef4444",
-                      border: "1px solid #ef4444",
+                      background: "#b91c1c",
+                      border: "1px solid #b91c1c",
                       color: "#ffffff",
                       flex: "0 0 auto",
                       whiteSpace: "nowrap",
@@ -8369,8 +6552,8 @@ function CasPetaKejahatanView({
                   [
                     { id: "ct", label: "Sebaran LP (CT)", tip: "Tampilkan intensitas berdasarkan jumlah Laporan Polisi (Crime Total)", bg: T.ctBg, border: T.ctBorder, color: T.ctText },
                     { id: "cr", label:"Rasio Selesai (CR%)", tip: "Tampilkan capaian persentase penyelesaian perkara (Clearance Rate)", bg: T.crBg, border: T.crBorder, color: T.crText },
-                    { id: "cc", label: "✅ Perkara Selesai (CC)", tip: "Tampilkan jumlah perkara yang telah diselesaikan (Crime Clearance)", bg: T.ccBg, border: T.ccBorder, color: T.ccText },
-                    { id: "cp_tunggakan", label: "⏳ Dalam Proses (CP)", tip: "Tampilkan jumlah tindak pidana dalam proses (CP = Crime Processed) & Tunggakan (CA = CT - CC)", bg: T.warnBg, border: T.warnBorder, color: T.warnText }
+                    { id: "cc", label: "Perkara Selesai (CC)", tip: "Tampilkan jumlah perkara yang telah diselesaikan (Crime Clearance)", bg: T.ccBg, border: T.ccBorder, color: T.ccText },
+                    { id: "cp_tunggakan", label: "Dalam Proses (CP)", tip: "Tampilkan jumlah tindak pidana dalam proses (CP = Crime Processed) & Tunggakan (CA = CT - CC)", bg: T.warnBg, border: T.warnBorder, color: T.warnText }
                   ].map(m => {
                     const active = vizMode === m.id;
                     return (0, t.jsx)("button", {
@@ -8619,6 +6802,1735 @@ function CasPetaKejahatanView({
         ]
       }),
 
+      // 2. Stitch Connected Editorial KPI Metric Ribbon (4-Cell Hairline Rail — Zero AI Icon Boxes)
+      (0, t.jsx)("div", {
+        className: "cas-peta-kpi-ribbon",
+        children: [
+          {
+            title: "Crime Total (CT): Total Laporan Polisi tercatat pada periode terpilih.",
+            label: "Total LP (CT)",
+            value: isBusy ? "—" : z(stats.totalCT),
+            accent: "#dc2626",
+            tone: "crimson",
+            note: periodLabel || "Periode Aktif",
+            chip: isScopedUser
+              ? scopeSatkerShort
+              : ((petaData ? Number(petaData.ct_today || 0) : (canSyncWithMainDash ? Number(l?.ct_today || 0) : 0)) > 0
+                ? "+" + z(petaData ? petaData.ct_today : l?.ct_today) + " Hari Ini"
+                : (hasCustomPetaFilter ? "Filter Aktif" : "Nasional"))
+          },
+          {
+            title: isScopedUser
+              ? ("Cakupan Wilkum Satker + Jajaran: " + scopeSatkerShort)
+              : "Wilayah Hukum Polda dengan jumlah Laporan Polisi tertinggi.",
+            label: isScopedUser ? "Cakupan Wilkum" : "Wilkum Tertinggi",
+            value: isBusy ? "—" : (isScopedUser ? scopeSatkerShort : (stats.topHotspot ? (z(stats.topHotspot.ct) + " LP") : "0 LP")),
+            accent: "#ca8a04",
+            tone: "gold",
+            note: isScopedUser
+              ? abbrSatkerName(scopePoldaNama.replace(/^Wilkum\s+/i, ""), false)
+              : (stats.topHotspot ? String(stats.topHotspot.polda || "-").replace(/^Polda\s+Polda\s+/i, "Polda ") : "-"),
+            chip: isScopedUser
+              ? (specificSatkerKey === "ALL" ? "Satker + Jajaran" : "Filter Aktif")
+              : (stats.topHotspot ? (stats.topHotspot.sharePct.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "% Nasional") : "0%")
+          },
+          {
+            title: "Crime Clearance (CC): Total perkara selesai beserta rasio penyelesaian (CR%).",
+            label: "Perkara Selesai (CC)",
+            value: isBusy ? "—" : z(stats.totalCC),
+            accent: "#16a34a",
+            tone: "emerald",
+            note: "Aktual + Tunggakan",
+            chip: "CR " + stats.avgCR.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%"
+          },
+          {
+            title: isScopedUser
+              ? ("Clearance Rate (CR) & belum selesai: " + scopeSatkerShort)
+              : "Cakupan 36 Wilayah Hukum Polda + Mabes Polri.",
+            label: isScopedUser ? "Clearance Rate (CR)" : "Cakupan Wilkum",
+            value: isBusy
+              ? "—"
+              : (isScopedUser
+                ? (stats.avgCR.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%")
+                : (stats.activeCount + " / " + stats.totalRegions)),
+            accent: T.textPrimary,
+            tone: "neutral",
+            note: isScopedUser
+              ? ("Belum Selesai: " + z(Math.max(0, stats.totalCT - stats.totalCC)) + " LP")
+              : "36 Polda + Mabes",
+            chip: isScopedUser
+              ? scopeSatkerShort
+              : (drillLevel === 3 ? "Mabes Polri" : drillLevel === 0 ? "Nasional" : drillLevel === 1 ? "Polres" : "Polsek")
+          }
+        ].map((card, cIdx) => (0, t.jsxs)("div", {
+          key: cIdx,
+          className: "cas-peta-metric-cell is-" + card.tone,
+          title: card.title,
+          children: [
+            (0, t.jsxs)("div", {
+              className: "cas-peta-metric-top",
+              children: [
+                (0, t.jsxs)("span", {
+                  className: "cas-peta-metric-label",
+                  children: [
+                    (0, t.jsx)("span", { className: "cas-peta-metric-dot", style: { background: card.accent } }),
+                    card.label
+                  ]
+                }),
+                card.chip && (0, t.jsx)("span", {
+                  className: "cas-peta-metric-chip tabular-nums",
+                  children: card.chip
+                })
+              ]
+            }),
+            (0, t.jsx)("div", {
+              className: "cas-peta-metric-val tabular-nums",
+              style: { color: card.tone === "neutral" ? T.textPrimary : card.accent },
+              children: card.value
+            }),
+            (0, t.jsx)("div", {
+              className: "cas-peta-metric-note",
+              title: card.note,
+              children: card.note
+            })
+          ]
+        }))
+      }),
+
+      // 1. Interactive Map Canvas + Right Side Drilldown Panel (Positioned directly at the very top)
+      (0, t.jsxs)("div", {
+        className: "cas-peta-grid",
+        children: [
+          // Left Column: Map Canvas Card (Stretches 100% of column height with ZERO top/bottom white space!)
+          (0, t.jsxs)("div", {
+            className: "cms-card cas-peta-map-card",
+            style: {
+              padding: "0.9rem",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "flex-start",
+              gap: "0.55rem",
+              background: T.cardBg,
+              border: "1px solid " + T.cardBorder,
+              borderRadius: 12,
+              boxShadow: T.cardShadow,
+              overflow: "hidden",
+              position: "relative",
+              minHeight: isFullPage ? "68vh" : "39rem"
+            },
+            children: [
+              // Interactive 4-Mode Map Breadcrumb & Back Bar
+              (0, t.jsxs)("div", {
+                style: {
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: "0.45rem",
+                  zIndex: 2
+                },
+                children: [
+                  // Breadcrumb Pills: Nasional -> Polda -> Polres -> Polsek (or Mabes Polri)
+                  (0, t.jsxs)("div", {
+                    style: { display: "flex", alignItems: "center", gap: "0.32rem", flexWrap: "wrap" },
+                    children: [
+                      (drillLevel > 0 || zoom > 1.05 || selectedHotspot) && (0, t.jsx)("button", {
+                        type: "button",
+                        onClick: handleStepBack,
+                        title: "Kembali ke tingkat sebelumnya",
+                        style: {
+                          padding: "0.24rem 0.58rem",
+                          borderRadius: 7,
+                          border: "1px solid " + T.accentBorder,
+                          background: T.accentBg,
+                          color: T.accentText,
+                          fontSize: "0.72rem",
+                          fontWeight: 800,
+                          cursor: "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "0.25rem"
+                        },
+                        children: "← Kembali"
+                      }),
+                      (0, t.jsx)("button", {
+                        type: "button",
+                        onClick: handleResetNasional,
+                        style: {
+                          padding: "0.24rem 0.56rem",
+                          borderRadius: 6,
+                          border: "1px solid " + ((drillLevel === 0 || (isScopedUser && !isScopedBareskrim)) ? T.accentBorder : T.btnBorder),
+                          background: (drillLevel === 0 || (isScopedUser && !isScopedBareskrim)) ? T.accentBg : T.subCardBg,
+                          color: (drillLevel === 0 || (isScopedUser && !isScopedBareskrim)) ? T.accentText : T.textSecondary,
+                          fontSize: "0.72rem",
+                          fontWeight: 800,
+                          cursor: "pointer"
+                        },
+                        children: (isScopedUser && !isScopedBareskrim)
+                          ? ("Cakupan: " + scopeSatkerShort + " + Jajaran")
+                          : "Nasional (36 Polda)"
+                      }),
+                      drillLevel === 3 && (0, t.jsxs)(t.Fragment, {
+                        children: [
+                          (0, t.jsx)("span", { style: { color: T.textSubtle, fontSize: "0.75rem", fontWeight: 700 }, children: "›" }),
+                          (0, t.jsx)("span", {
+                            style: {
+                              padding: "0.24rem 0.58rem",
+                              borderRadius: 6,
+                              border: "1px solid #f59e0b",
+                              background: T.warnBg,
+                              color: T.warnText,
+                              fontSize: "0.72rem",
+                              fontWeight: 800
+                            },
+                            children: "Titik Kantor Mabes / Bareskrim Polri" + (selectedMabesUnit ? (" — " + selectedMabesUnit.shortName) : "")
+                          })
+                        ]
+                      }),
+                      drillLevel >= 1 && drillLevel !== 3 && selectedRegion && (0, t.jsxs)(t.Fragment, {
+                        children: [
+                          (0, t.jsx)("span", { style: { color: T.textSubtle, fontSize: "0.75rem", fontWeight: 700 }, children: "›" }),
+                          (0, t.jsx)("button", {
+                            type: "button",
+                            onClick: () => handleSelectPoldaAndZoom(selectedRegion),
+                            style: {
+                              padding: "0.24rem 0.56rem",
+                              borderRadius: 6,
+                              border: "1px solid " + (drillLevel === 1 ? T.warnBorder : T.btnBorder),
+                              background: drillLevel === 1 ? T.warnBg : T.subCardBg,
+                              color: drillLevel === 1 ? T.warnText : T.textSecondary,
+                              fontSize: "0.72rem",
+                              fontWeight: 800,
+                              cursor: "pointer"
+                            },
+                            children:"Wilkum " + selectedRegion.polda
+                          })
+                        ]
+                      }),
+                      drillLevel === 2 && selectedPolres && (0, t.jsxs)(t.Fragment, {
+                        children: [
+                          (0, t.jsx)("span", { style: { color: T.textSubtle, fontSize: "0.75rem", fontWeight: 700 }, children: "›" }),
+                          (0, t.jsx)("button", {
+                            type: "button",
+                            onClick: () => handleSelectPolresAndZoom(selectedPolres),
+                            style: {
+                              padding: "0.24rem 0.56rem",
+                              borderRadius: 6,
+                              border: "1px solid " + (!selectedPolsek ? T.ctBorder : T.btnBorder),
+                              background: !selectedPolsek ? T.ctBg : T.subCardBg,
+                              color: !selectedPolsek ? T.ctText : T.textSecondary,
+                              fontSize: "0.72rem",
+                              fontWeight: 800,
+                              cursor: "pointer"
+                            },
+                            children:"Wilkum " + formatFullWilkumSatkerName(selectedPolres.nama)
+                          })
+                        ]
+                      }),
+                      drillLevel === 2 && selectedPolsek && (0, t.jsxs)(t.Fragment, {
+                        children: [
+                          (0, t.jsx)("span", { style: { color: T.textSubtle, fontSize: "0.75rem", fontWeight: 700 }, children: "›" }),
+                          (0, t.jsx)("span", {
+                            style: {
+                              padding: "0.24rem 0.56rem",
+                              borderRadius: 6,
+                              border: "1px solid " + T.ctBorder,
+                              background: T.ctBg,
+                              color: T.ctText,
+                              fontSize: "0.72rem",
+                              fontWeight: 800
+                            },
+                            children: "Wilkum " + formatFullWilkumSatkerName(selectedPolsek.nama) + " (Kec. " + formatFullWilkumSatkerName(cleanPolsekKecName(selectedPolsek.nama)) + ")"
+                          })
+                        ]
+                      }),
+                      selectedHotspot && (0, t.jsxs)(t.Fragment, {
+                        children: [
+                          (0, t.jsx)("span", { style: { color: T.textSubtle, fontSize: "0.75rem", fontWeight: 700 }, children: "›" }),
+                          (0, t.jsx)("span", {
+                            style: {
+                              padding: "0.24rem 0.56rem",
+                              borderRadius: 6,
+                              border: "1px solid #ef4444",
+                              background: T.ctBg,
+                              color: T.ctText,
+                              fontSize: "0.71rem",
+                              fontWeight: 800
+                            },
+                            children: "TKP #" + (selectedHotspot.rank || 1) + ": " + String(selectedHotspot.tkp_label || "").slice(0, 28)
+                          })
+                        ]
+                      })
+                    ]
+                  }),
+
+                  (0, t.jsx)("span", {
+                    style: { fontSize: "0.69rem", color: T.textMuted, fontWeight: 600 },
+                    children: drillLevel === 3
+                      ? "Mabes / Bareskrim Polri · Klik pin untuk detail"
+                      : drillLevel === 0
+                      ? "Klik wilayah Polda atau titik TKP"
+                      : drillLevel === 1
+                      ? "Klik Polres atau titik TKP untuk rincian Polsek"
+                      : "Klik Polsek atau titik TKP untuk detail LP"
+                  })
+                ]
+              }),
+
+              // Main Map Viewport: Locked height so right-panel list growth never stretches the map
+              isGoogleEmbedMode ? (
+                (0, t.jsxs)("div", {
+                  className: "cas-peta-map-box",
+                  style: {
+                    position: "relative",
+                    width: "100%",
+                    flex: "0 0 auto",
+                    flexShrink: 0,
+                    minHeight: isFullPage ? "66vh" : "460px",
+                    height: isFullPage ? "66vh" : "clamp(460px, calc(100vh - 220px), 600px)",
+                    maxHeight: isFullPage ? "78vh" : "600px",
+                    borderRadius: 10,
+                    overflow: "hidden",
+                    border: "1px solid " + T.mapBorder,
+                    background: isDark ? "#0a0a0c" : "rgba(202, 138, 4, 0.12)"
+                  },
+                  children: [
+                    (0, t.jsx)("iframe", {
+                      key: gmapsEmbedInfo.q,
+                      title: gmapsEmbedInfo.title,
+                      src: "https://maps.google.com/maps?q=" + encodeURIComponent(gmapsEmbedInfo.q) + "&hl=id&z=" + gmapsEmbedInfo.z + "&output=embed",
+                      style: { width: "100%", height: "100%", minHeight: isFullPage ? "66vh" : "460px", border: 0, display: "block" },
+                      loading: "lazy",
+                      referrerPolicy: "no-referrer-when-downgrade"
+                    }),
+                    // Top-Left Query Pill on Google Maps Native Embed
+                    (0, t.jsxs)("div", {
+                      style: {
+                        position: "absolute",
+                        top: 10,
+                        left: 10,
+                        zIndex: 10,
+                        background: T.tooltipBg,
+                        backdropFilter: "blur(8px)",
+                        border: "1px solid " + T.tooltipBorder,
+                        borderRadius: 8,
+                        padding: "0.35rem 0.65rem",
+                        fontSize: "0.7rem",
+                        fontWeight: 800,
+                        color: T.textPrimary,
+                        boxShadow: "0 4px 14px rgba(15,23,42,0.18)"
+                      },
+                      children: [
+                        (0, t.jsx)("span", { style: { color: "#ea4335", marginRight: "0.3rem" }, children: "●" }),
+                        gmapsEmbedInfo.title
+                      ]
+                    }),
+                    // Bottom-Left Crime Data Overlay on Google Maps Native Embed
+                    activeTip && (0, t.jsxs)("div", {
+                      style: {
+                        position: "absolute",
+                        left: 10,
+                        bottom: 10,
+                        zIndex: 10,
+                        background: T.tooltipBg,
+                        backdropFilter: "blur(8px)",
+                        border: "1px solid " + T.tooltipBorder,
+                        borderRadius: 10,
+                        padding: "0.52rem 0.72rem",
+                        color: T.textPrimary,
+                        fontSize: "0.72rem",
+                        boxShadow: "0 10px 25px rgba(15,23,42,0.22)",
+                        maxWidth: "330px"
+                      },
+                      children: [
+                        (0, t.jsx)("div", {
+                          style: { fontWeight: 800, color: T.accentText, fontSize: "0.78rem", marginBottom: "0.18rem" },
+                          children: activeTip.nama || activeTip.polda
+                        }),
+                        activeTip.makoAddr && (0, t.jsx)("div", {
+                          style: { fontSize: "0.66rem", color: T.textMuted, marginBottom: "0.22rem" },
+                          children: "" + activeTip.makoAddr
+                        }),
+                        (0, t.jsxs)("div", {
+                          className: "tabular-nums",
+                          style: { display: "flex", gap: "0.55rem", flexWrap: "wrap", fontSize: "0.7rem" },
+                          children: [
+                            (0, t.jsxs)("span", { children: ["CT: ", (0, t.jsx)("strong", { style: { color: T.ctText }, children: z(activeTip.ct) }), " LP"] }),
+                            (0, t.jsxs)("span", { children: ["✅ CC: ", (0, t.jsx)("strong", { style: { color: T.ccText }, children: z(activeTip.cc) })] }),
+                            (0, t.jsxs)("span", { children: ["🛡️ CR: ", (0, t.jsx)("strong", { style: { color: T.crText }, children: Number(activeTip.cr || 0).toFixed(1) + "%" })] })
+                          ]
+                        })
+                      ]
+                    })
+                  ]
+                })
+              ) : isGoogleTileMode ? (
+                (0, t.jsxs)("div", {
+                  style: {
+                    position: "relative",
+                    width: "100%",
+                    flex: "0 0 auto",
+                    flexShrink: 0,
+                    display: "flex",
+                    flexDirection: "column",
+                    minHeight: isFullPage ? "66vh" : "460px",
+                    height: isFullPage ? "66vh" : "clamp(460px, calc(100vh - 220px), 600px)",
+                    maxHeight: isFullPage ? "78vh" : "600px"
+                  },
+                  children: [
+                    (0, t.jsx)("div", {
+                      ref: leafletContainerRef,
+                      className: "cas-peta-map-box",
+                      style: {
+                        flex: "0 0 auto",
+                        flexShrink: 0,
+                        width: "100%",
+                        height: "100%",
+                        minHeight: isFullPage ? "66vh" : "460px",
+                        borderRadius: 10,
+                        overflow: "hidden",
+                        border: "1px solid " + T.mapBorder,
+                        background: isDark ? "#0a0a0c" : "rgba(202, 138, 4, 0.12)"
+                      }
+                    }),
+                    // Status Pill for GeoJSON Wilkum Polygon Boundary Overlay & Active Crime Heatmap
+                    (0, t.jsx)("div", {
+                      style: {
+                        position: "absolute",
+                        top: 10,
+                        right: 10,
+                        maxWidth: "calc(100% - 62px)",
+                        zIndex: 6,
+                        background: T.tooltipBg,
+                        backdropFilter: "blur(8px)",
+                        border: "1px solid " + (drillLevel === 3 ? "#f59e0b" : "#ea4335"),
+                        borderRadius: 8,
+                        padding: "0.3rem 0.6rem",
+                        fontSize: "0.68rem",
+                        fontWeight: 800,
+                        color: T.textPrimary,
+                        boxShadow: "0 4px 12px rgba(15,23,42,0.16)",
+                        pointerEvents: "none"
+                      },
+                      children: drillLevel === 3
+                        ? "Titik Koordinat Kantor Bareskrim Polri (Tanpa Poligon Wilayah)"
+                        : drillLevel === 0
+                        ? ("Heatmap Titik Rawan LP: " + (crimeFilter !== "SEMUA" ? activeCrimeMeta.label : "36 Wilkum Polda & TKP Nasional"))
+                        : wilkumGeoLoading
+                        ? "⏳ Memuat irisan batas Wilkum Google Maps…"
+                        : wilkumGeoJson
+                        ? ("✅ Irisan Peta & Heatmap TKP: " + (wilkumGeoJson.label || "Batas Wilkum Aktif"))
+                        : ("🛡️ Wilkum " + (drillLevel === 2 && selectedPolres ? formatFullWilkumSatkerName(selectedPolres.nama) : (selectedRegion?.polda || "Aktif")))
+                    })
+                  ]
+                })
+              ) : (
+                (0, t.jsxs)("div", {
+                  className: "cas-peta-map-box",
+                  onMouseDown: ev => {
+                    if (zoom <= 1) return;
+                    setIsDragging(true);
+                    dragStartRef.current = { x: ev.clientX, y: ev.clientY, panX: pan.x, panY: pan.y, moved: false };
+                  },
+                  onMouseMove: ev => {
+                    if (!isDragging) return;
+                    const dx = ev.clientX - dragStartRef.current.x;
+                    const dy = ev.clientY - dragStartRef.current.y;
+                    if (Math.hypot(dx, dy) > 4) dragStartRef.current.moved = true;
+                    setPan({ x: dragStartRef.current.panX + dx, y: dragStartRef.current.panY + dy });
+                  },
+                  onMouseUp: () => setIsDragging(false),
+                  onMouseLeave: () => { setIsDragging(false); setHoveredItem(null); },
+                  style: {
+                    position: "relative",
+                    width: "100%",
+                    flex: "1 1 auto",
+                    minHeight: isFullPage ? "56vh" : "375px",
+                    borderRadius: 10,
+                    overflow: "hidden",
+                    background: T.mapOcean,
+                    border: "1px solid " + T.mapBorder,
+                    cursor: zoom > 1 ? (isDragging ? "grabbing" : "grab") : "default",
+                    userSelect: "none"
+                  },
+                  children: [
+                    (0, t.jsxs)("svg", {
+                      viewBox: "0 0 1200 470",
+                      preserveAspectRatio: "xMidYMid meet",
+                      style: { width: "100%", height: "100%", display: "block" },
+                      children: [
+                        (0, t.jsxs)("defs", {
+                          children: [
+                            (0, t.jsxs)("radialGradient", {
+                              id: "cas-therm-hotspot",
+                              cx: "50%", cy: "50%", r: "50%",
+                              children: [
+                                (0, t.jsx)("stop", { offset: "0%", stopColor: "#ef4444", stopOpacity: isDark ? "0.75" : "0.42" }),
+                                (0, t.jsx)("stop", { offset: "50%", stopColor: "#f97316", stopOpacity: isDark ? "0.35" : "0.18" }),
+                                (0, t.jsx)("stop", { offset: "100%", stopColor: "#ef4444", stopOpacity: "0" })
+                              ]
+                            }),
+                            (0, t.jsxs)("radialGradient", {
+                              id: "cas-therm-high",
+                              cx: "50%", cy: "50%", r: "50%",
+                              children: [
+                                (0, t.jsx)("stop", { offset: "0%", stopColor: "#f97316", stopOpacity: isDark ? "0.65" : "0.36" }),
+                                (0, t.jsx)("stop", { offset: "55%", stopColor: "#eab308", stopOpacity: isDark ? "0.28" : "0.14" }),
+                                (0, t.jsx)("stop", { offset: "100%", stopColor: "#f97316", stopOpacity: "0" })
+                              ]
+                            }),
+                            (0, t.jsxs)("radialGradient", {
+                              id: "cas-therm-med",
+                              cx: "50%", cy: "50%", r: "50%",
+                              children: [
+                                (0, t.jsx)("stop", { offset: "0%", stopColor: "#eab308", stopOpacity: isDark ? "0.55" : "0.28" }),
+                                (0, t.jsx)("stop", { offset: "100%", stopColor: "#eab308", stopOpacity: "0" })
+                              ]
+                            }),
+                            (0, t.jsxs)("radialGradient", {
+                              id: "cas-therm-low",
+                              cx: "50%", cy: "50%", r: "50%",
+                              children: [
+                                (0, t.jsx)("stop", { offset: "0%", stopColor: "#10b981", stopOpacity: isDark ? "0.45" : "0.22" }),
+                                (0, t.jsx)("stop", { offset: "100%", stopColor: "#10b981", stopOpacity: "0" })
+                              ]
+                            })
+                          ]
+                        }),
+
+                        // Graticule Grid Lines
+                        (0, t.jsxs)("g", {
+                          opacity: isDark ? "0.2" : "0.28",
+                          children: [
+                            [100, 105, 110, 115, 120, 125, 130, 135, 140].map(lng => {
+                              const x = Math.round(((lng - 94.5) / 47.0) * 1140 + 30);
+                              return (0, t.jsxs)("g", {
+                                key: "lng_" + lng,
+                                children: [
+                                  (0, t.jsx)("line", { x1: x, y1: 0, x2: x, y2: 470, stroke: T.mapGridLine, strokeWidth: "0.6", strokeDasharray: "3,4" }),
+                                  (0, t.jsx)("text", { x: x + 3, y: 12, fill: T.mapGridText, fontSize: "8", fontWeight: "700", children: lng + "°BT" })
+                                ]
+                              });
+                            }),
+                            [5, 0, -5, -10].map(lat => {
+                              const y = Math.round(((6.5 - lat) / 18.0) * 430 + 25);
+                              const isEq = lat === 0;
+                              return (0, t.jsxs)("g", {
+                                key: "lat_" + lat,
+                                children: [
+                                  (0, t.jsx)("line", {
+                                    x1: 0, y1: y, x2: 1200, y2: y,
+                                    stroke: isEq ? "#f59e0b" : T.mapGridLine,
+                                    strokeWidth: isEq ? "0.9" : "0.6",
+                                    strokeDasharray: isEq ? "6,4" : "3,4"
+                                  }),
+                                  (0, t.jsx)("text", {
+                                    x: 8, y: y - 3,
+                                    fill: isEq ? "#d97706" : T.mapGridText,
+                                    fontSize: "8",
+                                    fontWeight: "700",
+                                    children: isEq ? "0° KHATULISTIWA" : (lat > 0 ? lat + "°LU" : Math.abs(lat) + "°LS")
+                                  })
+                                ]
+                              });
+                            })
+                          ]
+                        }),
+
+                        // Camera Transform Group (transformOrigin: 0 0 ensures exact pixel math!)
+                        (0, t.jsxs)("g", {
+                          transform: "translate(" + pan.x + "," + pan.y + ") scale(" + zoom + ")",
+                          style: { transformOrigin: "0 0", transition: isDragging ? "none" : "transform 360ms cubic-bezier(0.22, 1, 0.36, 1)" },
+                          children: [
+                            // Layer 1: 36 Wilkum Polda Polygons
+                            (0, t.jsx)("g", {
+                              children: mergedRegions.map(reg => {
+                                const st = getRegionStyle(reg);
+                                const isSel = drillLevel !== 3 && selectedRegion?.id === reg.id;
+                                const isDimmed = (pulauFilter !== "Semua" && reg.pulau !== pulauFilter) || (drillLevel >= 1 && !isSel);
+                                return (0, t.jsx)("path", {
+                                  d: reg.d,
+                                  fill: showThermal ? st.fill : T.mapZeroFill,
+                                  fillOpacity: isDimmed ? (isDark ? 0.22 : 0.35) : (showThermal ? (isSel ? 0.95 : 0.86) : 0.45),
+                                  stroke: isSel ? T.mapSelStroke : st.stroke,
+                                  strokeWidth: isSel ? (2.0 * invScale) : (1.0 * invScale),
+                                  className: "cas-map-prov-path",
+                                  onClick: ev => {
+                                    ev.stopPropagation();
+                                    if (dragStartRef.current.moved) return;
+                                    handleSelectPoldaAndZoom(reg);
+                                  },
+                                  onMouseEnter: () => setHoveredItem({ kind: "polda", ...reg })
+                                }, reg.id);
+                              })
+                            }),
+
+                            // Layer 2: Thermal Heatmap Glow Blobs
+                            showThermal && drillLevel !== 3 && (0, t.jsx)("g", {
+                              style: { pointerEvents: "none" },
+                              children: mergedRegions.map(reg => {
+                                if (reg.ct <= 0 && reg.cc <= 0) return null;
+                                if (pulauFilter !== "Semua" && reg.pulau !== pulauFilter) return null;
+                                if (drillLevel >= 1 && selectedRegion?.id !== reg.id) return null;
+                                const gradId = reg.level === "hotspot"
+                                  ? "url(#cas-therm-hotspot)"
+                                  : reg.level === "high"
+                                  ? "url(#cas-therm-high)"
+                                  : reg.level === "medium"
+                                  ? "url(#cas-therm-med)"
+                                  : "url(#cas-therm-low)";
+                                const rad = Math.round(20 + reg.ratioCT * 44);
+                                return (0, t.jsx)("circle", {
+                                  cx: reg.cx,
+                                  cy: reg.cy,
+                                  r: rad,
+                                  fill: gradId
+                                }, "therm_" + reg.id);
+                              })
+                            }),
+
+                            // Layer 3A: Level 0 (Nasional) Polda Markers & Labels + Gold Mabes Polri Star Marker
+                            drillLevel === 0 && (0, t.jsxs)("g", {
+                              children: [
+                                mergedRegions.map(reg => {
+                                  if (pulauFilter !== "Semua" && reg.pulau !== pulauFilter) return null;
+                                  const st = getRegionStyle(reg);
+                                  const isSel = selectedRegion?.id === reg.id;
+                                  const isTop5 = reg.ct > 0 && reg.rank <= 5;
+                                  const dotR = (isSel ? 5.8 : Math.max(3.2, 3.0 + reg.ratioCT * 3.8)) * invScale;
+                                  return (0, t.jsxs)("g", {
+                                    key: "polda_node_" + reg.id,
+                                    style: { cursor: "pointer" },
+                                    onClick: ev => {
+                                      ev.stopPropagation();
+                                      if (dragStartRef.current.moved) return;
+                                      handleSelectPoldaAndZoom(reg);
+                                    },
+                                    onMouseEnter: () => setHoveredItem({ kind: "polda", ...reg }),
+                                    children: [
+                                      showHotspotPins && (isTop5 || isSel) && (0, t.jsx)("circle", {
+                                        cx: reg.cx,
+                                        cy: reg.cy,
+                                        r: 13 * invScale,
+                                        fill: "none",
+                                        stroke: isSel ? T.mapSelStroke : st.badgeColor,
+                                        strokeWidth: 1.5 * invScale,
+                                        style: { animation: "casHotspotPulse 2s infinite" }
+                                      }),
+                                      showHotspotPins && (0, t.jsx)("circle", {
+                                        cx: reg.cx,
+                                        cy: reg.cy,
+                                        r: dotR,
+                                        fill: isSel ? "#b91c1c" : st.badgeColor,
+                                        stroke: "#ffffff",
+                                        strokeWidth: 1.3 * invScale
+                                      }),
+                                      showLabels && (reg.ct > 0 || isSel || zoom >= 1.5) && (0, t.jsxs)("g", {
+                                        transform: "translate(" + reg.cx + "," + (reg.cy - dotR - 3 * invScale) + ") scale(" + invScale + ")",
+                                        children: [
+                                          (0, t.jsx)("rect", {
+                                            x: -29,
+                                            y: -12,
+                                            width: 58,
+                                            height: 12,
+                                            rx: 3.5,
+                                            fill: isSel ? "#b91c1c" : T.labelPillBg,
+                                            stroke: isSel ? "#ffffff" : st.badgeColor,
+                                            strokeWidth: 0.8
+                                          }),
+                                          (0, t.jsx)("text", {
+                                            x: 0,
+                                            y: -3.5,
+                                            textAnchor: "middle",
+                                            fill: isSel ? "#ffffff" : T.labelPillText,
+                                            fontSize: "6.4",
+                                            fontWeight: "800",
+                                            children: reg.abbr.slice(0, 8) + (reg.ct > 0 ? " • " + st.text : "")
+                                          })
+                                        ]
+                                      })
+                                    ]
+                                  });
+                                }),
+                                // Special Gold Marker for Mabes Polri / Bareskrim Polri (Jl. Trunojoyo No. 3, Jakarta Selatan)
+                                (pulauFilter === "Semua" || pulauFilter === "Jawa") && (0, t.jsxs)("g", {
+                                  style: { cursor: "pointer" },
+                                  onClick: ev => {
+                                    ev.stopPropagation();
+                                    if (dragStartRef.current.moved) return;
+                                    handleSelectMabesAndZoom(mabesUnitNodes[0]);
+                                  },
+                                  onMouseEnter: () => setHoveredItem({ kind: "mabes", ...mabesSummary }),
+                                  children: [
+                                    showHotspotPins && (0, t.jsx)("circle", {
+                                      cx: mabesSummary.px,
+                                      cy: mabesSummary.py + 8 * invScale,
+                                      r: 6.2 * invScale,
+                                      fill: "#f59e0b",
+                                      stroke: "#ffffff",
+                                      strokeWidth: 1.5 * invScale
+                                    }),
+                                    showLabels && (0, t.jsxs)("g", {
+                                      transform: "translate(" + mabesSummary.px + "," + (mabesSummary.py + 21 * invScale) + ") scale(" + invScale + ")",
+                                      children: [
+                                        (0, t.jsx)("rect", {
+                                          x: -36,
+                                          y: -11,
+                                          width: 72,
+                                          height: 11.5,
+                                          rx: 3.5,
+                                          fill: "#fef3c7",
+                                          stroke: "#d97706",
+                                          strokeWidth: 0.9
+                                        }),
+                                        (0, t.jsx)("text", {
+                                          x: 0,
+                                          y: -3,
+                                          textAnchor: "middle",
+                                          fill: "#92400e",
+                                          fontSize: "6.1",
+                                          fontWeight: "800",
+                                          children: "⭐ MABES POLRI"
+                                        })
+                                      ]
+                                    })
+                                  ]
+                                })
+                              ]
+                            }),
+
+                            // Layer 3B: Level 1 (Polda Zoomed) -> Interactive Polres Pins at Real Kab/Kota & Mako Coords
+                            drillLevel === 1 && selectedRegion && (0, t.jsxs)("g", {
+                              children: [
+                                showHotspotPins && polresMapNodes.map((prs, idx) => (0, t.jsx)("line", {
+                                  key: "line_prs_" + idx,
+                                  x1: selectedRegion.bx || selectedRegion.cx,
+                                  y1: selectedRegion.by || selectedRegion.cy,
+                                  x2: prs.px,
+                                  y2: prs.py,
+                                  stroke: isDark ? "rgba(234, 179, 8,0.4)" : "rgba(185, 28, 28,0.4)",
+                                  strokeWidth: 0.9 * invScale,
+                                  strokeDasharray: (2 * invScale) + "," + (2 * invScale)
+                                })),
+                                polresMapNodes.map((prs, idx) => {
+                                  const rPin = Math.max(3.5, 3.5 + prs.ratio * 4.5) * invScale;
+                                  return (0, t.jsxs)("g", {
+                                    key: "prs_pin_" + (prs.kode || idx),
+                                    style: { cursor: "pointer" },
+                                    onClick: ev => {
+                                      ev.stopPropagation();
+                                      if (dragStartRef.current.moved) return;
+                                      handleSelectPolresAndZoom(prs);
+                                    },
+                                    onMouseEnter: () => setHoveredItem({ kind: "polres", polda: selectedRegion.polda, ...prs }),
+                                    children: [
+                                      showHotspotPins && idx < 3 && prs.ct > 0 && (0, t.jsx)("circle", {
+                                        cx: prs.px,
+                                        cy: prs.py,
+                                        r: rPin * 2.1,
+                                        fill: prs.color,
+                                        fillOpacity: 0.25
+                                      }),
+                                      showHotspotPins && (0, t.jsx)("circle", {
+                                        cx: prs.px,
+                                        cy: prs.py,
+                                        r: rPin,
+                                        fill: prs.color,
+                                        stroke: "#ffffff",
+                                        strokeWidth: 1.3 * invScale
+                                      }),
+                                      showLabels && (0, t.jsxs)("g", {
+                                        transform: "translate(" + prs.px + "," + (prs.py - rPin - 2.5 * invScale) + ") scale(" + invScale + ")",
+                                        children: [
+                                          (0, t.jsx)("rect", {
+                                            x: -38,
+                                            y: -12,
+                                            width: 76,
+                                            height: 12,
+                                            rx: 3.5,
+                                            fill: T.labelPillBg,
+                                            stroke: prs.color,
+                                            strokeWidth: 0.85
+                                          }),
+                                          (0, t.jsx)("text", {
+                                            x: 0,
+                                            y: -3.5,
+                                            textAnchor: "middle",
+                                            fill: T.labelPillText,
+                                            fontSize: "6.3",
+                                            fontWeight: "800",
+                                            children: prs.shortName.slice(0, 12) + " (" + z(prs.ct) + ")"
+                                          })
+                                        ]
+                                      })
+                                    ]
+                                  });
+                                })
+                              ]
+                            }),
+
+                            // Layer 3C: Level 2 (Polres Zoomed) -> Interactive Polsek Nodes at Real Kecamatan Coords
+                            drillLevel === 2 && selectedPolres && (0, t.jsxs)("g", {
+                              children: [
+                                showHotspotPins && (0, t.jsx)("circle", {
+                                  cx: selectedPolres.px,
+                                  cy: selectedPolres.py,
+                                  r: 18 * invScale,
+                                  fill: isDark ? "rgba(202, 138, 4,0.12)" : "rgba(185, 28, 28,0.08)",
+                                  stroke: isDark ? "rgba(234, 179, 8,0.4)" : "rgba(185, 28, 28,0.4)",
+                                  strokeWidth: 0.8 * invScale,
+                                  strokeDasharray: (2 * invScale) + "," + (2 * invScale)
+                                }),
+                                showHotspotPins && polsekMapNodes.map((psk, idx) => (0, t.jsx)("line", {
+                                  key: "line_psk_" + idx,
+                                  x1: selectedPolres.px,
+                                  y1: selectedPolres.py,
+                                  x2: psk.px,
+                                  y2: psk.py,
+                                  stroke: "rgba(234,88,12,0.5)",
+                                  strokeWidth: 0.9 * invScale,
+                                  strokeDasharray: (1.5 * invScale) + "," + (1.5 * invScale)
+                                })),
+                                (0, t.jsxs)("g", {
+                                  children: [
+                                    showHotspotPins && (0, t.jsx)("circle", {
+                                      cx: selectedPolres.px,
+                                      cy: selectedPolres.py,
+                                      r: 6.5 * invScale,
+                                      fill: "#b91c1c",
+                                      stroke: "#ffffff",
+                                      strokeWidth: 1.6 * invScale
+                                    }),
+                                    showLabels && (0, t.jsxs)("g", {
+                                      transform: "translate(" + selectedPolres.px + "," + (selectedPolres.py + 12 * invScale) + ") scale(" + invScale + ")",
+                                      children: [
+                                        (0, t.jsx)("rect", { x: -44, y: -10, width: 88, height: 12, rx: 3.5, fill: "#b91c1c", stroke: "#ffffff", strokeWidth: 0.8 }),
+                                        (0, t.jsx)("text", { x: 0, y: -1.8, textAnchor: "middle", fill: "#ffffff", fontSize: "6.4", fontWeight: "800", children: "MAKO: " + selectedPolres.shortName.slice(0, 13) })
+                                      ]
+                                    })
+                                  ]
+                                }),
+                                polsekMapNodes.map((psk, idx) => {
+                                  const isSelPsk = selectedPolsek?.kode === psk.kode;
+                                  const rPsk = (isSelPsk ? 5.5 : Math.max(3.4, 3.2 + psk.ratio * 3.8)) * invScale;
+                                  return (0, t.jsxs)("g", {
+                                    key: "psk_pin_" + (psk.kode || idx),
+                                    style: { cursor: "pointer" },
+                                    onClick: ev => {
+                                      ev.stopPropagation();
+                                      if (dragStartRef.current.moved) return;
+                                      handleSelectPolsekAndZoom(psk);
+                                    },
+                                    onMouseEnter: () => setHoveredItem({ kind: "polsek", polres: selectedPolres.shortName, ...psk }),
+                                    children: [
+                                      showHotspotPins && (0, t.jsx)("circle", {
+                                        cx: psk.px,
+                                        cy: psk.py,
+                                        r: rPsk,
+                                        fill: isSelPsk ? "#b91c1c" : psk.color,
+                                        stroke: "#ffffff",
+                                        strokeWidth: 1.3 * invScale
+                                      }),
+                                      showLabels && (0, t.jsxs)("g", {
+                                        transform: "translate(" + psk.px + "," + (psk.py - rPsk - 2.2 * invScale) + ") scale(" + invScale + ")",
+                                        children: [
+                                          (0, t.jsx)("rect", {
+                                            x: -36,
+                                            y: -11.5,
+                                            width: 72,
+                                            height: 11.5,
+                                            rx: 3.5,
+                                            fill: isSelPsk ? "#b91c1c" : T.labelPillBg,
+                                            stroke: isSelPsk ? "#ffffff" : psk.color,
+                                            strokeWidth: 0.8
+                                          }),
+                                          (0, t.jsx)("text", {
+                                            x: 0,
+                                            y: -3.2,
+                                            textAnchor: "middle",
+                                            fill: isSelPsk ? "#ffffff" : T.labelPillText,
+                                            fontSize: "6.2",
+                                            fontWeight: "800",
+                                            children: psk.shortName.slice(0, 12) + " (" + z(psk.ct) + ")"
+                                          })
+                                        ]
+                                      })
+                                    ]
+                                  });
+                                })
+                              ]
+                            }),
+
+                            // Layer 3D: Level 3 (Mabes Polri / Bareskrim Polri) -> ONLY Office Coordinate Pins (No Polygon!)
+                            drillLevel === 3 && (0, t.jsx)("g", {
+                              children: mabesUnitNodes.map((u, idx) => {
+                                const isSelU = (selectedMabesUnit?.id || mabesUnitNodes[0]?.id) === u.id;
+                                const angle = idx === 0 ? 0 : ((idx - 1) / (mabesUnitNodes.length - 1)) * Math.PI * 2;
+                                const radDist = idx === 0 ? 0 : 12 * invScale;
+                                const pinX = idx === 0 ? u.px : +(mabesUnitNodes[0].px + Math.cos(angle) * radDist).toFixed(1);
+                                const pinY = idx === 0 ? u.py : +(mabesUnitNodes[0].py + Math.sin(angle) * radDist * 0.85).toFixed(1);
+                                return (0, t.jsxs)("g", {
+                                  key: "mbs_pin_" + u.id,
+                                  style: { cursor: "pointer" },
+                                  onClick: ev => {
+                                    ev.stopPropagation();
+                                    if (dragStartRef.current.moved) return;
+                                    handleSelectMabesAndZoom(u);
+                                  },
+                                  onMouseEnter: () => setHoveredItem({ kind: "mabes_unit", ...u }),
+                                  children: [
+                                    showHotspotPins && idx > 0 && (0, t.jsx)("line", {
+                                      x1: mabesUnitNodes[0].px,
+                                      y1: mabesUnitNodes[0].py,
+                                      x2: pinX,
+                                      y2: pinY,
+                                      stroke: "rgba(245,158,11,0.55)",
+                                      strokeWidth: 0.9 * invScale,
+                                      strokeDasharray: (1.5 * invScale) + "," + (1.5 * invScale)
+                                    }),
+                                    showHotspotPins && (0, t.jsx)("circle", {
+                                      cx: pinX,
+                                      cy: pinY,
+                                      r: (isSelU ? 6.2 : 4.4) * invScale,
+                                      fill: isSelU ? "#d97706" : "#f59e0b",
+                                      stroke: "#ffffff",
+                                      strokeWidth: 1.5 * invScale
+                                    }),
+                                    showLabels && (isSelU || idx === 0 || idx === 1 || idx === 2 || idx === 4) && (0, t.jsxs)("g", {
+                                      transform: "translate(" + pinX + "," + (pinY - 7 * invScale) + ") scale(" + invScale + ")",
+                                      children: [
+                                        (0, t.jsx)("rect", {
+                                          x: -42,
+                                          y: -11.5,
+                                          width: 84,
+                                          height: 11.5,
+                                          rx: 3.5,
+                                          fill: isSelU ? "#d97706" : T.labelPillBg,
+                                          stroke: "#f59e0b",
+                                          strokeWidth: 0.85
+                                        }),
+                                        (0, t.jsx)("text", {
+                                          x: 0,
+                                          y: -3.2,
+                                          textAnchor: "middle",
+                                          fill: isSelU ? "#ffffff" : T.labelPillText,
+                                          fontSize: "6.0",
+                                          fontWeight: "800",
+                                          children: u.shortName.slice(0, 14) + " (" + z(u.ct) + ")"
+                                        })
+                                      ]
+                                    })
+                                  ]
+                                });
+                              })
+                            })
+                          ]
+                        })
+                      ]
+                    }),
+
+                    // Floating Hover / Active Tooltip inside Map Bottom-Left
+                    activeTip && (0, t.jsxs)("div", {
+                      style: {
+                        position: "absolute",
+                        left: 10,
+                        bottom: 10,
+                        background: T.tooltipBg,
+                        backdropFilter: "blur(8px)",
+                        border: "1px solid " + T.tooltipBorder,
+                        borderRadius: 10,
+                        padding: "0.48rem 0.68rem",
+                        color: T.textPrimary,
+                        fontSize: "0.72rem",
+                        boxShadow: isDark ? "0 10px 25px rgba(0,0,0,0.45)" : "0 10px 24px rgba(15,23,42,0.12)",
+                        pointerEvents: "none",
+                        maxWidth: "320px"
+                      },
+                      children: [
+                        (0, t.jsxs)("div", {
+                          style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.45rem", marginBottom: "0.14rem" },
+                          children: [
+                            (0, t.jsx)("strong", {
+                              style: { color: T.accentText, fontSize: "0.78rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+                              children: activeTip.nama || activeTip.polda
+                            }),
+                            activeTip.rank && (0, t.jsx)("span", {
+                              className: "tabular-nums",
+                              style: { fontSize: "0.64rem", fontWeight: 800, padding: "0.06rem 0.38rem", borderRadius: 6, background: T.ctBg, color: T.ctText, border: "1px solid " + T.ctBorder, flexShrink: 0 },
+                              children: "#" + activeTip.rank
+                            })
+                          ]
+                        }),
+                        activeTip.makoAddr && (0, t.jsx)("div", {
+                          style: { fontSize: "0.65rem", color: T.textMuted, marginBottom: "0.18rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+                          children: "" + activeTip.makoAddr
+                        }),
+                        (0, t.jsxs)("div", {
+                          className: "tabular-nums",
+                          style: { display: "flex", gap: "0.55rem", flexWrap: "wrap", color: T.textSecondary, fontSize: "0.7rem" },
+                          children: [
+                            (0, t.jsxs)("span", { children: ["CT: ", (0, t.jsx)("strong", { style: { color: T.ctText }, children: z(activeTip.ct) }), " LP"] }),
+                            (0, t.jsxs)("span", { children: ["✅ CC: ", (0, t.jsx)("strong", { style: { color: T.ccText }, children: z(activeTip.cc) })] }),
+                            (0, t.jsxs)("span", { children: ["🛡️ CR: ", (0, t.jsx)("strong", { style: { color: T.crText }, children: Number(activeTip.cr || 0).toFixed(1) + "%" })] })
+                          ]
+                        })
+                      ]
+                    })
+                  ]
+                })
+              ),
+
+              // Clean Map Footer: Only Color Scale Legend
+              (0, t.jsxs)("div", {
+                style: {
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: "0.5rem",
+                  marginTop: "0.55rem",
+                  paddingTop: "0.45rem",
+                  borderTop: "1px solid " + T.divider,
+                  fontSize: "0.69rem",
+                  color: T.textMuted
+                },
+                children: [
+                  (0, t.jsxs)("div", {
+                    style: { display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" },
+                    children: [
+                      (0, t.jsx)("span", { style: { fontWeight: 800, color: T.textSecondary }, children: "Skala Warna:" }),
+                      [
+                        { c: "#ef4444", l: "Tertinggi" },
+                        { c: "#f97316", l: "Tinggi" },
+                        { c: "#eab308", l: "Sedang" },
+                        { c: "#10b981", l: "Rendah" },
+                        { c: T.mapZeroFill, l: "Nihil" }
+                      ].map(lg => (0, t.jsxs)("span", {
+                        key: lg.l,
+                        style: { display: "inline-flex", alignItems: "center", gap: "0.25rem" },
+                        children: [
+                          (0, t.jsx)("span", { style: { width: 9, height: 9, borderRadius: 2, background: lg.c, border: "1px solid rgba(15,23,42,0.18)", display: "inline-block" } }),
+                          (0, t.jsx)("span", { children: lg.l })
+                        ]
+                      }))
+                    ]
+                  }),
+                  (0, t.jsx)("span", {
+                    style: { color: T.textMuted, fontSize: "0.68rem" },
+                    children: zoom > 1 ? ("Perbesaran: " + zoom.toFixed(1) + "x (Geser peta untuk navigasi)") : "36 Wilayah Hukum Polda • 514 Kab/Kota • Kecamatan"
+                  })
+                ]
+              })
+            ]
+          }),
+
+          // Right Column: 3-Level Drilldown Side Panel (Polda -> Polres -> Polsek + Mabes Polri Point-Only Mode)
+          (0, t.jsxs)("div", {
+            className: "cms-card cas-peta-side-card",
+            style: {
+              padding: "0.95rem",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              gap: "0.65rem",
+              background: T.cardBg,
+              border: "1px solid " + T.cardBorder,
+              borderRadius: 12,
+              boxShadow: T.cardShadow
+            },
+            children: [
+              drillLevel === 3 ? (0, t.jsxs)("div", {
+                style: { display: "flex", flexDirection: "column", gap: "0.65rem" },
+                children: [
+                  (0, t.jsxs)("div", {
+                    style: {
+                      display: "flex",
+                      alignItems: "flex-start",
+                      justifyContent: "space-between",
+                      gap: "0.45rem",
+                      paddingBottom: "0.55rem",
+                      borderBottom: "1px solid " + T.divider
+                    },
+                    children: [
+                      (0, t.jsxs)("div", {
+                        style: { minWidth: 0, flex: 1 },
+                        children: [
+                          (0, t.jsxs)("div", {
+                            style: { display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap" },
+                            children: [
+                              (0, t.jsx)("span", {
+                                style: { fontSize: "0.64rem", fontWeight: 800, padding: "0.1rem 0.45rem", borderRadius: 6, background: isDark ? "rgba(202, 138, 4, 0.2)" : "rgba(202, 138, 4, 0.12)", color: isDark ? "#facc15" : "#b45309", border: "1px solid " + (isDark ? "rgba(202, 138, 4, 0.42)" : "#facc15") },
+                                children: "Satker Pusat Mabes Polri"
+                              }),
+                              (0, t.jsx)("span", {
+                                style: { fontSize: "0.63rem", fontWeight: 800, padding: "0.1rem 0.45rem", borderRadius: 6, background: T.ctBg, color: T.ctText, border: "1px solid " + T.ctBorder },
+                                children: "Titik Kantor (Tanpa Polygon)"
+                              })
+                            ]
+                          }),
+                          (0, t.jsx)("h2", {
+                            style: { margin: "0.3rem 0 0.08rem", fontSize: "1.02rem", fontWeight: 850, color: T.textPrimary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+                            title: (selectedMabesUnit || mabesUnitNodes[0])?.nama,
+                            children: (selectedMabesUnit || mabesUnitNodes[0])?.shortName || "Bareskrim Polri"
+                          }),
+                          (0, t.jsx)("div", {
+                            style: { fontSize: "0.69rem", color: T.textMuted },
+                            children: (selectedMabesUnit || mabesUnitNodes[0])?.nama || "Badan Reserse Kriminal Polri"
+                          })
+                        ]
+                      }),
+                      (0, t.jsx)("button", {
+                        type: "button",
+                        onClick: handleResetNasional,
+                        style: {
+                          padding: "0.28rem 0.55rem",
+                          borderRadius: 7,
+                          border: "1px solid " + T.accentBorder,
+                          background: T.accentBg,
+                          color: T.accentText,
+                          fontSize: "0.67rem",
+                          fontWeight: 800,
+                          cursor: "pointer",
+                          whiteSpace: "nowrap"
+                        },
+                        children: "← 36 Polda"
+                      })
+                    ]
+                  }),
+
+                  // 4 KPI Mini-Cards for active Mabes Unit
+                  (() => {
+                    const activeMabes = selectedMabesUnit || mabesUnitNodes[0] || mabesSummary;
+                    const mbsCA = Number(activeMabes.ca ?? Math.max(0, Number(activeMabes.ct || 0) - Number(activeMabes.cc || 0)));
+                    const mbsCP = Number(activeMabes.cp ?? ((Number(activeMabes.cp_berjalan || 0) + Number(activeMabes.cp_tunggakan || 0)) || mbsCA));
+                    return (0, t.jsxs)("div", {
+                      className: "tabular-nums",
+                      style: { display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "0.5rem" },
+                      children: [
+                        { label: "Total LP (CT)", val: z(activeMabes.ct) + " LP", sub: "Total Mabes: " + z(mabesSummary.ct) + " LP", color: T.ctText },
+                        { label: "Selesai (CC)", val: z(activeMabes.cc) + " LP", sub: "Total Mabes: " + z(mabesSummary.cc) + " LP", color: T.ccText },
+                        { label: "Rasio Selesai (CR)", val: Number(activeMabes.cr || 0).toFixed(1) + "%", sub: "Clearance Rate Satker", color: T.crText },
+                        { label: "Dalam Proses (CP)", val: z(mbsCP) + " LP", sub: "Tunggakan (CA): " + z(mbsCA) + " LP", color: T.warnText }
+                      ].map((k, idx) => (0, t.jsxs)("div", {
+                        key: idx,
+                        className: "dash-minicard",
+                        style: {
+                          padding: "0.5rem 0.65rem",
+                          borderRadius: 10,
+                          background: T.subCardBg,
+                          border: "1px solid " + T.subCardBorder
+                        },
+                        children: [
+                          (0, t.jsx)("div", { style: { fontSize: "0.65rem", fontWeight: 800, color: T.textMuted, textTransform: "uppercase" }, children: k.label }),
+                          (0, t.jsx)("div", { style: { fontSize: "1.04rem", fontWeight: 850, color: k.color, marginTop: "0.12rem" }, children: k.val }),
+                          (0, t.jsx)("div", { style: { fontSize: "0.63rem", color: T.textMuted, marginTop: "0.06rem" }, children: k.sub })
+                        ]
+                      }))
+                    });
+                  })(),
+
+                  // Office Address & Point-Only Explanation Box
+                  (() => {
+                    const activeMabes = selectedMabesUnit || mabesUnitNodes[0];
+                    if (!activeMabes) return null;
+                    return (0, t.jsxs)("div", {
+                      style: {
+                        padding: "0.55rem 0.68rem",
+                        borderRadius: 10,
+                        background: isDark ? "rgba(202, 138, 4, 0.12)" : "rgba(202, 138, 4, 0.12)",
+                        border: "1px solid " + (isDark ? "rgba(202, 138, 4, 0.34)" : "rgba(202, 138, 4, 0.3)"),
+                        fontSize: "0.69rem",
+                        lineHeight: 1.45
+                      },
+                      children: [
+                        (0, t.jsx)("div", {
+                          style: { fontWeight: 800, color: isDark ? "#facc15" : "#5b21b6", marginBottom: "0.18rem" },
+                          children: "Alamat Kantor & Koordinat Google Maps"
+                        }),
+                        (0, t.jsx)("div", {
+                          style: { color: T.textPrimary, fontWeight: 600 },
+                          children: activeMabes.makoAddr
+                        }),
+                        (0, t.jsxs)("div", {
+                          style: { color: T.textMuted, fontSize: "0.65rem", marginTop: "0.16rem", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.3rem" },
+                          children: [
+                            (0, t.jsx)("span", { children: "Koordinat: " + activeMabes.lat.toFixed(4) + ", " + activeMabes.lng.toFixed(4) }),
+                            (0, t.jsx)("span", { style: { fontWeight: 700, color: isDark ? "#facc15" : "#b45309" }, children: "Yurisdiksi Nasional (Non-Teritorial)" })
+                          ]
+                        })
+                      ]
+                    });
+                  })(),
+
+                  // List of 10 Mabes / Bareskrim Units
+                  (0, t.jsxs)("div", {
+                    style: {
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "0.38rem",
+                      padding: "0.6rem 0.7rem",
+                      borderRadius: 10,
+                      background: T.subCardBg,
+                      border: "1px solid " + T.subCardBorder
+                    },
+                    children: [
+                      (0, t.jsxs)("div", {
+                        style: { display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "0.71rem", fontWeight: 800, color: T.textPrimary },
+                        children: [
+                          (0, t.jsx)("span", { children: "Direktorat & Satker Bareskrim Polri" }),
+                          (0, t.jsx)("span", { style: { fontSize: "0.64rem", color: T.accentText }, children: mabesUnitNodes.length + " Titik Kantor" })
+                        ]
+                      }),
+                      (0, t.jsx)("div", {
+                        className: "tabular-nums",
+                        style: { display: "flex", flexDirection: "column", gap: "0.32rem", maxHeight: "175px", overflowY: "auto", paddingRight: "0.2rem" },
+                        children: mabesUnitNodes.map((u, idx) => {
+                          const isSelU = (selectedMabesUnit?.id || mabesUnitNodes[0]?.id) === u.id;
+                          const maxUCT = Math.max(1, Number(mabesUnitNodes[0]?.ct || 1));
+                          const pct = Math.max(6, Math.round((u.ct / maxUCT) * 100));
+                          return (0, t.jsxs)("div", {
+                            key: u.id,
+                            onClick: () => handleSelectMabesAndZoom(u),
+                            style: {
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: "0.16rem",
+                              padding: "0.34rem 0.48rem",
+                              borderRadius: 8,
+                              cursor: "pointer",
+                              background: isSelU ? T.accentBg : T.rowCardBg,
+                              border: "1px solid " + (isSelU ? T.accentBorder : T.rowCardBorder)
+                            },
+                            children: [
+                              (0, t.jsxs)("div", {
+                                style: { display: "flex", justifyContent: "space-between", fontSize: "0.69rem", gap: "0.35rem" },
+                                children: [
+                                  (0, t.jsx)("span", {
+                                    style: { color: isSelU ? T.accentText : T.textPrimary, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+                                    children: (idx + 1) + ". " + u.shortName
+                                  }),
+                                  (0, t.jsxs)("span", {
+                                    style: { flexShrink: 0, fontWeight: 800, color: T.ctText },
+                                    children: [z(u.ct), " LP ", (0, t.jsx)("span", { style: { color: T.ccText, fontWeight: 700 }, children: "(" + u.cr.toFixed(0) + "%)" })]
+                                  })
+                                ]
+                              }),
+                              (0, t.jsx)("div", {
+                                style: { height: 4, borderRadius: 999, background: T.trackBg, overflow: "hidden" },
+                                children: (0, t.jsx)("div", {
+                                  style: { width: pct + "%", height: "100%", borderRadius: 999, background: "#ca8a04" }
+                                })
+                              })
+                            ]
+                          });
+                        })
+                      })
+                    ]
+                  })
+                ]
+              }) : selectedRegion ? (0, t.jsxs)("div", {
+                style: { display: "flex", flexDirection: "column", gap: "0.65rem" },
+                children: [
+                  // Top Header of Drilldown Panel (adapts to Level 0/1 Polda vs Level 2 Polres/Polsek)
+                  (0, t.jsxs)("div", {
+                    style: {
+                      display: "flex",
+                      alignItems: "flex-start",
+                      justifyContent: "space-between",
+                      gap: "0.45rem",
+                      paddingBottom: "0.55rem",
+                      borderBottom: "1px solid " + T.divider
+                    },
+                    children: [
+                      (0, t.jsxs)("div", {
+                        style: { minWidth: 0, flex: 1 },
+                        children: [
+                          (0, t.jsxs)("div", {
+                            style: { display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap" },
+                            children: [
+                              (0, t.jsx)("span", {
+                                style: { fontSize: "0.64rem", fontWeight: 800, padding: "0.1rem 0.45rem", borderRadius: 6, background: T.accentBg, color: T.accentText, border: "1px solid " + T.accentBorder },
+                                children: drillLevel === 2 ? (selectedPolsek ? "Tingkat Polsek (Wilkum Kecamatan)" : "Tingkat Polres (Wilkum Kab/Kota)") : ("Wilkum " + selectedRegion.pulau)
+                              }),
+                              (0, t.jsx)("span", {
+                                className: "tabular-nums",
+                                style: { fontSize: "0.64rem", fontWeight: 800, padding: "0.1rem 0.45rem", borderRadius: 6, background: T.ctBg, color: T.ctText, border: "1px solid " + T.ctBorder },
+                                children: drillLevel === 2 && selectedPolres ? ("Rank #" + selectedPolres.rank + " di " + selectedRegion.abbr) : ("Peringkat #" + selectedRegion.rank + " Nasional")
+                              })
+                            ]
+                          }),
+                          (0, t.jsx)("h2", {
+                            style: { margin: "0.3rem 0 0.08rem", fontSize: "1.05rem", fontWeight: 850, color: T.textPrimary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+                            title: drillLevel === 2 && selectedPolsek ? ("Wilkum " + formatFullWilkumSatkerName(selectedPolsek.nama)) : (drillLevel === 2 && selectedPolres ? ("Wilkum " + formatFullWilkumSatkerName(selectedPolres.nama)) : ("Wilkum " + selectedRegion.polda)),
+                            children: drillLevel === 2 && selectedPolsek ? ("Wilkum " + formatFullWilkumSatkerName(selectedPolsek.nama)) : (drillLevel === 2 && selectedPolres ? ("Wilkum " + formatFullWilkumSatkerName(selectedPolres.nama)) : selectedRegion.polda)
+                          }),
+                          (0, t.jsx)("div", {
+                            style: { fontSize: "0.7rem", color: T.textMuted },
+                            children: drillLevel === 2 && selectedPolres
+                              ? ("Induk: " + selectedRegion.polda + (selectedPolsek ? (" • " + formatFullWilkumSatkerName(selectedPolres.nama)) : ""))
+                              : ("Intensitas: " + selectedRegion.levelLabel + " (" + selectedRegion.sharePct.toFixed(1) + "% LP Nasional)")
+                          })
+                        ]
+                      }),
+                      drillLevel === 0 && (0, t.jsx)("button", {
+                        type: "button",
+                        onClick: () => handleSelectPoldaAndZoom(selectedRegion),
+                        title: "Perbesar peta ke wilayah hukum Polda ini & tampilkan irisan batas wilayah + titik Polres jajaran",
+                        style: {
+                          padding: "0.3rem 0.58rem",
+                          borderRadius: 7,
+                          border: "1px solid " + T.accentBorder,
+                          background: T.accentBg,
+                          color: T.accentText,
+                          fontSize: "0.68rem",
+                          fontWeight: 800,
+                          cursor: "pointer",
+                          whiteSpace: "nowrap",
+                          flexShrink: 0
+                        },
+                        children: "Zoom Wilkum"
+                      })
+                    ]
+                  }),
+
+                  // 4 Concise KPI Mini-Cards (Matches .dash-minicard aesthetic in Ringkasan)
+                  (() => {
+                    const activeObj = (drillLevel === 2 && selectedPolsek) ? selectedPolsek : (drillLevel === 2 && selectedPolres) ? selectedPolres : selectedRegion;
+                    const cpBer = Number(activeObj.cp_berjalan || 0);
+                    const cpTgk = Number(activeObj.cp_tunggakan || 0);
+                    const caVal = Number(activeObj.ca ?? Math.max(0, Number(activeObj.ct || 0) - Number(activeObj.cc || 0)));
+                    const cpVal = Number(activeObj.cp ?? ((cpBer + cpTgk) || caVal));
+                    return (0, t.jsxs)("div", {
+                      className: "tabular-nums",
+                      style: { display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "0.5rem" },
+                      children: [
+                        { label: "Total LP (CT)", val: z(activeObj.ct) + " LP", sub: "Laporan Polisi Masuk", color: T.ctText, tip: "Jumlah Laporan Polisi pada satuan kerja ini" },
+                        { label: "Selesai (CC)", val: z(activeObj.cc) + " LP", sub: "Perkara Diselesaikan", color: T.ccText, tip: "Jumlah perkara yang telah selesai (CC Aktual + Tunggakan)" },
+                        { label: "Rasio Selesai (CR)", val: Number(activeObj.cr || 0).toFixed(1) + "%", sub: "Clearance Rate", color: T.crText, tip: "Persentase penyelesaian perkara terhadap total LP" },
+                        { label: "Dalam Proses (CP)", val: z(cpVal) + " LP", sub: "Tunggakan (CA): " + z(caVal) + " LP", color: T.warnText, tip: "Tindak Pidana dalam Proses (CP = Crime Processed) & Tunggakan Tindak Pidana (CA = CT - CC)" }
+                      ].map((k, idx) => (0, t.jsxs)("div", {
+                        key: idx,
+                        className: "dash-minicard",
+                        title: k.tip,
+                        style: {
+                          padding: "0.5rem 0.65rem",
+                          borderRadius: 10,
+                          background: T.subCardBg,
+                          border: "1px solid " + T.subCardBorder,
+                          cursor: "help"
+                        },
+                        children: [
+                          (0, t.jsxs)("div", {
+                            style: { display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "0.65rem", fontWeight: 800, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.02em" },
+                            children: [(0, t.jsx)("span", { children: k.label }), renderKpInfoIcon(11)]
+                          }),
+                          (0, t.jsx)("div", { style: { fontSize: "1.04rem", fontWeight: 850, color: k.color, marginTop: "0.12rem" }, children: k.val }),
+                          (0, t.jsx)("div", { style: { fontSize: "0.63rem", color: T.textMuted, marginTop: "0.06rem" }, children: k.sub })
+                        ]
+                      }))
+                    });
+                  })(),
+
+                  // Official Mako Address & Cakupan Wilayah Hukum (Wilkum) Card
+                  (() => {
+                    const activeObj = (drillLevel === 2 && selectedPolsek) ? selectedPolsek : (drillLevel === 2 && selectedPolres) ? selectedPolres : selectedRegion;
+                    const addrText = activeObj.makoAddr || selectedRegion.makoAddr || ("Mako " + (activeObj.nama || selectedRegion.polda));
+                    const wilkumText = activeObj.wilkum || activeObj.wilkumNote || selectedRegion.wilkumNote || ("Wilayah Hukum " + (activeObj.nama || selectedRegion.polda));
+                    return (0, t.jsxs)("div", {
+                      style: {
+                        padding: "0.52rem 0.68rem",
+                        borderRadius: 10,
+                        background: T.subCardBg,
+                        border: "1px solid " + T.subCardBorder,
+                        borderLeft: "3px solid #b91c1c",
+                        fontSize: "0.68rem",
+                        lineHeight: 1.42
+                      },
+                      children: [
+                        (0, t.jsxs)("div", {
+                          style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.35rem", marginBottom: "0.14rem" },
+                          children: [
+                            (0, t.jsx)("span", {
+                              style: { fontWeight: 800, color: isDark ? "#fca5a5" : "#be123c" },
+                              children: "Alamat Mako & Irisan Wilayah Hukum"
+                            }),
+                            (0, t.jsxs)("div", {
+                              style: { display: "inline-flex", gap: "0.25rem" },
+                              children: [
+                                mapEngine !== "gmaps_street" && (0, t.jsx)("button", {
+                                  type: "button",
+                                  onClick: () => {
+                                    setMapEngine("gmaps_street");
+                                    if (drillLevel === 0 && selectedRegion) handleSelectPoldaAndZoom(selectedRegion);
+                                  },
+                                  style: {
+                                    padding: "0.1rem 0.38rem",
+                                    borderRadius: 5,
+                                    border: "1px solid " + T.accentBorder,
+                                    background: T.accentBg,
+                                    color: T.accentText,
+                                    fontSize: "0.6rem",
+                                    fontWeight: 800,
+                                    cursor: "pointer"
+                                  },
+                                  children: "Irisan Peta"
+                                }),
+                                mapEngine !== "gmaps_embed" && (0, t.jsx)("button", {
+                                  type: "button",
+                                  onClick: () => setMapEngine("gmaps_embed"),
+                                  style: {
+                                    padding: "0.1rem 0.38rem",
+                                    borderRadius: 5,
+                                    border: "1px solid " + T.ctBorder,
+                                    background: T.ctBg,
+                                    color: T.ctText,
+                                    fontSize: "0.6rem",
+                                    fontWeight: 800,
+                                    cursor: "pointer"
+                                  },
+                                  children: "GMaps Native"
+                                })
+                              ]
+                            })
+                          ]
+                        }),
+                        (0, t.jsx)("div", {
+                          style: { color: T.textPrimary, fontWeight: 600 },
+                          children: addrText
+                        }),
+                        (0, t.jsx)("div", {
+                          style: { color: T.textSecondary, fontSize: "0.64rem", marginTop: "0.12rem" },
+                          children: "Cakupan Wilkum: " + wilkumText
+                        })
+                      ]
+                    });
+                  })(),
+
+                  // NEW: Ranking Titik Rawan Kejadian (TKP) Tertinggi (Berdasarkan Koordinat Latitude & Longitude LP) — Placed FIRST for immediate visibility!
+                  (0, t.jsxs)("div", {
+                    style: {
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "0.38rem",
+                      padding: "0.55rem 0.65rem",
+                      borderRadius: 10,
+                      background: T.subCardBg,
+                      border: "1px solid " + T.subCardBorder
+                    },
+                    children: [
+                      (0, t.jsxs)("div", {
+                        style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.4rem", fontSize: "0.72rem", fontWeight: 800, color: T.textPrimary },
+                        children: [
+                          (0, t.jsx)("span", {
+                            children: "Titik Rawan Kejadian (TKP) Tertinggi"
+                          }),
+                          (0, t.jsx)("span", {
+                            style: { fontSize: "0.64rem", color: T.ctText, fontWeight: 800 },
+                            children: crimeFilter !== "SEMUA" ? (activeCrimeMeta.icon + " " + activeCrimeMeta.label) : "Koordinat LP"
+                          })
+                        ]
+                      }),
+                      activeTopRawan.length === 0 ? (
+                        (0, t.jsx)("div", {
+                          style: { fontSize: "0.7rem", color: T.textMuted, padding: "0.35rem 0" },
+                          children: petaLoading ? "Memuat klaster koordinat TKP dari LP…" : "Belum ada titik koordinat TKP pada filter ini."
+                        })
+                      ) : (
+                        (0, t.jsx)("div", {
+                          className: "tabular-nums",
+                          style: { display: "flex", flexDirection: "column", gap: "0.3rem", maxHeight: "145px", overflowY: "auto", paddingRight: "0.2rem" },
+                          children: activeTopRawan.slice(0, 8).map((hs, idx) => {
+                            const isSelHs = selectedHotspot && Math.abs(Number(selectedHotspot.lat) - Number(hs.lat)) < 0.001 && Math.abs(Number(selectedHotspot.lng) - Number(hs.lng)) < 0.001;
+                            return (0, t.jsxs)("div", {
+                              key: "rawan_" + idx + "_" + hs.lat + "_" + hs.lng,
+                              onClick: () => handleSelectHotspotAndZoom(hs),
+                              title: "Klik untuk zoom ke titik koordinat LP (" + Number(hs.lat).toFixed(5) + ", " + Number(hs.lng).toFixed(5) + ") & lihat sampel LP",
+                              style: {
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: "0.12rem",
+                                padding: "0.32rem 0.46rem",
+                                borderRadius: 8,
+                                cursor: "pointer",
+                                background: isSelHs ? T.ctBg : T.rowCardBg,
+                                border: "1px solid " + (isSelHs ? T.ctBorder : T.rowCardBorder),
+                                transition: "all 120ms ease"
+                              },
+                              children: [
+                                (0, t.jsxs)("div", {
+                                  style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.35rem", fontSize: "0.68rem" },
+                                  children: [
+                                    (0, t.jsx)("span", {
+                                      style: { fontWeight: 800, color: isSelHs ? T.ctText : T.textPrimary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+                                      children: "#" + (idx + 1) + " • " + (hs.tkp_label || "Lokasi TKP")
+                                    }),
+                                    (0, t.jsx)("span", {
+                                      style: { flexShrink: 0, fontWeight: 800, color: T.ctText, fontSize: "0.66rem", background: isDark ? "rgba(239,68,68,0.2)" : "#fef2f2", padding: "0.04rem 0.36rem", borderRadius: 6, border: "1px solid " + T.ctBorder },
+                                      children: z(hs.ct) + " LP"
+                                    })
+                                  ]
+                                }),
+                                (0, t.jsxs)("div", {
+                                  style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.35rem", fontSize: "0.62rem", color: T.textMuted },
+                                  children: [
+                                    (0, t.jsx)("span", {
+                                      style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+                                      children: abbrSatkerName(hs.satker_nama || "-") + " (" + String(hs.polda_nama || "").replace(/^POLDA\s+/i, "") + ")"
+                                    }),
+                                    (0, t.jsx)("span", {
+                                      style: { flexShrink: 0, fontFamily: "monospace", color: T.accentText, fontWeight: 700 },
+                                      children: Number(hs.lat).toFixed(4) + ", " + Number(hs.lng).toFixed(4)
+                                    })
+                                  ]
+                                }),
+                                (0, t.jsx)("div", {
+                                  style: { fontSize: "0.61rem", color: T.textSecondary, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+                                  children: "Dominan: " + (hs.dominant_crime || activeCrimeMeta.label)
+                                })
+                              ]
+                            });
+                          })
+                        })
+                      )
+                    ]
+                  }),
+
+                  // Interactive List: Either Polres List (Level 0/1) OR Polsek List (Level 2)
+                  (0, t.jsxs)("div", {
+                    style: {
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "0.38rem",
+                      padding: "0.55rem 0.65rem",
+                      borderRadius: 10,
+                      background: T.subCardBg,
+                      border: "1px solid " + T.subCardBorder
+                    },
+                    children: [
+                      (0, t.jsxs)("div", {
+                        style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.4rem", fontSize: "0.72rem", fontWeight: 800, color: T.textPrimary },
+                        children: [
+                          (0, t.jsx)("span", {
+                            children: drillLevel === 2 && selectedPolres
+                              ? ("Satuan Polres & Polsek Jajaran (" + formatFullWilkumSatkerName(selectedPolres.nama) + ")")
+                              : ("Sebaran Polres / Satker (" + selectedRegion.abbr + ")")
+                          }),
+                          drillLevel === 2 ? (
+                            (0, t.jsx)("button", {
+                              type: "button",
+                              onClick: handleStepBack,
+                              style: { background: "transparent", border: "none", color: T.accentText, fontSize: "0.68rem", fontWeight: 800, cursor: "pointer", padding: 0 },
+                              children: "← Daftar Polres"
+                            })
+                          ) : (
+                            (0, t.jsx)("span", { style: { fontSize: "0.65rem", color: T.accentText, fontWeight: 700 }, children: polresMapNodes.length > 0 ? (polresMapNodes.length + " Satker (Klik → Satuan & Polsek)") : "" })
+                          )
+                        ]
+                      }),
+
+                      // Render Polsek List when drillLevel === 2, otherwise Polres List
+                      drillLevel === 2 ? (
+                        polsekLoading ? (
+                          (0, t.jsx)("div", { style: { fontSize: "0.73rem", color: T.textMuted, padding: "0.5rem 0" }, children: "Memuat daftar Satuan Polres & Polsek jajaran…" })
+                        ) : polsekMapNodes.length === 0 ? (
+                          (0, t.jsx)("div", {
+                            style: { fontSize: "0.72rem", color: T.textMuted, padding: "0.4rem 0", lineHeight: 1.45 },
+                            children: "Satker ini tidak memiliki rincian sub-unit Polsek atau seluruh LP ditangani langsung di tingkat " + (selectedPolres?.shortName || "Polres") + "."
+                          })
+                        ) : (
+                          (0, t.jsx)("div", {
+                            className: "tabular-nums",
+                            style: { display: "flex", flexDirection: "column", gap: "0.32rem", maxHeight: "176px", paddingBottom: "0.25rem", overflowY: "auto", paddingRight: "0.2rem" },
+                            children: polsekMapNodes.map((psk, idx) => {
+                              const maxPskCT = Math.max(1, Number(polsekMapNodes[0]?.ct || 1));
+                              const pct = Math.max(5, Math.round((psk.ct / maxPskCT) * 100));
+                              const isSelPsk = selectedPolsek?.kode === psk.kode;
+                              return (0, t.jsxs)("div", {
+                                key: psk.kode || idx,
+                                onClick: () => handleSelectPolsekAndZoom(psk),
+                                title: "Klik untuk fokus & gambar irisan poligon Kecamatan ke " + psk.nama,
+                                style: {
+                                  display: "flex",
+                                  flexDirection: "column",
+                                  gap: "0.16rem",
+                                  padding: "0.3rem 0.45rem",
+                                  borderRadius: 8,
+                                  cursor: "pointer",
+                                  background: isSelPsk ? T.accentBg : T.rowCardBg,
+                                  border: "1px solid " + (isSelPsk ? T.accentBorder : T.rowCardBorder)
+                                },
+                                children: [
+                                  (0, t.jsxs)("div", {
+                                    style: { display: "flex", justifyContent: "space-between", fontSize: "0.69rem", gap: "0.35rem" },
+                                    children: [
+                                      (0, t.jsxs)("span", {
+                                        style: { color: isSelPsk ? T.accentText : T.textPrimary, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", gap: "0.3rem" },
+                                        children: [
+                                          (0, t.jsx)("span", {
+                                            style: {
+                                              fontSize: "0.56rem",
+                                              fontWeight: 800,
+                                              padding: "0.02rem 0.28rem",
+                                              borderRadius: 4,
+                                              background: psk.unitKind === "SATUAN_POLRES" ? "rgba(185, 28, 28,0.18)" : "rgba(16,185,129,0.18)",
+                                              color: psk.unitKind === "SATUAN_POLRES" ? "#d4d4d8" : "#34d399",
+                                              flexShrink: 0
+                                            },
+                                            children: psk.unitKind === "SATUAN_POLRES" ? "SATUAN" : "POLSEK"
+                                          }),
+                                          (0, t.jsx)("span", { style: { overflow: "hidden", textOverflow: "ellipsis" }, children: (idx + 1) + ". " + psk.shortName })
+                                        ]
+                                      }),
+                                      (0, t.jsxs)("span", {
+                                        style: { flexShrink: 0, fontWeight: 800, color: T.ctText },
+                                        children: [z(psk.ct), " LP ", (0, t.jsx)("span", { style: { color: T.ccText, fontWeight: 700 }, children: "(" + psk.cr.toFixed(0) + "%)" })]
+                                      })
+                                    ]
+                                  }),
+                                  (0, t.jsx)("div", {
+                                    style: { height: 3.5, borderRadius: 999, background: T.trackBg, overflow: "hidden" },
+                                    children: (0, t.jsx)("div", {
+                                      style: { width: (psk.ct > 0 ? pct : 0) + "%", height: "100%", borderRadius: 999, background: psk.color }
+                                    })
+                                  })
+                                ]
+                              });
+                            })
+                          })
+                        )
+                      ) : (
+                        subLoading ? (
+                          (0, t.jsx)("div", { style: { fontSize: "0.73rem", color: T.textMuted, padding: "0.5rem 0" }, children: "Memuat daftar Polres/Satker jajaran…" })
+                        ) : polresMapNodes.length === 0 ? (
+                          (0, t.jsx)("div", {
+                            style: { fontSize: "0.72rem", color: T.textMuted, padding: "0.4rem 0", lineHeight: 1.45 },
+                            children: selectedRegion.ct > 0
+                              ? ("Tercatat " + z(selectedRegion.ct) + " LP dan " + z(selectedRegion.cc) + " perkara selesai pada " + selectedRegion.polda + ".")
+                              : ("Belum ada LP tercatat pada " + selectedRegion.polda + " untuk periode ini.")
+                          })
+                        ) : (
+                          (0, t.jsx)("div", {
+                            className: "tabular-nums",
+                            style: { display: "flex", flexDirection: "column", gap: "0.32rem", maxHeight: "176px", paddingBottom: "0.25rem", overflowY: "auto", paddingRight: "0.2rem" },
+                            children: polresMapNodes.map((prs, idx) => {
+                              const maxSubCT = Math.max(1, Number(polresMapNodes[0]?.ct || 1));
+                              const pct = Math.max(5, Math.round((prs.ct / maxSubCT) * 100));
+                              return (0, t.jsxs)("div", {
+                                key: prs.kode || idx,
+                                onClick: () => handleSelectPolresAndZoom(prs),
+                                title: "Klik untuk zoom ke " + prs.nama + ", gambar irisan Wilkum Kab/Kota & tampilkan Polsek jajaran",
+                                style: {
+                                  display: "flex",
+                                  flexDirection: "column",
+                                  gap: "0.16rem",
+                                  padding: "0.3rem 0.45rem",
+                                  borderRadius: 8,
+                                  cursor: "pointer",
+                                  background: T.rowCardBg,
+                                  border: "1px solid " + T.rowCardBorder
+                                },
+                                children: [
+                                  (0, t.jsxs)("div", {
+                                    style: { display: "flex", justifyContent: "space-between", fontSize: "0.69rem", gap: "0.35rem" },
+                                    children: [
+                                      (0, t.jsx)("span", {
+                                        style: { color: T.textPrimary, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+                                        children: (idx + 1) + ". " + prs.shortName 
+                                      }),
+                                      (0, t.jsxs)("span", {
+                                        style: { flexShrink: 0, fontWeight: 800, color: T.ctText },
+                                        children: [z(prs.ct), " LP ", (0, t.jsx)("span", { style: { color: T.ccText, fontWeight: 700 }, children: "(CC: " + z(prs.cc) + ")" })]
+                                      })
+                                    ]
+                                  }),
+                                  (0, t.jsx)("div", {
+                                    style: { height: 3.5, borderRadius: 999, background: T.trackBg, overflow: "hidden" },
+                                    children: (0, t.jsx)("div", {
+                                      style: { width: (prs.ct > 0 ? pct : 0) + "%", height: "100%", borderRadius: 999, background: prs.color }
+                                    })
+                                  })
+                                ]
+                              });
+                            })
+                          })
+                        )
+                      )
+                    ]
+                  })
+                ]
+              }) : null,
+
+              // Action Buttons at bottom of Drilldown Panel
+              (0, t.jsxs)("div", {
+                style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem", marginTop: "auto" },
+                children: [
+                  (0, t.jsx)("button", {
+                    type: "button",
+                    title: "Buka halaman Daftar Laporan Polisi sesuai filter aktif pada Peta Kejahatan",
+                    onClick: () => {
+                      const sp = new URLSearchParams();
+                      if (ee) sp.set("from", ee);
+                      if (et) sp.set("to", et);
+                      if (kelompokFilter && kelompokFilter !== "SEMUA") sp.set("kelompok", kelompokFilter);
+                      if (drillLevel === 3 && selectedMabesUnit?.nama) {
+                        sp.set("satker", selectedMabesUnit.nama);
+                      } else if (drillLevel === 2 && selectedPolsek?.nama) {
+                        sp.set("satker", selectedPolsek.nama);
+                      } else if (drillLevel === 2 && selectedPolres?.nama) {
+                        sp.set("satker", selectedPolres.nama);
+                      } else if (drillLevel >= 1 && selectedRegion?.polda) {
+                        sp.set("polda", selectedRegion.polda);
+                      }
+                      if (activeKelompokCrime && activeKelompokCrime !== "SEMUA") sp.set("kelompok_kejahatan", activeKelompokCrime);
+                      if (activeTipidCrime && activeTipidCrime !== "SEMUA") sp.set("tipid", activeTipidCrime);
+                      if (selectedCrimeNames.length > 0) sp.set("jenis_kejahatan", selectedCrimeNames.join(","));
+                      else if (crimeFilter && crimeFilter !== "SEMUA") sp.set("crime", crimeFilter);
+                      const qs = sp.toString();
+                      e.push("/cms/laporan-polisi" + (qs ? ("?" + qs) : ""));
+                    },
+                    style: {
+                      padding: "0.5rem 0.65rem",
+                      borderRadius: 9,
+                      border: "1px solid #b91c1c",
+                      background: "#b91c1c",
+                      color: "#ffffff",
+                      fontSize: "0.74rem",
+                      fontWeight: 700,
+                      cursor: "pointer"
+                    },
+                    children: "Lihat Daftar LP"
+                  }),
+                  (0, t.jsx)("button", {
+                    type: "button",
+                    title: "Buka halaman matriks lengkap Kinerja Perkara sesuai filter aktif",
+                    onClick: () => {
+                      const sp = new URLSearchParams();
+                      if (ee) sp.set("from", ee);
+                      if (et) sp.set("to", et);
+                      if (kelompokFilter && kelompokFilter !== "SEMUA") sp.set("kelompok", kelompokFilter);
+                      if (drillLevel >= 1 && selectedRegion?.polda) sp.set("polda", selectedRegion.polda);
+                      const qs = sp.toString();
+                      e.push("/cms/report/kinerja-perkara" + (qs ? ("?" + qs) : ""));
+                    },
+                    style: {
+                      padding: "0.5rem 0.65rem",
+                      borderRadius: 9,
+                      border: "1px solid " + T.btnBorder,
+                      background: T.btnBg,
+                      color: T.textPrimary,
+                      fontSize: "0.74rem",
+                      fontWeight: 700,
+                      cursor: "pointer"
+                    },
+                    children: "Kinerja Perkara"
+                  })
+                ]
+              })
+            ]
+          })
+        ]
+      }),
+
       // 4. Rincian Status LP Nasional Strip
       (() => {
         const statusList = (Array.isArray(petaData?.per_status) && petaData.per_status.length > 0)
@@ -8626,9 +8538,9 @@ function CasPetaKejahatanView({
           : (canSyncWithMainDash ? (l?.per_status || []) : []);
         if (!statusList || statusList.length === 0) return null;
         return (0, t.jsxs)("div", {
-          className: "cms-card",
+          className: "cms-card cas-peta-status-strip",
           style: {
-            padding: "0.8rem 1rem",
+            padding: "0.85rem 1rem",
             borderRadius: 12,
             background: T.cardBg,
             border: "1px solid " + T.cardBorder,
@@ -8670,9 +8582,9 @@ function CasPetaKejahatanView({
 
       // 5. Dynamic Ranked Table: Either Satker / Polres Jajaran (when scoped/zoomed to a Region) OR All 36 Wilkum Polda (National view)
       (0, t.jsxs)("div", {
-        className: "cms-card",
+        className: "cms-card cas-peta-table-card",
         style: {
-          padding: "0.9rem 1.05rem",
+          padding: "0.95rem 1.1rem",
           borderRadius: 12,
           background: T.cardBg,
           border: "1px solid " + T.cardBorder,
@@ -8712,17 +8624,17 @@ function CasPetaKejahatanView({
                           color: T.accentText,
                           border: "1px solid " + T.accentBorder
                         },
-                        children: "⚖️ " + activeTableTipidLabel
+                        children: activeTableTipidLabel
                       })
                     ]
                   }),
                   (0, t.jsx)("div", {
                     style: { fontSize: "0.72rem", color: T.textMuted, marginTop: "0.1rem" },
                     children: isPolresScopedTable
-                      ? ("Menampilkan sebaran Laporan Polisi (LP) per Satuan Fungsi (Satreskrim/Satresnarkoba/Satresppadanppo) & Polsek jajaran di bawah " + formatFullWilkumSatkerName(selectedPolres?.nama || "Polres") + " • Klik baris Polsek/Satres untuk fokus ke titik Wilkum Kecamatan")
+                      ? ("Klik baris Satres atau Polsek untuk fokus ke titik wilayah")
                       : isRegionScopedTable
-                      ? ("Menampilkan sebaran Laporan Polisi (LP) per Satker / Direktorat & Polres jajaran pada " + (selectedRegion?.polda || "Wilkum Polda") + (activeTableTipidLabel ? " sesuai cakupan/filter " + activeTableTipidLabel : "") + " • Klik baris Satker untuk zoom otomatis ke wilayah hukum & lihat rincian")
-                      : ("Klik baris Polda untuk zoom otomatis ke irisan Wilayah Hukum Polda & melihat Polres jajaran" + (activeTableTipidLabel ? " (Filter aktif: " + activeTableTipidLabel + ")" : ""))
+                      ? ("Klik baris Satker atau Polres untuk zoom ke wilayah hukum")
+                      : ("Klik baris Polda untuk melihat Polres jajaran")
                   })
                 ]
               }),
@@ -8802,8 +8714,8 @@ function CasPetaKejahatanView({
           (0, t.jsx)("div", {
             style: { overflowX: "auto", WebkitOverflowScrolling: "touch" },
             children: (0, t.jsxs)("table", {
-              className: "tabular-nums",
-              style: { width: "100%", borderCollapse: "collapse", fontSize: "0.77rem" },
+              className: "tabular-nums cas-peta-rank-table",
+              style: { width: "100%", borderCollapse: "collapse", fontSize: "0.78rem" },
               children: [
                 (0, t.jsx)("thead", {
                   children: (0, t.jsxs)("tr", {
@@ -8871,7 +8783,7 @@ function CasPetaKejahatanView({
                                 style: { display: "flex", alignItems: "center", gap: "0.4rem" },
                                 children: [
                                   (0, t.jsx)("div", {
-                                    style: { flex: 1, height: 6, borderRadius: 999, background: T.trackBg, overflow: "hidden" },
+                                    style: { flex: 1, height: 4, borderRadius: 999, background: T.trackBg, overflow: "hidden" },
                                     children: (0, t.jsx)("div", {
                                       style: { width: (row.ct > 0 ? barPct : 0) + "%", height: "100%", borderRadius: 999, background: row.color || "#ef4444" }
                                     })
@@ -8922,7 +8834,7 @@ function CasPetaKejahatanView({
                                 style: { display: "flex", alignItems: "center", gap: "0.4rem" },
                                 children: [
                                   (0, t.jsx)("div", {
-                                    style: { flex: 1, height: 6, borderRadius: 999, background: T.trackBg, overflow: "hidden" },
+                                    style: { flex: 1, height: 4, borderRadius: 999, background: T.trackBg, overflow: "hidden" },
                                     children: (0, t.jsx)("div", {
                                       style: { width: (row.ct > 0 ? barPct : 0) + "%", height: "100%", borderRadius: 999, background: st.badgeColor }
                                     })
