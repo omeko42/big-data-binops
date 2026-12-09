@@ -26,9 +26,9 @@ DEFAULT_SECONDARY={
   provider:"GMAIL",
   email:"",
   host:"smtp.gmail.com",
-  port:"587",
-  encryption:"STARTTLS",
-  ssl:"false",
+  port:"465",
+  encryption:"SSL",
+  ssl:"true",
   user:"",
   password:"",
   from_name:"Notifikasi CAS Bareskrim Polri",
@@ -39,14 +39,14 @@ DEFAULT_SECONDARY={
 SECONDARY_PROVIDER_PRESETS=[
   {
     id:"GMAIL",
-    label:"Gmail / Google Workspace (smtp.gmail.com:587 / 465)",
+    label:"Gmail / Google Workspace (smtp.gmail.com:465 SSL)",
     badge:"Google SMTP",
     host:"smtp.gmail.com",
-    port:"587",
-    encryption:"STARTTLS",
-    ssl:"false",
+    port:"465",
+    encryption:"SSL",
+    ssl:"true",
     placeholderEmail:"nama.unit@gmail.com / admin@workspace.id",
-    hint:"Gunakan 16-digit Google App Password (Verifikasi 2 Langkah) untuk port 587 (STARTTLS) atau 465 (SSL)."
+    hint:"Gunakan 16-digit Google App Password (Verifikasi 2 Langkah) pada Port 465 (SSL/TLS Implicit) — direkomendasikan untuk jaringan server Bareskrim."
   },
   {
     id:"M365",

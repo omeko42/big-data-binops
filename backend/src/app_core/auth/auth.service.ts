@@ -26,6 +26,7 @@ import { Cache } from 'cache-manager';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { AuditService } from 'src/bdb/audit/audit.service';
 import { SystemSettingService } from 'src/bdb/system-setting/system-setting.service';
+import { resolveIpGeoLocation } from '@app_core/helper/util/client-ip.util';
 @Injectable()
 export class AuthService {
     constructor(
@@ -335,7 +336,22 @@ export class AuthService {
 
     private async createLoginSession(user: User, result: any, method: string, impersonatedBy?: { id: number; name: string }) {
         const compactUser: any = { id: user.id, name: user.name, username: user.username, email: user.email, role_bdb: user.role_bdb, role_name: user.role_name, organisasi_id: (user as any).organisasi_id || (user as any).organisasiId || (user as any).Organisasi?.id || 1, scope_satker_id: (user as any).scope_satker_id, scope_satker_key: (user as any).scope_satker_key };
-        const device = await this.deviceService.create(user.id, result.device.model || 'Unknown Device', result.device.vendor || 'Unknown Token', result.os.name || 'Unknown OS', result.browser.name + result.browser.version || 'unknown browser');
+        const clientIp = result?.clientIp ? String(result.clientIp).trim() : null;
+        const geo = clientIp ? await resolveIpGeoLocation(clientIp).catch(() => null) : null;
+        const device = await this.deviceService.create(
+            user.id,
+            result?.device?.model || 'Unknown Device',
+            result?.device?.vendor || 'Unknown Token',
+            result?.os?.name || 'Unknown OS',
+            (result?.browser?.name || 'Browser') + (result?.browser?.version ? ` ${result.browser.version}` : ''),
+            {
+                ipAddress: clientIp,
+                location: geo?.label || null,
+                isp: geo?.isp || null,
+                lat: geo?.lat ?? null,
+                lon: geo?.lon ?? null
+            }
+        );
         const payload: any = {
             id: user.id,
             username: user.name,
@@ -658,7 +674,7 @@ export class AuthService {
         return undefined;
     }
 
-    async user(@CurrentUser() authUser): Promise<any> {
+    async user(@CurrentUser() authUser, currentReqIp?: string): Promise<any> {
         console.time('Total Execution');
 
         // Step 1: Load User + Org + Level + Role
@@ -766,7 +782,8 @@ export class AuthService {
         }
         console.timeEnd('Step 6: Resolve Satker');
 
-        const [scopeRowsMaster, policeRows, passkeyCountRows] = await Promise.all([
+        await this.deviceService.ensureGeoColumns();
+        const [scopeRowsMaster, policeRows, passkeyCountRows, sessionSummaryRows, auditIpRows] = await Promise.all([
             this.dataSource.query(`
                 select id, satker_key, nama_satker_canonical, level, full_path
                 from bdb_satker_master
@@ -784,9 +801,86 @@ export class AuthService {
                 `, [[this.normalizeEmail(user.email), this.normalizeEmail(user.email_polri)].filter(Boolean)]),
             this.dataSource
                 .query('select count(*)::int as cnt from auth_passkeys where user_id = $1', [Number(user.id)])
-                .catch(() => [{ cnt: 0 }])
+                .catch(() => [{ cnt: 0 }]),
+            this.dataSource
+                .query(
+                    `select id, device_os, device_browser, ip_address, login_location, login_isp, login_lat, login_lon,
+                            created_at, last_hit,
+                            count(*) over()::int as total_sessions
+                     from auth_devices
+                     where "userId" = $1
+                       and deleted_at is null
+                       and (refresh_token_expired_at is null or refresh_token_expired_at > now())
+                     order by coalesce(last_hit, updated_at, created_at) desc
+                     limit 1`,
+                    [Number(user.id)]
+                )
+                .catch(() => []),
+            this.dataSource
+                .query(
+                    `select ip, action, created_at
+                     from bdb_audit_log
+                     where user_id = $1
+                       and ip is not null
+                       and ip not in ('127.0.0.1', '::1', '::ffff:127.0.0.1', '10.200.210.232', '::ffff:10.200.210.232')
+                       and ip !~ '^(::ffff:)?(127\\.|10\\.200\\.210\\.|172\\.(1[6-9]|2[0-9]|3[0-1])\\.)'
+                     order by case when action in ('LOGIN', 'LOGIN_OTP', 'LOGIN_PASSKEY') then 0 else 1 end, created_at desc
+                     limit 1`,
+                    [Number(user.id)]
+                )
+                .catch(() => [])
         ]);
         const passkeyCount = Number(passkeyCountRows?.[0]?.cnt || 0);
+        const latestDev = sessionSummaryRows?.[0] || null;
+        const latestAuditIp = auditIpRows?.[0]?.ip ? String(auditIpRows[0].ip).replace(/^::ffff:/i, '') : null;
+        const activeSessionCount = Number(latestDev?.total_sessions || 0);
+        const isProxyOrLocalIp = (ip?: string | null) =>
+            !ip || /^(127\.|::1$|10\.200\.210\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/.test(ip);
+        const rawCurIp = currentReqIp ? String(currentReqIp).trim().replace(/^::ffff:/i, '') : null;
+        const cleanCurrentIp = rawCurIp && !isProxyOrLocalIp(rawCurIp) ? rawCurIp : null;
+        const devStoredIp =
+            latestDev?.ip_address && !isProxyOrLocalIp(String(latestDev.ip_address))
+                ? String(latestDev.ip_address)
+                : null;
+        const lastLoginIp = devStoredIp || latestAuditIp || cleanCurrentIp || null;
+
+        let lastLoginLocation: string | null = devStoredIp ? latestDev?.login_location || null : null;
+        let lastLoginIsp: string | null = devStoredIp ? latestDev?.login_isp || null : null;
+        let lastLoginLat: number | null = devStoredIp ? (latestDev?.login_lat ?? null) : null;
+        let lastLoginLon: number | null = devStoredIp ? (latestDev?.login_lon ?? null) : null;
+
+        if (lastLoginIp && !lastLoginLocation) {
+            const resolvedGeo = await resolveIpGeoLocation(lastLoginIp).catch(() => null);
+            if (resolvedGeo) {
+                lastLoginLocation = resolvedGeo.label;
+                lastLoginIsp = resolvedGeo.isp;
+                lastLoginLat = resolvedGeo.lat;
+                lastLoginLon = resolvedGeo.lon;
+                // Self-heal baris auth_devices sesi aktif hanya jika IP bukan localhost/proxy internal
+                const targetDevId = Number(authUser?.device_id || latestDev?.id || 0);
+                if (targetDevId > 0 && cleanCurrentIp && !devStoredIp) {
+                    void this.dataSource
+                        .query(
+                            `update auth_devices
+                             set ip_address = $2,
+                                 login_location = $3,
+                                 login_isp = $4,
+                                 login_lat = $5,
+                                 login_lon = $6
+                             where id = $1 and "userId" = $7`,
+                            [targetDevId, lastLoginIp, lastLoginLocation, lastLoginIsp, lastLoginLat, lastLoginLon, Number(user.id)]
+                        )
+                        .catch(() => {});
+                }
+            }
+        }
+        const currentGeo =
+            cleanCurrentIp && cleanCurrentIp !== lastLoginIp
+                ? await resolveIpGeoLocation(cleanCurrentIp).catch(() => null)
+                : null;
+        const lastLoginDevice = latestDev
+            ? [latestDev.device_browser, latestDev.device_os].filter((v) => v && !/^unknown/i.test(String(v))).join(' · ') || null
+            : null;
         let scopeRow = scopeRowsMaster[0];
         if (!scopeRow) {
             const bdbSatkerRows = await this.dataSource.query(`
@@ -850,6 +944,17 @@ export class AuthService {
             pin_required: Boolean(user.pin_required),
             passkey_count: passkeyCount,
             has_any_2fa: Boolean(user.totp_secret || user.totp || user.pin_required || user.email_otp_required || passkeyCount > 0),
+            last_login_at: user.last_login_at || latestDev?.created_at || null,
+            last_login_method: user.last_login_method || 'PASSWORD',
+            last_login_ip: lastLoginIp,
+            last_login_location: lastLoginLocation,
+            last_login_isp: lastLoginIsp,
+            last_login_lat: lastLoginLat,
+            last_login_lon: lastLoginLon,
+            last_login_device: lastLoginDevice,
+            current_ip: cleanCurrentIp || lastLoginIp,
+            current_location: currentGeo?.label || lastLoginLocation,
+            active_session_count: activeSessionCount,
             satker: satker,
             Organisasi: user.Organisasi,
             role: {

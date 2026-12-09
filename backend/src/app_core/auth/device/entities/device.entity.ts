@@ -26,6 +26,21 @@ export class Device {
     @Column({ type: 'varchar', length: 255, nullable: true })
     device_app_version: string;
 
+    @Column({ type: 'varchar', length: 64, nullable: true })
+    ip_address: string | null;
+
+    @Column({ type: 'varchar', length: 255, nullable: true })
+    login_location: string | null;
+
+    @Column({ type: 'varchar', length: 255, nullable: true })
+    login_isp: string | null;
+
+    @Column({ type: 'double precision', nullable: true })
+    login_lat: number | null;
+
+    @Column({ type: 'double precision', nullable: true })
+    login_lon: number | null;
+
     @Column({ type: 'timestamp', nullable: true })
     last_hit: Date;
 

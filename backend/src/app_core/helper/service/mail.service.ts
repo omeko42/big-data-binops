@@ -160,19 +160,32 @@ export class MailService {
     }
 
     private async dispatchWithConfig(cfg: SmtpConfig, to: string, subject: string, text: string, htmlContent: string) {
-        const client = this.buildSmtpClient(cfg);
-        return await client.sendAsync({
-            from: cfg.from,
-            to,
-            subject,
-            text,
-            attachment: [
-                {
-                    data: htmlContent,
-                    alternative: true
-                }
-            ]
-        });
+        const sendOnce = async (c: SmtpConfig) => {
+            const client = this.buildSmtpClient(c);
+            return await client.sendAsync({
+                from: c.from,
+                to,
+                subject,
+                text,
+                attachment: [
+                    {
+                        data: htmlContent,
+                        alternative: true
+                    }
+                ]
+            });
+        };
+        try {
+            return await sendOnce(cfg);
+        } catch (err: any) {
+            const msg = String(err?.message || err || '');
+            // Jaringan server Bareskrim memblokir/timeout banner STARTTLS port 587 ke smtp.gmail.com, sedangkan port 465 SSL lancar.
+            if (/gmail\.com$/i.test(cfg.host) && Number(cfg.port) === 587 && /timedout|timeout|ECONNRESET|ETIMEDOUT/i.test(msg)) {
+                this.logger.warn(`smtp.gmail.com:587 timeout, otomatis mencoba ulang via port 465 (SSL/TLS Implicit)...`);
+                return await sendOnce({ ...cfg, port: 465, ssl: true, encryption: 'SSL' });
+            }
+            throw err;
+        }
     }
 
     async sendEmail(to: string, subject: string, text: string, htmlContent: string) {

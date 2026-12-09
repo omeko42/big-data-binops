@@ -53,7 +53,8 @@ export class AuthController {
     @UseGuards(AuthLoginGuard)
     async login(@Body() userDto: UserDto, @Headers('user-agent') userAgent: string, @Res() res, @Req() req: any) {
         const parser = new UAParserLib.UAParser(userAgent);
-        const result = parser.getResult();
+        const result: any = parser.getResult();
+        result.clientIp = extractClientIp(req);
         try {
             const data = await this.authService.signIn(userDto, result);
             let userId: number | undefined;
@@ -77,7 +78,8 @@ export class AuthController {
     @Post('verify-login-otp')
     async verifyLoginOtp(@Body() dto: { otp_id?: string; otp_token?: string }, @Headers('user-agent') userAgent: string, @Res() res, @Req() req: any) {
         const parser = new UAParserLib.UAParser(userAgent);
-        const result = parser.getResult();
+        const result: any = parser.getResult();
+        result.clientIp = extractClientIp(req);
         try {
             const data = await this.authService.verifyLoginOtp(dto, result);
             const payload: any = data?.access_token ? this.jwtService.decode(data.access_token) : null;
@@ -106,9 +108,10 @@ export class AuthController {
     @Post('impersonate/:userId')
     @UseGuards(AuthGuard)
     @UseInterceptors(CurrentUserInterceptor)
-    async impersonate(@CurrentUser() authUser, @Param('userId') userId: string, @Body() body: { keterangan?: string }, @Headers('user-agent') userAgent: string, @Res() res) {
+    async impersonate(@CurrentUser() authUser, @Param('userId') userId: string, @Body() body: { keterangan?: string }, @Headers('user-agent') userAgent: string, @Req() req: any, @Res() res) {
         const parser = new UAParserLib.UAParser(userAgent);
-        const result = parser.getResult();
+        const result: any = parser.getResult();
+        result.clientIp = extractClientIp(req);
         const data = await this.authService.impersonate(authUser, parseInt(userId, 10), result, body?.keterangan || '');
         return res.sendSuccess(data);
     }
@@ -122,8 +125,8 @@ export class AuthController {
     @Get('user')
     @UseGuards(AuthGuard)
     @UseInterceptors(CurrentUserInterceptor)
-    async user(@CurrentUser() authUser, @Res() res) {
-        const user = await this.authService.user(authUser);
+    async user(@CurrentUser() authUser, @Req() req: any, @Res() res) {
+        const user = await this.authService.user(authUser, extractClientIp(req));
         return res.sendSuccess(user);
     }
 
@@ -160,19 +163,20 @@ export class AuthController {
     }
 
     @Post('verify-totp')
-    async verifyTotp(@Body() verify: verifyTOTP, @Headers('user-agent') userAgent: string, @Res() res) {
+    async verifyTotp(@Body() verify: verifyTOTP, @Headers('user-agent') userAgent: string, @Req() req: any, @Res() res) {
         const parser = new UAParserLib.UAParser(userAgent);
-        const result = parser.getResult();
+        const result: any = parser.getResult();
+        result.clientIp = extractClientIp(req);
         const data = await this.authService.TotpValidation(verify, result);
-        console.log(data);
 
         return res.sendSuccess(data);
     }
 
     @Post('verify-pin')
-    async verifyPin(@Body() dto: any, @Headers('user-agent') userAgent: string, @Res() res) {
+    async verifyPin(@Body() dto: any, @Headers('user-agent') userAgent: string, @Req() req: any, @Res() res) {
         const parser = new UAParserLib.UAParser(userAgent);
-        const result = parser.getResult();
+        const result: any = parser.getResult();
+        result.clientIp = extractClientIp(req);
         return res.sendSuccess(await this.authService.verifyPin(dto, result));
     }
 
@@ -323,7 +327,8 @@ export class AuthController {
     @Post('passkey/login-verify')
     async passkeyLoginVerify(@Body() dto: any, @Headers('user-agent') userAgent: string, @Req() req: any, @Res() res) {
         const parser = new UAParserLib.UAParser(userAgent);
-        const result = parser.getResult();
+        const result: any = parser.getResult();
+        result.clientIp = extractClientIp(req);
         try {
             const data = await this.authService.passkeyLoginVerify(dto, result);
             const payload: any = data?.access_token ? this.jwtService.decode(data.access_token) : null;

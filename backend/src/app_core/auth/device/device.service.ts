@@ -12,25 +12,55 @@ export class DeviceService {
     private readonly deviceRepository: Repository<Device>;
     private readonly response: any;
     private readonly tableHelper: any;
+    private geoColsReady = false;
     constructor(private readonly dataSource: DataSource) {
         this.deviceRepository = this.dataSource.getRepository(Device);
         this.tableHelper = new TableHelperService();
     }
 
-    async create(userId: number, deviceName: string, deviceVendor: string, deviceOs: string, browser: string): Promise<Device> {
+    async ensureGeoColumns() {
+        if (this.geoColsReady) return;
+        await this.dataSource
+            .query(`
+                ALTER TABLE auth_devices
+                  ADD COLUMN IF NOT EXISTS ip_address varchar(64),
+                  ADD COLUMN IF NOT EXISTS login_location varchar(255),
+                  ADD COLUMN IF NOT EXISTS login_isp varchar(255),
+                  ADD COLUMN IF NOT EXISTS login_lat double precision,
+                  ADD COLUMN IF NOT EXISTS login_lon double precision
+            `)
+            .catch(() => {});
+        this.geoColsReady = true;
+    }
+
+    async create(
+        userId: number,
+        deviceName: string,
+        deviceVendor: string,
+        deviceOs: string,
+        browser: string,
+        netInfo?: { ipAddress?: string | null; location?: string | null; isp?: string | null; lat?: number | null; lon?: number | null }
+    ): Promise<Device> {
+        await this.ensureGeoColumns();
         const deviceToken = uuidv4();
         const requestToken = uuidv4();
         const device = this.deviceRepository.create({
             device_name: deviceName,
-            device_os: deviceOs, // Generate or fetch the device token as needed
-            device_browser: browser, // Generate or fetch the device token as needed
+            device_os: deviceOs,
+            device_browser: browser,
             device_vendor: deviceVendor,
+            ip_address: netInfo?.ipAddress || null,
+            login_location: netInfo?.location || null,
+            login_isp: netInfo?.isp || null,
+            login_lat: netInfo?.lat ?? null,
+            login_lon: netInfo?.lon ?? null,
             device_token: deviceToken,
             request_token: requestToken,
             refresh_token: requestToken,
+            last_hit: new Date(Date.now()),
             last_token_change: new Date(Date.now()),
             refresh_token_expired_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-            user: { id: userId } // Ensure User entity exists
+            user: { id: userId }
         });
         return this.deviceRepository.save(device);
     }

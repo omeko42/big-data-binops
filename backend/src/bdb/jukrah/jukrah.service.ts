@@ -4,6 +4,8 @@ import { MinioService } from '../kerma/minio.service';
 import { AuditService } from '../audit/audit.service';
 import { CoserseLlmService } from '../coserse/coserse-llm.service';
 import { CoserseQuotaService } from '../coserse/coserse-quota.service';
+import { extractClientIp, resolveIpGeoLocation } from '@app_core/helper/util/client-ip.util';
+import { AuthGuard } from '@app_core/auth/auth.guard';
 import * as crypto from 'crypto';
 
 export interface PostComposerDto {
@@ -4971,9 +4973,21 @@ export class JukrahService {
         const uid = Number(user?.id || user?.user?.id || 0);
         if (!uid) throw new ForbiddenException('Sesi pengguna tidak valid.');
 
+        await this.dataSource
+            .query(`
+                ALTER TABLE auth_devices
+                  ADD COLUMN IF NOT EXISTS ip_address varchar(64),
+                  ADD COLUMN IF NOT EXISTS login_location varchar(255),
+                  ADD COLUMN IF NOT EXISTS login_isp varchar(255),
+                  ADD COLUMN IF NOT EXISTS login_lat double precision,
+                  ADD COLUMN IF NOT EXISTS login_lon double precision
+            `)
+            .catch(() => {});
+
         const uaHeader = String(req?.headers?.['user-agent'] || '');
-        const ipHeader = String(req?.headers?.['x-forwarded-for'] || req?.headers?.['x-real-ip'] || req?.ip || req?.socket?.remoteAddress || '127.0.0.1');
+        const cleanIp = extractClientIp(req) || '127.0.0.1';
         const uaMeta = this.parseUserAgentMeta(uaHeader);
+        const geoMeta = await resolveIpGeoLocation(cleanIp);
 
         const uRows = await this.dataSource.query(
             `SELECT u.id, u.name, u.username, NULL::text AS callsign, u.email, u.email_polri, u.role_bdb,
@@ -4989,12 +5003,12 @@ export class JukrahService {
         );
         const uRow = uRows[0] || {};
         const satkerDisplay = this.resolveAuthorSatker(uRow.satker_nama, uRow.satker_nama, uRow.role_bdb, this.isSuperUserOne(uid, uRow.username, uRow.callsign), uid, uRow.username, uRow.callsign);
-        const netMeta = this.resolveNetworkLocationLabel(ipHeader, satkerDisplay);
 
         const activeDeviceId = Number(user?.device_id || 0);
         const activeDeviceToken = String(user?.device_token || '').trim();
 
-        // Update last_hit on current active device if present
+        // Update last_hit + simpan IP & GeoIP nyata pada sesi perangkat saat ini (abaikan localhost/proxy internal)
+        const isRealClientIp = !['127.0.0.1', '::1', '10.200.210.232'].includes(cleanIp);
         if (activeDeviceId > 0) {
             await this.dataSource.query(
                 `UPDATE auth_devices
@@ -5002,78 +5016,110 @@ export class JukrahService {
                      updated_at = NOW(),
                      device_os = CASE WHEN COALESCE(device_os, '') IN ('', 'unknown', '-') THEN $2 ELSE device_os END,
                      device_browser = CASE WHEN COALESCE(device_browser, '') IN ('', 'unknown', '-') THEN $3 ELSE device_browser END,
-                     device_vendor = CASE WHEN COALESCE(device_vendor, '') IN ('', 'unknown', '-') THEN $4 ELSE device_vendor END
+                     device_vendor = CASE WHEN COALESCE(device_vendor, '') IN ('', 'unknown', '-') THEN $4 ELSE device_vendor END,
+                     ip_address = CASE WHEN $11 THEN $6 ELSE ip_address END,
+                     login_location = CASE WHEN $11 THEN $7 ELSE login_location END,
+                     login_isp = CASE WHEN $11 THEN $8 ELSE login_isp END,
+                     login_lat = CASE WHEN $11 THEN $9 ELSE login_lat END,
+                     login_lon = CASE WHEN $11 THEN $10 ELSE login_lon END
                  WHERE id = $1 AND "userId" = $5`,
-                [activeDeviceId, uaMeta.os, uaMeta.browser, uaMeta.vendor, uid]
+                [activeDeviceId, uaMeta.os, uaMeta.browser, uaMeta.vendor, uid, cleanIp, geoMeta.label, geoMeta.isp, geoMeta.lat, geoMeta.lon, isRealClientIp]
             ).catch(() => {});
         } else if (activeDeviceToken) {
             await this.dataSource.query(
                 `UPDATE auth_devices
-                 SET last_hit = NOW(), updated_at = NOW()
+                 SET last_hit = NOW(), updated_at = NOW(),
+                     ip_address = CASE WHEN $8 THEN $3 ELSE ip_address END,
+                     login_location = CASE WHEN $8 THEN $4 ELSE login_location END,
+                     login_isp = CASE WHEN $8 THEN $5 ELSE login_isp END,
+                     login_lat = CASE WHEN $8 THEN $6 ELSE login_lat END,
+                     login_lon = CASE WHEN $8 THEN $7 ELSE login_lon END
                  WHERE device_token = $1 AND "userId" = $2`,
-                [activeDeviceToken, uid]
+                [activeDeviceToken, uid, cleanIp, geoMeta.label, geoMeta.isp, geoMeta.lat, geoMeta.lon, isRealClientIp]
             ).catch(() => {});
         }
 
         let devRows = await this.dataSource.query(
             `SELECT id, device_name, device_token, device_os, device_vendor, device_browser,
+                    ip_address, login_location, login_isp, login_lat, login_lon,
                     last_hit, last_token_change, refresh_token_expired_at, created_at, updated_at
              FROM auth_devices
-             WHERE "userId" = $1 AND deleted_at IS NULL
+             WHERE "userId" = $1
+               AND deleted_at IS NULL
+               AND (refresh_token_expired_at IS NULL OR refresh_token_expired_at > NOW())
              ORDER BY COALESCE(last_hit, updated_at, created_at) DESC
              LIMIT 15`,
             [uid]
         ).catch(() => []);
 
         if (!devRows || devRows.length === 0) {
-            // Insert current session record so the user always sees their real active device
             const inserted = await this.dataSource.query(
-                `INSERT INTO auth_devices (device_name, device_os, device_browser, device_vendor, device_token, request_token, refresh_token, last_hit, last_token_change, refresh_token_expired_at, "userId", created_at, updated_at)
-                 VALUES ($1, $2, $3, $4, gen_random_uuid()::text, gen_random_uuid()::text, gen_random_uuid()::text, NOW(), NOW(), NOW() + INTERVAL '7 days', $5, NOW(), NOW())
-                 RETURNING id, device_name, device_token, device_os, device_vendor, device_browser, last_hit, last_token_change, refresh_token_expired_at, created_at, updated_at`,
-                [uaMeta.deviceName, uaMeta.os, uaMeta.browser, uaMeta.vendor, uid]
+                `INSERT INTO auth_devices (device_name, device_os, device_browser, device_vendor, ip_address, login_location, login_isp, login_lat, login_lon, device_token, request_token, refresh_token, last_hit, last_token_change, refresh_token_expired_at, "userId", created_at, updated_at)
+                 VALUES ($1, $2, $3, $4, $6, $7, $8, $9, $10, gen_random_uuid()::text, gen_random_uuid()::text, gen_random_uuid()::text, NOW(), NOW(), NOW() + INTERVAL '7 days', $5, NOW(), NOW())
+                 RETURNING id, device_name, device_token, device_os, device_vendor, device_browser, ip_address, login_location, login_isp, login_lat, login_lon, last_hit, last_token_change, refresh_token_expired_at, created_at, updated_at`,
+                [uaMeta.deviceName, uaMeta.os, uaMeta.browser, uaMeta.vendor, uid, cleanIp, geoMeta.label, geoMeta.isp, geoMeta.lat, geoMeta.lon]
             ).catch(() => []);
             if (inserted && inserted.length > 0) devRows = inserted;
         }
 
         const nowMs = Date.now();
-        const sessions = (devRows || []).map((d: any, idx: number) => {
-            const isCurrent = (activeDeviceId > 0 && Number(d.id) === activeDeviceId)
-                || (activeDeviceToken && String(d.device_token) === activeDeviceToken)
-                || idx === 0;
-            const rawOs = (!d.device_os || d.device_os === 'unknown' || d.device_os === '-') ? uaMeta.os : d.device_os;
-            const rawBrowser = (!d.device_browser || d.device_browser === 'unknown' || d.device_browser === '-') ? uaMeta.browser : d.device_browser;
-            const rawVendor = (!d.device_vendor || d.device_vendor === 'unknown' || d.device_vendor === '-') ? uaMeta.vendor : d.device_vendor;
-            const rawName = (!d.device_name || d.device_name === 'unknown' || d.device_name === '-' || d.device_name === 'Device')
-                ? `${rawBrowser} pada ${rawOs}`
-                : d.device_name;
-            const lastConnected = isCurrent ? new Date().toISOString() : (d.last_hit || d.updated_at || d.created_at);
-            const expMs = d.refresh_token_expired_at ? new Date(d.refresh_token_expired_at).getTime() : (nowMs + 86400000);
-            const isExpired = expMs < nowMs && !isCurrent;
+        const sessions = await Promise.all(
+            (devRows || []).map(async (d: any, idx: number) => {
+                const isCurrent =
+                    (activeDeviceId > 0 && Number(d.id) === activeDeviceId) ||
+                    (activeDeviceToken && String(d.device_token) === activeDeviceToken) ||
+                    idx === 0;
+                const rawOs = !d.device_os || d.device_os === 'unknown' || d.device_os === '-' ? uaMeta.os : d.device_os;
+                const rawBrowser = !d.device_browser || d.device_browser === 'unknown' || d.device_browser === '-' ? uaMeta.browser : d.device_browser;
+                const rawVendor = !d.device_vendor || d.device_vendor === 'unknown' || d.device_vendor === '-' ? uaMeta.vendor : d.device_vendor;
+                const rawName =
+                    !d.device_name || d.device_name === 'unknown' || d.device_name === '-' || d.device_name === 'Device' || d.device_name === 'Unknown Device'
+                        ? `${rawBrowser} pada ${rawOs}`
+                        : d.device_name;
+                const lastConnected = isCurrent ? new Date().toISOString() : d.last_hit || d.updated_at || d.created_at;
+                const expMs = d.refresh_token_expired_at ? new Date(d.refresh_token_expired_at).getTime() : nowMs + 86400000;
+                const isExpired = expMs < nowMs && !isCurrent;
 
-            return {
-                id: Number(d.id),
-                device_name: rawName,
-                device_os: rawOs,
-                device_browser: rawBrowser,
-                device_vendor: rawVendor,
-                ip_address: netMeta.ip,
-                location: netMeta.location,
-                created_at: d.created_at,
-                last_connected_at: lastConnected,
-                expired_at: d.refresh_token_expired_at,
-                is_current: isCurrent,
-                is_active: !isExpired,
-                status_label: isCurrent ? 'Perangkat Ini (Aktif)' : (isExpired ? 'Sesi Kedaluwarsa' : 'Sesi Terhubung')
-            };
-        });
+                const rowIp = isCurrent ? cleanIp : d.ip_address || null;
+                let rowLocation = isCurrent ? geoMeta.label : d.login_location || null;
+                let rowIsp = isCurrent ? geoMeta.isp : d.login_isp || null;
+                let rowLat = isCurrent ? geoMeta.lat : d.login_lat ?? null;
+                let rowLon = isCurrent ? geoMeta.lon : d.login_lon ?? null;
+
+                if (!isCurrent && rowIp && !rowLocation) {
+                    const g = await resolveIpGeoLocation(rowIp).catch(() => null);
+                    if (g) {
+                        rowLocation = g.label;
+                        rowIsp = g.isp;
+                        rowLat = g.lat;
+                        rowLon = g.lon;
+                    }
+                }
+
+                return {
+                    id: Number(d.id),
+                    device_name: rawName,
+                    device_os: rawOs,
+                    device_browser: rawBrowser,
+                    device_vendor: rawVendor,
+                    ip_address: rowIp || 'Belum tercatat (sesi lama)',
+                    location: rowLocation || (rowIp ? 'Lokasi belum teridentifikasi' : 'Belum tercatat (sesi lama)'),
+                    isp: rowIsp || null,
+                    lat: rowLat,
+                    lon: rowLon,
+                    created_at: d.created_at,
+                    last_connected_at: lastConnected,
+                    expired_at: d.refresh_token_expired_at,
+                    is_current: isCurrent,
+                    is_active: !isExpired,
+                    status_label: isCurrent ? 'Perangkat Ini (Aktif)' : isExpired ? 'Sesi Kedaluwarsa' : 'Sesi Terhubung'
+                };
+            })
+        );
 
         let passkeyCount = 0;
         try {
-            const pkRes = await this.dataSource.query(
-                `SELECT COUNT(*)::int AS c FROM auth_passkey_credentials WHERE user_id = $1`,
-                [uid]
-            );
+            const pkRes = await this.dataSource.query(`SELECT COUNT(*)::int AS c FROM auth_passkeys WHERE user_id = $1`, [uid]);
             passkeyCount = Number(pkRes[0]?.c || 0);
         } catch {}
 
@@ -5097,11 +5143,20 @@ export class JukrahService {
                     passkey_count: passkeyCount,
                     last_login_method: uRow.last_login_method || 'PASSWORD',
                     last_login_at: uRow.last_login_at || sessions[0]?.last_connected_at || new Date().toISOString(),
+                    last_login_ip: sessions[0]?.ip_address || cleanIp,
+                    last_login_location: sessions[0]?.location || geoMeta.label,
+                    last_login_isp: sessions[0]?.isp || geoMeta.isp,
                     privacy_prefs: uRow.social_media?.privacy_prefs || null
                 },
                 current_network: {
-                    ip: netMeta.ip,
-                    location: netMeta.location,
+                    ip: cleanIp,
+                    location: geoMeta.label,
+                    city: geoMeta.city,
+                    region: geoMeta.region,
+                    country: geoMeta.country,
+                    isp: geoMeta.isp,
+                    lat: geoMeta.lat,
+                    lon: geoMeta.lon,
                     os: uaMeta.os,
                     browser: uaMeta.browser,
                     vendor: uaMeta.vendor
@@ -5116,10 +5171,11 @@ export class JukrahService {
         if (!uid) throw new ForbiddenException('Sesi pengguna tidak valid.');
         if (!sessionId || isNaN(sessionId)) throw new BadRequestException('ID sesi perangkat tidak valid.');
 
-        await this.dataSource.query(
-            `DELETE FROM auth_devices WHERE id = $1 AND "userId" = $2`,
+        const deleted = await this.dataSource.query(
+            `DELETE FROM auth_devices WHERE id = $1 AND "userId" = $2 RETURNING device_token`,
             [sessionId, uid]
         );
+        for (const r of deleted || []) AuthGuard.evictDeviceToken(r?.device_token);
         await this.audit.log({ user, action: 'DELETE', entity: 'auth_device_session', entityId: sessionId, meta: { revoked_by: uid } }).catch(() => {});
         return {
             status: 1,
@@ -5132,14 +5188,14 @@ export class JukrahService {
         if (!uid) throw new ForbiddenException('Sesi pengguna tidak valid.');
         const currentId = Number(keepId || user?.device_id || 0);
 
+        let deleted: any[] = [];
         if (currentId > 0) {
-            await this.dataSource.query(
-                `DELETE FROM auth_devices WHERE "userId" = $1 AND id <> $2`,
+            deleted = await this.dataSource.query(
+                `DELETE FROM auth_devices WHERE "userId" = $1 AND id <> $2 RETURNING device_token`,
                 [uid, currentId]
             );
         } else {
-            // Keep only the most recent session
-            await this.dataSource.query(
+            deleted = await this.dataSource.query(
                 `DELETE FROM auth_devices
                  WHERE "userId" = $1
                    AND id NOT IN (
@@ -5147,11 +5203,13 @@ export class JukrahService {
                        WHERE "userId" = $1
                        ORDER BY COALESCE(last_hit, updated_at, created_at) DESC
                        LIMIT 1
-                   )`,
+                   )
+                 RETURNING device_token`,
                 [uid]
             );
         }
-        await this.audit.log({ user, action: 'DELETE', entity: 'auth_device_sessions_other', entityId: uid, meta: { keep_id: currentId } }).catch(() => {});
+        for (const r of deleted || []) AuthGuard.evictDeviceToken(r?.device_token);
+        await this.audit.log({ user, action: 'DELETE', entity: 'auth_device_sessions_other', entityId: uid, meta: { keep_id: currentId, revoked_count: deleted.length } }).catch(() => {});
         return {
             status: 1,
             message: 'Seluruh sesi pada perangkat lain berhasil dikeluarkan.'

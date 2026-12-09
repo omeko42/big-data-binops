@@ -6593,6 +6593,7 @@ function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
   const[wizLoading,setWizLoading]=(0,t.useState)(!1);
   const setupAppliedRef=(0,t.useRef)("");
   const[clientEnv,setClientEnv]=(0,t.useState)(()=>parseDeviceSessionInfo());
+  const[serverNet,setServerNet]=(0,t.useState)(null);
   const[prefs,setPrefs]=(0,t.useState)(()=>{
     try{return JSON.parse(localStorage.getItem("cas_security_prefs")||"null")||{default_audience:"public",show_online:!0,ticker_enabled:!0};}catch{return{default_audience:"public",show_online:!0,ticker_enabled:!0};}
   });
@@ -6628,28 +6629,39 @@ function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
     try{
       const res=await M.apiAuth.get("/bdb/jukrah/security/sessions");
       const rawData=res?.data?.data||res?.data||{};
+      const net=rawData?.current_network||null;
+      if(net)setServerNet(net);
       const list=Array.isArray(rawData?.sessions)?rawData.sessions:(Array.isArray(rawData)?rawData:[]);
       if(list.length>0){
-        setSessions(list.map((s,idx)=>idx===0||s.is_current?{
-          ...s,
-          device_name:`${det.osLabel} — ${det.browserLabel}`,
-          device_os:det.osLabel,
-          device_browser:det.browserLabel,
-          location:det.locationTzLabel,
-          last_connected_at:det.lastActiveIso,
-          is_current:!0,
-          is_active:!0,
-          status_label:"Sedang Aktif (Sesi Ini)"
-        }:s));
+        setSessions(list.map((s,idx)=>{
+          const isCur=Boolean(s.is_current||idx===0);
+          return isCur?{
+            ...s,
+            device_name:`${det.osLabel} — ${det.browserLabel}`,
+            device_os:det.osLabel,
+            device_browser:det.browserLabel,
+            ip_address:s.ip_address||net?.ip||det.hostLabel,
+            location:s.location||net?.location||det.locationTzLabel,
+            isp:s.isp||net?.isp||null,
+            lat:s.lat??net?.lat??null,
+            lon:s.lon??net?.lon??null,
+            last_connected_at:s.last_connected_at||det.lastActiveIso,
+            is_current:!0,
+            is_active:!0,
+            status_label:"Sedang Aktif (Sesi Ini)"
+          }:s;
+        }));
       }else{
-        const net=rawData?.current_network||{};
         setSessions([{
           id:"current",
           device_name:`${det.osLabel} — ${det.browserLabel}`,
           device_os:det.osLabel,
           device_browser:det.browserLabel,
-          ip_address:net.ip||det.hostLabel,
-          location:det.locationTzLabel,
+          ip_address:net?.ip||det.hostLabel,
+          location:net?.location||det.locationTzLabel,
+          isp:net?.isp||null,
+          lat:net?.lat??null,
+          lon:net?.lon??null,
           created_at:det.lastActiveIso,
           last_connected_at:det.lastActiveIso,
           is_current:!0,
@@ -6684,9 +6696,18 @@ function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
   (0,t.useEffect)(()=>{
     try{
       const qs=searchStr||("undefined"!=typeof window?window.location.search:"");
-      const setup=String(new URLSearchParams(qs).get("setup")||"").toLowerCase();
-      if(!setup||setupAppliedRef.current===setup)return;
-      setupAppliedRef.current=setup;
+      const sp=new URLSearchParams(qs);
+      const reqTab=String(sp.get("tab")||"").toLowerCase();
+      const setup=String(sp.get("setup")||"").toLowerCase();
+      const key=`${reqTab}|${setup}`;
+      if((!reqTab&&!setup)||setupAppliedRef.current===key)return;
+      setupAppliedRef.current=key;
+      if(reqTab==="session"){
+        setTab("session");
+        setSecWizard(null);
+        loadSessions();
+        return;
+      }
       if(setup==="passkey"){
         setTab("autentikasi_2fa");
         setShowPasskeysPanel(!0);
@@ -6702,7 +6723,7 @@ function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
         setSecWizard("enable_pin");setWizStep(1);setWizPass("");setWizPin("");setWizPinConf("");setMsg(null);
       }
     }catch{}
-  },[searchStr]);
+  },[searchStr,loadSessions]);
 
   const passChecks=[
     {key:"len",label:"8+ Karakter",ok:newPass.length>=8},
@@ -7188,14 +7209,15 @@ function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
                 (0,a.jsx)("span",{style:{fontSize:"0.72rem",fontWeight:800,padding:"0.18rem 0.65rem",borderRadius:6,background:"rgba(16,185,129,0.16)",color:"#059669",border:"1px solid rgba(16,185,129,0.4)"},children:"🟢 Sedang Aktif (Sesi Ini)"})
               ]}),
               (0,a.jsx)("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(210px, 1fr))",gap:"0.65rem"},children:[
-                {k:"Perangkat & OS",v:clientEnv.osLabel,ic:"🖥️"},
-                {k:"Peramban (Browser)",v:clientEnv.browserLabel,ic:"🌐"},
-                {k:"Resolusi & Layar",v:clientEnv.screenLabel,ic:"📐"},
-                {k:"Lokasi & Zona Waktu Jaringan",v:`${clientEnv.locationTzLabel} • ${clientEnv.hostLabel}`,ic:"📍"},
-                {k:"Waktu Terakhir Terhubung / Aktivitas",v:clientEnv.lastActiveFormatted,ic:"🕒"}
+                {k:"Alamat IP Publik / Jaringan",v:serverNet?.ip||sessions[0]?.ip_address||clientEnv.hostLabel,ic:"🌐",mono:!0},
+                {k:"Posisi & Lokasi GeoIP Nyata",v:(serverNet?.location||sessions[0]?.location||clientEnv.locationTzLabel)+(serverNet?.isp?` • ${serverNet.isp}`:""),ic:"📍",lat:serverNet?.lat??sessions[0]?.lat,lon:serverNet?.lon??sessions[0]?.lon},
+                {k:"Perangkat & Sistem Operasi",v:`${clientEnv.osLabel} • ${clientEnv.browserLabel}`,ic:"🖥️"},
+                {k:"Resolusi & Zona Waktu",v:`${clientEnv.screenLabel} • ${clientEnv.locationTzLabel}`,ic:"📐"},
+                {k:"Waktu Terakhir Terhubung",v:clientEnv.lastActiveFormatted,ic:"🕒"}
               ].map((item,i)=>(0,a.jsxs)("div",{key:i,style:{padding:"0.68rem 0.85rem",borderRadius:10,background:"var(--cas-card-bg)",border:"1px solid var(--cas-border)"},children:[
                 (0,a.jsxs)("div",{style:{fontSize:"0.7rem",color:"var(--cas-text-muted)",fontWeight:700,display:"flex",alignItems:"center",gap:"0.3rem"},children:[(0,a.jsx)("span",{children:item.ic}),(0,a.jsx)("span",{children:item.k})]}),
-                (0,a.jsx)("div",{style:{fontSize:"0.8rem",fontWeight:800,color:"var(--cas-text-primary)",marginTop:"0.22rem",lineHeight:1.35,wordBreak:"break-word"},children:item.v})
+                (0,a.jsx)("div",{style:{fontSize:"0.8rem",fontWeight:800,fontFamily:item.mono?"monospace":"inherit",color:item.mono?"#b45309":"var(--cas-text-primary)",marginTop:"0.22rem",lineHeight:1.35,wordBreak:"break-word"},children:item.v}),
+                item.lat!=null&&item.lon!=null&&(0,a.jsx)("a",{href:`https://www.google.com/maps?q=${item.lat},${item.lon}`,target:"_blank",rel:"noreferrer",style:{display:"inline-block",marginTop:"0.2rem",fontSize:"0.68rem",fontWeight:700,color:"#b91c1c",textDecoration:"none"},children:`Lihat Estimasi Peta (${item.lat}, ${item.lon}) ↗`})
               ]}))})
             ]}),
 
@@ -7213,7 +7235,7 @@ function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
                   const isCur=Boolean(s.is_current||idx===0);
                   const devBrowser=isCur?clientEnv.browserLabel:(s.device_browser||s.browser||"Google Chrome");
                   const devOs=isCur?clientEnv.osLabel:(s.device_os||s.os||"Windows / Desktop");
-                  const locStr=isCur?`${clientEnv.locationTzLabel} (${clientEnv.hostLabel})`:(s.location||"Jaringan Internal Polri");
+                  const locStr=s.location||(isCur?(serverNet?.location||clientEnv.locationTzLabel):"Belum tercatat (sesi lama)");
                   const timeStr=isCur?clientEnv.lastActiveFormatted:(s.last_connected_at?new Date(s.last_connected_at).toLocaleString("id-ID"):"Baru saja");
                   return(0,a.jsxs)("tr",{key:s.id||idx,style:{borderBottom:"1px solid var(--cas-border)",background:isCur?"rgba(16,185,129,0.05)":"transparent"},children:[
                     (0,a.jsxs)("td",{style:{padding:"0.7rem 0.85rem",fontWeight:800,color:"var(--cas-text-primary)"},children:[
@@ -7222,8 +7244,12 @@ function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
                     ]}),
                     (0,a.jsx)("td",{style:{padding:"0.7rem 0.85rem",color:"var(--cas-text-secondary)",fontWeight:700},children:devOs}),
                     (0,a.jsxs)("td",{style:{padding:"0.7rem 0.85rem",color:"var(--cas-text-secondary)"},children:[
-                      (0,a.jsx)("div",{style:{fontWeight:600},children:locStr}),
-                      s.ip_address&&(0,a.jsx)("div",{style:{fontSize:"0.7rem",fontFamily:"monospace",color:"#b45309"},children:`Host/IP: ${s.ip_address}`})
+                      (0,a.jsx)("div",{style:{fontWeight:700,color:"var(--cas-text-primary)"},children:locStr}),
+                      s.isp&&(0,a.jsx)("div",{style:{fontSize:"0.69rem",color:"var(--cas-text-muted)"},children:`ISP: ${s.isp}`}),
+                      (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.45rem",flexWrap:"wrap",marginTop:"0.12rem"},children:[
+                        s.ip_address&&(0,a.jsx)("span",{style:{fontSize:"0.7rem",fontFamily:"monospace",fontWeight:700,color:"#b45309"},children:`IP: ${s.ip_address}`}),
+                        s.lat!=null&&s.lon!=null&&(0,a.jsx)("a",{href:`https://www.google.com/maps?q=${s.lat},${s.lon}`,target:"_blank",rel:"noreferrer",style:{fontSize:"0.67rem",fontWeight:700,color:"#b91c1c",textDecoration:"none"},children:"Peta ↗"})
+                      ]})
                     ]}),
                     (0,a.jsx)("td",{style:{padding:"0.7rem 0.85rem",color:"var(--cas-text-secondary)",fontWeight:600},children:timeStr}),
                     (0,a.jsx)("td",{style:{padding:"0.7rem 0.85rem"},children:isCur?(0,a.jsx)("span",{style:{display:"inline-flex",alignItems:"center",gap:"0.3rem",padding:"0.18rem 0.6rem",borderRadius:6,background:"rgba(16,185,129,0.16)",color:"#059669",fontSize:"0.7rem",fontWeight:800},children:"🟢 Sedang Aktif (Sesi Ini)"}):(0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.4rem",flexWrap:"wrap"},children:[
@@ -8081,6 +8107,7 @@ if("undefined"!=typeof window){window.CasPublicShareseGateway=CasPublicShareseGa
 function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,router}){
   const[statusChecked,setStatusChecked]=(0,t.useState)(!1);
   const[hasAny2fa,setHasAny2fa]=(0,t.useState)(!0);
+  const[loginInfo,setLoginInfo]=(0,t.useState)(null);
   const[open,setOpen]=(0,t.useState)(!1);
   const[countdown,setCountdown]=(0,t.useState)(4);
   const lastPathRef=(0,t.useRef)("");
@@ -8102,11 +8129,20 @@ function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,rout
         u.email_otp_user_enabled||
         Number(u.passkey_count||0)>0
       );
+      setLoginInfo({
+        ip:u.last_login_ip||u.current_ip||null,
+        location:u.last_login_location||u.current_location||null,
+        isp:u.last_login_isp||null,
+        lat:u.last_login_lat??null,
+        lon:u.last_login_lon??null,
+        device:u.last_login_device||null,
+        at:u.last_login_at||null,
+        sessions:Number(u.active_session_count||0)
+      });
       setHasAny2fa(protected2fa);
       setStatusChecked(!0);
       if(protected2fa&&!isPreviewMode)setOpen(!1);
     }catch{
-      // Fallback ke data profil lokal bila endpoint sementara gagal
       const localProtected=Boolean(curUser?.has_any_2fa||curUser?.totp_enabled||curUser?.pin_required||curUser?.email_otp_user_enabled||Number(curUser?.passkey_count||0)>0);
       setHasAny2fa(localProtected);
       setStatusChecked(!0);
@@ -8292,6 +8328,42 @@ function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,rout
                 display:"inline-flex",alignItems:"center",justifyContent:"center"
               },
               children:countdown>0?`${countdown}`:"✕"
+            })
+          ]
+        }),
+
+        /* JEJAK IP & POSISI LOGIN TERAKHIR (DETEKSI DINI PERETASAN / INFOSTEALER) */
+        (loginInfo?.ip||loginInfo?.location)&&(0,a.jsxs)("div",{
+          style:{
+            padding:"0.68rem 1.25rem",
+            background:"rgba(202, 138, 4, 0.08)",
+            borderBottom:"1px solid var(--cas-border, rgba(148,163,184,0.2))",
+            display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.65rem",flexWrap:"wrap"
+          },
+          children:[
+            (0,a.jsxs)("div",{style:{display:"grid",gap:"0.18rem",minWidth:0,flex:"1 1 16rem"},children:[
+              (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.4rem",flexWrap:"wrap",fontSize:"0.71rem",fontWeight:800,color:"#b45309"},children:[
+                (0,a.jsx)("span",{children:"📍 Login Terakhir Terdeteksi"}),
+                loginInfo.ip&&(0,a.jsx)("span",{style:{fontFamily:"monospace",fontSize:"0.7rem",padding:"0.06rem 0.42rem",borderRadius:"5px",background:"rgba(15,23,42,0.08)",color:"var(--cas-text-primary, #0f172a)",border:"1px solid var(--cas-border-strong, rgba(148,163,184,0.3))"},children:loginInfo.ip}),
+                loginInfo.sessions>1&&(0,a.jsx)("span",{style:{fontSize:"0.66rem",padding:"0.06rem 0.4rem",borderRadius:"5px",background:"rgba(220,38,38,0.14)",color:"#dc2626",fontWeight:800},children:`${loginInfo.sessions} sesi aktif`})
+              ]}),
+              (0,a.jsxs)("div",{style:{fontSize:"0.72rem",color:"var(--cas-text-secondary, #475569)",lineHeight:1.35,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"},children:[
+                (0,a.jsx)("strong",{style:{color:"var(--cas-text-primary, #0f172a)"},children:loginInfo.location||"Lokasi belum teridentifikasi"}),
+                loginInfo.isp?` • ${loginInfo.isp}`:"",
+                loginInfo.device?` • ${loginInfo.device}`:"",
+                loginInfo.at?` • ${new Date(loginInfo.at).toLocaleString("id-ID",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})} WIB`:""
+              ]})
+            ]}),
+            (0,a.jsx)("button",{
+              type:"button",
+              onClick:()=>{setOpen(!1);casNav(router,"/cms/profile-keamanan?tab=session");},
+              style:{
+                padding:"0.34rem 0.68rem",borderRadius:"7px",flexShrink:0,
+                border:"1px solid rgba(185,28,28,0.38)",
+                background:"rgba(185,28,28,0.09)",
+                color:"#b91c1c",fontSize:"0.71rem",fontWeight:800,cursor:"pointer",whiteSpace:"nowrap"
+              },
+              children:"Bukan Anda? Cek Sesi →"
             })
           ]
         }),
