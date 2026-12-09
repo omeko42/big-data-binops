@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundEx
 import * as ExcelJS from 'exceljs';
 import * as crypto from 'crypto';
 import { KinerjaPerkaraService } from '../kinerja-perkara/kinerja-perkara.service';
+import { syncKinerjaSnapshotForLps } from '../kinerja-perkara/kinerja-snapshot-sync.util';
 import { DataSource } from 'typeorm';
 import { readFileSync } from 'fs';
 import { encodeId, decodeId } from './id-cipher.util';
@@ -4312,6 +4313,7 @@ export class LaporanPolisiService {
         await runner.startTransaction();
 
         let updatedCount = 0;
+        const updatedLpIds: number[] = [];
         try {
             for (const item of readyRows) {
                 const normStatus = this.normalizeStatusCode(item.status_baru);
@@ -4366,6 +4368,7 @@ export class LaporanPolisiService {
                 }
 
                 updatedCount++;
+                updatedLpIds.push(Number(item.lp_id));
             }
 
             await runner.commitTransaction();
@@ -4390,10 +4393,12 @@ export class LaporanPolisiService {
         } catch {}
 
         try {
-            if (this.kinerjaPerkara && typeof (this.kinerjaPerkara as any).reconcileSnapshot === 'function') {
-                (this.kinerjaPerkara as any).reconcileSnapshot().catch(() => {});
+            if (updatedLpIds.length) {
+                await syncKinerjaSnapshotForLps(this.dataSource, updatedLpIds);
             }
-        } catch {}
+        } catch (syncErr: any) {
+            this.logger.warn('syncKinerjaSnapshotForLps bulk import gagal: ' + (syncErr?.message || syncErr));
+        }
 
         return {
             updated: updatedCount,

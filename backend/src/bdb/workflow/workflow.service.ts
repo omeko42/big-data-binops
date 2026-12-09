@@ -6,6 +6,7 @@ import { AuditService } from '../audit/audit.service';
 import { resolveScope } from '../common/scope.util';
 import { isPrimaryClusterInstance } from '../common/cluster-instance.util';
 import { LpMonitoringAccessService } from '../common/lp-monitoring-access.service';
+import { syncKinerjaSnapshotForLps } from '../kinerja-perkara/kinerja-snapshot-sync.util';
 
 type FieldDef = {
     field_key: string;
@@ -639,12 +640,21 @@ export class WorkflowService {
 
     async availableActions(lpId: number, userId?: number) {
         await this.assertLpAccess(lpId, userId);
-        const lp = await this.dataSource.query('select id, status_id, to_char(parse_tgl_laporan(tgl_laporan), \'YYYY-MM-DD\') as tgl_lp from bdb_laporan_polisi where id=$1', [lpId]);
+        const lp = await this.dataSource.query(
+            `select l.id, l.status_id, st.code as current_status_code, st.nama as current_status_nama, st.kategori as current_status_kategori,
+                    to_char(parse_tgl_laporan(l.tgl_laporan), 'YYYY-MM-DD') as tgl_lp
+             from bdb_laporan_polisi l
+             left join bdb_status_master st on st.id = l.status_id
+             where l.id=$1`,
+            [lpId]
+        );
         if (!lp.length) throw new NotFoundException('LP tidak ditemukan.');
         const currentStatusId = lp[0].status_id;
+        const currentIsCc = lp[0].current_status_kategori === 'CC';
+        const currentStatusNama = lp[0].current_status_nama || lp[0].current_status_code || 'Selesai';
         const types = await this.dataSource.query(
-            `select d.id, d.code, d.nama, d.urutan_tahap, d.status_prasyarat_id, d.dokumen_prasyarat_id,
-                    st.code as status_target_code, st.nama as status_target_nama,
+            `select d.id, d.code, d.nama, d.urutan_tahap, d.status_prasyarat_id, d.dokumen_prasyarat_id, d.status_target_id,
+                    st.code as status_target_code, st.nama as status_target_nama, st.kategori as status_target_kategori,
                     sp.code as status_prasyarat_code, sp.nama as status_prasyarat_nama,
                     dp.code as dokumen_prasyarat_code, dp.nama as dokumen_prasyarat_nama
              from bdb_document_type_master d
@@ -657,11 +667,17 @@ export class WorkflowService {
         for (const t of types) {
             const okStatus = await this.statusReached(lpId, currentStatusId, t.status_prasyarat_id);
             const okDoc = await this.docChainSatisfied(lpId, t.dokumen_prasyarat_id);
+            const blockedByFinalCc = Boolean(currentIsCc && t.status_target_id && t.status_target_kategori !== 'CC');
             const blockers: string[] = [];
+            if (blockedByFinalCc) {
+                blockers.push(`Perkara ini sudah berstatus Selesai (${currentStatusNama}). Hapus dokumen penyelesaian terlebih dahulu jika ingin mengubah status kembali ke tahap proses (${t.status_target_nama || t.nama}).`);
+            }
             if (!okStatus) blockers.push(`Status prasyarat belum tercapai: ${t.status_prasyarat_nama || t.status_prasyarat_code || 'tahap sebelumnya'}.`);
             if (!okDoc) blockers.push(`Dokumen prasyarat belum dibuat: ${t.dokumen_prasyarat_nama || t.dokumen_prasyarat_code || 'dokumen sebelumnya'}.`);
             let badge_text: string | null = null;
-            if (!okStatus || !okDoc) {
+            if (blockedByFinalCc) {
+                badge_text = 'Perkara Sudah Selesai';
+            } else if (!okStatus || !okDoc) {
                 if (!okDoc && t.dokumen_prasyarat_code) {
                     const c = String(t.dokumen_prasyarat_code).toUpperCase();
                     if (c === 'SP_SIDIK') badge_text = 'Perlu Sprin Sidik';
@@ -688,7 +704,7 @@ export class WorkflowService {
                 urutan_tahap: t.urutan_tahap,
                 status_target_code: t.status_target_code,
                 status_target_nama: t.status_target_nama,
-                allowed: okStatus && okDoc,
+                allowed: okStatus && okDoc && !blockedByFinalCc,
                 blockers,
                 block_reason: blockers.join(' '),
                 badge_text: badge_text,
@@ -788,10 +804,17 @@ export class WorkflowService {
     // ---------- Buat dokumen (efek: update status LP) ----------
     async createDokumen(lpId: number, documentTypeId: number, dataRaw: any, files: any[], userId?: number) {
         await this.assertCanMutateLp(lpId, userId);
-        const lp = await this.dataSource.query('select id, status_id, to_char(parse_tgl_laporan(tgl_laporan), \'YYYY-MM-DD\') as tgl_lp from bdb_laporan_polisi where id=$1', [lpId]);
+        const lp = await this.dataSource.query(
+            `select l.id, l.status_id, st.code as current_status_code, st.nama as current_status_nama, st.kategori as current_status_kategori,
+                    to_char(parse_tgl_laporan(l.tgl_laporan), 'YYYY-MM-DD') as tgl_lp
+             from bdb_laporan_polisi l
+             left join bdb_status_master st on st.id = l.status_id
+             where l.id=$1`,
+            [lpId]
+        );
         if (!lp.length) throw new NotFoundException('LP tidak ditemukan.');
         const dtRows = await this.dataSource.query(
-            `select d.*, st.code as status_target_code, st.kategori as status_target_kategori
+            `select d.*, st.code as status_target_code, st.nama as status_target_nama, st.kategori as status_target_kategori
              from bdb_document_type_master d
              left join bdb_status_master st on st.id=d.status_target_id
              where d.id=$1 and d.aktif=true`,
@@ -799,6 +822,12 @@ export class WorkflowService {
         );
         if (!dtRows.length) throw new BadRequestException('Jenis surat tidak ditemukan/nonaktif.');
         const dt = dtRows[0];
+
+        if (lp[0].current_status_kategori === 'CC' && dt.status_target_id && dt.status_target_kategori !== 'CC') {
+            throw new BadRequestException(
+                `Perkara ini sudah berstatus Selesai (${lp[0].current_status_nama || lp[0].current_status_code}). Hapus dokumen penyelesaian sebelumnya terlebih dahulu jika ingin mengubah status kembali ke tahap proses (${dt.status_target_nama || dt.nama}).`
+            );
+        }
 
         // Validasi prasyarat di server (jangan hanya UI)
         const okStatus = await this.statusReached(lpId, lp[0].status_id, dt.status_prasyarat_id);
@@ -885,6 +914,11 @@ export class WorkflowService {
                 }
             }
             await runner.commitTransaction();
+            try {
+                await syncKinerjaSnapshotForLps(this.dataSource, [lpId]);
+            } catch (syncErr: any) {
+                this.logger.warn('syncKinerjaSnapshotForLps createDokumen gagal: ' + (syncErr?.message || syncErr));
+            }
             if (dt.code === 'PERMA') {
                 try {
                     await this.audit.log({
@@ -1091,6 +1125,11 @@ export class WorkflowService {
                 await runner.query('update bdb_laporan_polisi set tanggal_selesai=case when $2::date > current_date then current_date else coalesce($2::date, current_date) end, updated_at=now() where id=$1', [lpId, data.tanggal_dokumen || null]);
             }
             await runner.commitTransaction();
+            try {
+                await syncKinerjaSnapshotForLps(this.dataSource, [lpId]);
+            } catch (syncErr: any) {
+                this.logger.warn('syncKinerjaSnapshotForLps updateDokumen gagal: ' + (syncErr?.message || syncErr));
+            }
             if (doc.type_code === 'PERMA') {
                 try {
                     await this.audit.log({
@@ -1148,6 +1187,11 @@ export class WorkflowService {
         if (!d.length) throw new NotFoundException('Dokumen tidak ditemukan.');
         await this.dataSource.query('delete from bdb_dokumen where id=$1 and lp_id=$2', [dokumenId, lpId]);
         await this.recomputeLpStatus(lpId);
+        try {
+            await syncKinerjaSnapshotForLps(this.dataSource, [lpId]);
+        } catch (syncErr: any) {
+            this.logger.warn('syncKinerjaSnapshotForLps deleteDokumen gagal: ' + (syncErr?.message || syncErr));
+        }
         if (d[0].type_code === 'PERMA') {
             try {
                 await this.audit.log({
