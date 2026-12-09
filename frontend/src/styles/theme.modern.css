@@ -14433,6 +14433,10 @@ button[title*="Informasi"]:hover .pi-info-circle {
 }
 
 @media (max-width: 640px) {
+  .cms-topbar {
+    gap: 0.3rem !important;
+    padding: 0 0.6rem !important;
+  }
   .cms-topbar .cms-status-btn span {
     display: none !important;
   }
@@ -14442,4 +14446,67 @@ button[title*="Informasi"]:hover .pi-info-circle {
     padding: 0 !important;
     justify-content: center !important;
   }
+}
+
+/* === WAVE 19B: MOBILE BREADCRUMB FULL-WIDTH, VISIBLE LIGHT/DARK SHIMMER, SEARCH ICON CLEARANCE & DASH HEAD === */
+.cms-breadcrumb {
+  max-width: 100% !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+@media (max-width: 768px) {
+  .cms-breadcrumb {
+    max-width: 100% !important;
+    width: 100% !important;
+    overflow: hidden !important;
+    padding: 0.38rem 0.65rem !important;
+    gap: 0.45rem !important;
+  }
+  .cms-breadcrumb > ol {
+    flex: 0 0 auto !important;
+    max-width: 52% !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+  }
+  .cms-breadcrumb > ol::-webkit-scrollbar {
+    display: none !important;
+  }
+  .cms-breadcrumb .cas-ticker-inline {
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+    padding-left: 0.5rem !important;
+    gap: 0.45rem !important;
+  }
+  .dash-head .cas-view-switch-btn,
+  .dash-head button {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 0.65rem !important;
+    border-radius: 7px !important;
+    line-height: 1 !important;
+  }
+}
+
+/* Visible Light & Dark Reserse Skeleton Shimmer (Fixes invisible white-on-white bars in Light Mode) */
+.cas-skeleton-shimmer {
+  background: linear-gradient(90deg, #e2e8f0 0%, #f8fafc 50%, #e2e8f0 100%) !important;
+  background-size: 220% 100% !important;
+  animation: cas-shimmer-sweep 1.35s ease-in-out infinite !important;
+}
+
+:root[data-theme="dark"] .cas-skeleton-shimmer,
+[data-theme="dark"] .cas-skeleton-shimmer {
+  background: linear-gradient(90deg, #1d212a 0%, #2b3140 50%, #1d212a 100%) !important;
+  background-size: 220% 100% !important;
+}
+
+/* Fix search icon colliding with placeholder text across Dashboard & all CMS toolbars */
+#dash-global-search,
+.p-input-icon-left > .p-inputtext,
+.p-icon-field-left > .p-inputtext,
+svg.lucide-search + .p-inputtext,
+i.pi-search + .p-inputtext,
+.cms-card > div > div > svg + .p-inputtext {
+  padding-left: 2.15rem !important;
 }
