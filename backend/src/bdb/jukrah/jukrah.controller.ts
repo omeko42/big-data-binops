@@ -3,8 +3,8 @@ import {
     UploadedFiles, UseGuards, UseInterceptors 
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
-import { AuthGuard } from '@app_core/auth/auth.guard';
-import { CurrentUserInterceptor } from '@app_core/helper/interceptor/current-user.interceptor';
+import { AuthGuard } from '../../app_core/auth/auth.guard';
+import { CurrentUserInterceptor } from '../../app_core/helper/interceptor/current-user.interceptor';
 import { DOC_UPLOAD_LIMITS } from '../common/upload-limits';
 import { JukrahService } from './jukrah.service';
 
@@ -123,6 +123,16 @@ export class JukrahController {
     @Get('messages/thread/:targetId')
     getMessageThread(@Req() req: any, @Param('targetId') targetId: string) {
         return this.service.getMessageThread(req?.user, targetId === 'ai' ? 'ai' : parseInt(targetId, 10));
+    }
+
+    @Post('messages/thread/:targetId/read')
+    markMessageThreadRead(@Req() req: any, @Param('targetId') targetId: string) {
+        return this.service.markMessageThreadRead(req?.user, targetId === 'ai' ? 'ai' : parseInt(targetId, 10));
+    }
+
+    @Post('messages/read-all')
+    markAllMessagesRead(@Req() req: any) {
+        return this.service.markAllMessagesRead(req?.user);
     }
 
     @Post('messages/send')
@@ -280,12 +290,17 @@ export class JukrahController {
 
     @Post('notifications/:id/read')
     markNotificationRead(@Req() req: any, @Param('id') id: string) {
-        return this.service.markNotificationRead(req?.user, parseInt(id, 10));
+        return this.service.markNotificationRead(req?.user, id);
     }
 
     @Post('notifications/read-all')
-    markAllNotificationsRead(@Req() req: any, @Body('category') category: string) {
-        return this.service.markAllNotificationsRead(req?.user, category || 'social');
+    markAllNotificationsRead(@Req() req: any, @Body('category') category?: string) {
+        return this.service.markAllNotificationsRead(req?.user, category || 'all');
+    }
+
+    @Post('notifications/clear-read')
+    clearReadNotifications(@Req() req: any) {
+        return this.service.clearReadNotifications(req?.user);
     }
 
     @Delete('notifications/:id')

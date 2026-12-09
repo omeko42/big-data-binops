@@ -24,7 +24,28 @@ export class JukrahService {
     private readonly streamSecret = process.env.JWT_SECRET || process.env.CAS_STREAM_SECRET || '';
     private readonly networkUsersCache = new Map<string, { exp: number; value: any }>();
     private readonly networkCountCache = new Map<string, { exp: number; total: number }>();
+    private readonly userLastSeenMap = new Map<number, number>();
     private static readonly NETWORK_CACHE_TTL_MS = 30 * 1000;
+
+    private touchUserPresence(uid: any) {
+        const idNum = Number(uid || 0);
+        if (idNum > 0) {
+            this.userLastSeenMap.set(idNum, Date.now());
+            if (this.userLastSeenMap.size > 10000) {
+                const cutoff = Date.now() - 45 * 60 * 1000;
+                for (const [k, ts] of this.userLastSeenMap.entries()) {
+                    if (ts < cutoff) this.userLastSeenMap.delete(k);
+                }
+            }
+        }
+    }
+
+    private resolveUserLastActiveIso(uid: number, dbLastLoginAt?: any): string | null {
+        const memTs = this.userLastSeenMap.get(uid) || 0;
+        const dbTs = dbLastLoginAt ? new Date(dbLastLoginAt).getTime() : 0;
+        const best = Math.max(isNaN(memTs) ? 0 : memTs, isNaN(dbTs) ? 0 : dbTs);
+        return best > 0 ? new Date(best).toISOString() : null;
+    }
 
     constructor(
         private readonly dataSource: DataSource,
@@ -108,6 +129,22 @@ export class JukrahService {
         await this.dataSource.query('CREATE INDEX IF NOT EXISTS idx_bdb_social_msg_pair ON bdb_social_messages(sender_id, receiver_id, created_at DESC)');
         await this.dataSource.query('CREATE INDEX IF NOT EXISTS idx_bdb_social_msg_recv ON bdb_social_messages(receiver_id, is_read)');
         await this.dataSource.query('ALTER TABLE bdb_social_notifications ADD COLUMN IF NOT EXISTS link TEXT');
+        await this.dataSource.query(`
+            CREATE TABLE IF NOT EXISTS bdb_user_notification_state (
+                user_id BIGINT NOT NULL,
+                notif_key TEXT NOT NULL,
+                is_read BOOLEAN NOT NULL DEFAULT FALSE,
+                is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                PRIMARY KEY (user_id, notif_key)
+            )`);
+        await this.dataSource.query(`
+            CREATE TABLE IF NOT EXISTS bdb_notification_checkpoint (
+                user_id BIGINT NOT NULL,
+                entity TEXT NOT NULL,
+                last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                PRIMARY KEY (user_id, entity)
+            )`);
         await this.dataSource.query(`
             CREATE TABLE IF NOT EXISTS bdb_social_share_access_log (
                 id BIGSERIAL PRIMARY KEY,
@@ -2239,6 +2276,27 @@ export class JukrahService {
                     `UPDATE user_connections SET status = 'ACCEPTED', updated_at = NOW() WHERE id = $1`,
                     [row.id]
                 );
+                // Auto-bersihkan notifikasi "permintaan koneksi" lama agar tidak nyangkut di Ticker / Badge
+                try {
+                    await this.dataSource.query(
+                        `UPDATE bdb_social_notifications
+                         SET is_read = true
+                         WHERE recipient_id = $1 AND sender_id = $2 AND type IN ('connection', 'follow') AND is_read = false`,
+                        [uid, tid]
+                    );
+                    await this.dataSource.query(
+                        `DELETE FROM bdb_social_notifications
+                         WHERE recipient_id = $1 AND sender_id = $2 AND type IN ('connection', 'follow')
+                           AND (title ILIKE '%permintaan koneksi%' OR message ILIKE '%permintaan koneksi%')`,
+                        [uid, tid]
+                    );
+                    await this.dataSource.query(
+                        `INSERT INTO bdb_user_notification_state (user_id, notif_key, is_read, is_deleted, updated_at)
+                         VALUES ($1, $2, true, false, NOW())
+                         ON CONFLICT (user_id, notif_key) DO UPDATE SET is_read = true, updated_at = NOW()`,
+                        [uid, 'conn_' + row.id]
+                    );
+                } catch {}
                 finalStatus = 'connected';
                 isAcceptedNow = true;
                 await this.createNotification({
@@ -2312,6 +2370,16 @@ export class JukrahService {
             'DELETE FROM user_connections WHERE (requester_id = $1 AND addressee_id = $2) OR (requester_id = $2 AND addressee_id = $1)',
             [uid, tid]
         );
+        // Bersihkan notifikasi permintaan koneksi tertunda antara kedua akun
+        try {
+            await this.dataSource.query(
+                `DELETE FROM bdb_social_notifications
+                 WHERE ((recipient_id = $1 AND sender_id = $2) OR (recipient_id = $2 AND sender_id = $1))
+                   AND type IN ('connection', 'follow')
+                   AND (title ILIKE '%permintaan koneksi%' OR message ILIKE '%permintaan koneksi%')`,
+                [uid, tid]
+            );
+        } catch {}
         this.clearNetworkUsersCache();
         const cRes = await this.dataSource.query(
             "SELECT count(*)::int as c FROM (SELECT addressee_id FROM user_connections WHERE requester_id = $1 AND status = 'ACCEPTED' UNION SELECT requester_id FROM user_connections WHERE addressee_id = $1 AND status = 'ACCEPTED') conn",
@@ -2914,17 +2982,17 @@ export class JukrahService {
         let title = raw.title || '';
         let message = raw.message || '';
         let badgeIcon = '🔔';
-        let badgeColor = '#2563eb';
+        let badgeColor = '#b91c1c';
         let badgeLabel = cat === 'dinas' ? 'Jukrah' : 'Sharese';
         let filterGroup = 'all';
 
         if (type === 'comment' || type === 'reply') {
             const snip = rawSnippet || 'Siap, segera kami tindak lanjuti';
-            const shortSnip = snip.length > 48 ? snip.slice(0, 48) + '...' : snip;
-            title = `${actorHandle} mengomentari kiriman Anda: "${shortSnip}"`;
+            const shortSnip = snip.length > 90 ? snip.slice(0, 90) + '...' : snip;
+            title = `${actorHandle} mengomentari kiriman Anda`;
             message = `"${shortSnip}"`;
             badgeIcon = '💬';
-            badgeColor = '#2563eb';
+            badgeColor = '#b91c1c';
             badgeLabel = 'Sharese';
             filterGroup = 'comment_mention';
         } else if (['reaction', 'like', 'respect', 'insightful', 'applause', 'fire'].includes(type)) {
@@ -2938,49 +3006,49 @@ export class JukrahService {
                        : 'menyukai kiriman Anda';
             const postSnip = raw.post_snippet ? String(raw.post_snippet).replace(/\s+/g, ' ').trim() : '';
             title = `${actorHandle} ${verb}`;
-            message = postSnip ? `"${postSnip.slice(0, 48)}${postSnip.length > 48 ? '...' : ''}"` : '';
+            message = postSnip ? `"${postSnip.slice(0, 90)}${postSnip.length > 90 ? '...' : ''}"` : '';
             badgeIcon = emoji;
-            badgeColor = '#e11d48';
+            badgeColor = '#b91c1c';
             badgeLabel = 'Sharese';
             filterGroup = 'reaction';
         } else if (type === 'mention') {
             const snip = rawSnippet || 'Diskusi penanganan perkara';
-            const shortSnip = snip.length > 48 ? snip.slice(0, 48) + '...' : snip;
-            title = `${actorHandle} menyebut Anda dalam diskusi: "${shortSnip}"`;
+            const shortSnip = snip.length > 90 ? snip.slice(0, 90) + '...' : snip;
+            title = `${actorHandle} menyebut Anda dalam diskusi`;
             message = `"${shortSnip}"`;
             badgeIcon = '💬';
-            badgeColor = '#2563eb';
+            badgeColor = '#b91c1c';
             badgeLabel = 'Sharese';
             filterGroup = 'comment_mention';
         } else if (type === 'repost') {
-            const shortSnip = rawSnippet.length > 48 ? rawSnippet.slice(0, 48) + '...' : rawSnippet;
+            const shortSnip = rawSnippet.length > 90 ? rawSnippet.slice(0, 90) + '...' : rawSnippet;
             title = `${actorHandle} membagikan ulang kiriman Anda`;
             message = shortSnip ? `"${shortSnip}"` : '';
             badgeIcon = '🔁';
-            badgeColor = '#0284c7';
+            badgeColor = '#b45309';
             badgeLabel = 'Sharese';
             filterGroup = 'comment_mention';
         } else if (type === 'connection' || type === 'follow') {
             if (raw.status === 'PENDING' || /mengirim permintaan koneksi/i.test(String(raw.title || ''))) {
                 title = `${actorHandle} mengirim permintaan koneksi kepada Anda`;
-                message = 'Ketuk untuk menerima atau mengabaikan permintaan koneksi';
+                message = 'Terima atau abaikan permintaan koneksi dari rekan personel';
             } else {
                 title = `${actorHandle} terhubung dengan Anda di Sharese`;
                 message = '';
             }
             badgeIcon = '🤝';
-            badgeColor = '#16a34a';
+            badgeColor = '#15803d';
             badgeLabel = 'Sharese';
             filterGroup = 'connection';
         } else if (type === 'message' || type === 'dm') {
             const snip = rawSnippet || 'Mengirim pesan baru';
-            const shortSnip = snip.length > 48 ? snip.slice(0, 48) + '...' : snip;
-            title = `${actorHandle} mengirim pesan: "${shortSnip}"`;
+            const shortSnip = snip.length > 100 ? snip.slice(0, 100) + '...' : snip;
+            title = `${actorHandle} mengirim pesan baru kepada Anda`;
             message = `"${shortSnip}"`;
             badgeIcon = '💬';
-            badgeColor = '#2563eb';
-            badgeLabel = 'Sharese';
-            filterGroup = 'message';
+            badgeColor = '#15803d';
+            badgeLabel = 'Obrolan';
+            filterGroup = 'obrolan';
         } else if (type === 'pelimpahan' || type === 'limpah' || type === 'case_transfer') {
             const satkerAsalCap = this.casCapitalizeEachWordSatker(raw.satker_asal_nama || 'Satker Asal') || 'Satker Asal';
             const satkerTujuanCap = this.casCapitalizeEachWordSatker(raw.satker_tujuan_nama || raw.satker_eksternal_nama || 'Satker Tujuan') || 'Satker Tujuan';
@@ -2990,19 +3058,19 @@ export class JukrahService {
                 ? rawLpNo
                 : `LP/B/${rawLpNo || lpIdNum}/X/2026/SPKT/${satkerAsalCap}`;
             title = `(DORS) ${formattedLpNo} dilimpahkan dari ${satkerAsalCap} ke ${satkerTujuanCap}`;
-            message = `Pelimpahan perkara dari ${satkerAsalCap} ke ${satkerTujuanCap}`;
+            message = '';
             badgeIcon = '⚖️';
-            badgeColor = '#7c3aed';
+            badgeColor = '#ca8a04';
             badgeLabel = 'Limpah';
             filterGroup = 'limpah';
         } else if (cat === 'dinas' || ['official_broadcast', 'official_jukrah', 'directive', 'satgas', 'operasi', 'kerma'].includes(type)) {
             if (type === 'kerma') {
                 const cleanKerma = String(raw.title || 'Kerma Polri').replace(/^📢\s*/i, '').trim();
-                title = `${actorHandle}: "${cleanKerma.length > 55 ? cleanKerma.slice(0, 55) + '...' : cleanKerma}"`;
+                title = `${actorHandle}: "${cleanKerma.length > 75 ? cleanKerma.slice(0, 75) + '...' : cleanKerma}"`;
                 message = rawMsg || '';
             } else if (type === 'satgas' || type === 'operasi') {
                 const cleanSatgas = String(raw.title || 'Susopsgas').replace(/^📢\s*/i, '').trim();
-                title = `${actorHandle}: "${cleanSatgas.length > 55 ? cleanSatgas.slice(0, 55) + '...' : cleanSatgas}"`;
+                title = `${actorHandle}: "${cleanSatgas.length > 75 ? cleanSatgas.slice(0, 75) + '...' : cleanSatgas}"`;
                 message = rawMsg || '';
             } else {
                 const cleanSnip = (rawSnippet || String(raw.title || ''))
@@ -3011,7 +3079,7 @@ export class JukrahService {
                     .replace(/^@[a-z0-9_.]+\s*:\s*/i, '')
                     .replace(/^[«"“”]+|[»"“”]+$/g, '')
                     .trim();
-                const shortSnip = cleanSnip.length > 58 ? cleanSnip.slice(0, 58) + '...' : cleanSnip;
+                const shortSnip = cleanSnip.length > 90 ? cleanSnip.slice(0, 90) + '...' : cleanSnip;
                 title = `${actorHandle}: "${shortSnip || 'Jukrah resmi kedinasan'}"`;
                 message = shortSnip ? `"${shortSnip}"` : '';
             }
@@ -3034,6 +3102,7 @@ export class JukrahService {
             id: raw.id,
             category: cat,
             type: (type === 'pelimpahan' || type === 'case_transfer') ? 'limpah' : (raw.type || 'social'),
+            status: raw.status || null,
             filter_group: filterGroup,
             badge_label: badgeLabel,
             post_id: raw.post_id ? Number(raw.post_id) : null,
@@ -3052,17 +3121,83 @@ export class JukrahService {
         };
     }
 
-    /** Ambil daftar notifikasi per kategori ('dinas' atau 'social'). */
+    /** Ambil daftar notifikasi per kategori ('dinas' atau 'social') dengan konsistensi state DB. */
     async getNotifications(user: any, category?: string) {
         await this.ensureTable();
         const ctx = await this.resolveUserSatkerContext(user);
         const uid = ctx.uid;
+        this.touchUserPresence(uid);
         const satkerId = ctx.satkerId;
         const isAdmin = ctx.isGlobalAdmin;
         const poldaPrefix = ctx.poldaPrefix ? ctx.poldaPrefix.replace(/[^0-9.]/g, '') : '';
         const cat = category === 'dinas' ? 'dinas' : category === 'social' ? 'social' : null;
 
+        // 1. Load persistent per-key read/delete state & read-all / clear-read checkpoints
+        const stateMap = new Map<string, { is_read: boolean; is_deleted: boolean }>();
+        let cpAllMs = 0;
+        let cpSocialMs = 0;
+        let cpDinasMs = 0;
+        let cpClearReadMs = 0;
+        const pendingIncomingSet = new Set<number>();
+        const unreadMsgSenderSet = new Set<number>();
+        let unreadMessagesTotal = 0;
+
+        try {
+            const [stRows, cpRows, pendRows, unreadMsgRows] = await Promise.all([
+                this.dataSource.query(
+                    `SELECT notif_key, is_read, is_deleted FROM bdb_user_notification_state WHERE user_id = $1`,
+                    [uid]
+                ).catch(() => []),
+                this.dataSource.query(
+                    `SELECT entity, last_seen_at FROM bdb_notification_checkpoint
+                     WHERE user_id = $1 AND entity IN ('sharese_all', 'sharese_social', 'sharese_dinas', 'sharese_clear_read')`,
+                    [uid]
+                ).catch(() => []),
+                this.dataSource.query(
+                    `SELECT requester_id FROM user_connections WHERE addressee_id = $1 AND status = 'PENDING'`,
+                    [uid]
+                ).catch(() => []),
+                this.dataSource.query(
+                    `SELECT sender_id, count(*)::int as c FROM bdb_social_messages WHERE receiver_id = $1 AND is_read = false GROUP BY sender_id`,
+                    [uid]
+                ).catch(() => [])
+            ]);
+
+            for (const s of stRows) {
+                stateMap.set(String(s.notif_key), { is_read: Boolean(s.is_read), is_deleted: Boolean(s.is_deleted) });
+            }
+            for (const cp of cpRows) {
+                const ms = cp.last_seen_at ? new Date(cp.last_seen_at).getTime() : 0;
+                if (cp.entity === 'sharese_all') cpAllMs = Math.max(cpAllMs, ms);
+                if (cp.entity === 'sharese_social') cpSocialMs = Math.max(cpSocialMs, ms);
+                if (cp.entity === 'sharese_dinas') cpDinasMs = Math.max(cpDinasMs, ms);
+                if (cp.entity === 'sharese_clear_read') cpClearReadMs = Math.max(cpClearReadMs, ms);
+            }
+            for (const pr of pendRows) pendingIncomingSet.add(Number(pr.requester_id));
+            for (const um of unreadMsgRows) {
+                unreadMsgSenderSet.add(Number(um.sender_id));
+                unreadMessagesTotal += Number(um.c || 0);
+            }
+        } catch {}
+
+        const staleNotifIdsToAutoRead: number[] = [];
         const items: any[] = [];
+
+        const pushItem = (rawItem: any, isSynthetic: boolean) => {
+            const key = String(rawItem.id);
+            const st = stateMap.get(key);
+            if (st?.is_deleted) return;
+            const createdMs = rawItem.created_at ? new Date(rawItem.created_at).getTime() : 0;
+            const catCpMs = Math.max(cpAllMs, rawItem.category === 'dinas' ? cpDinasMs : cpSocialMs);
+            let isRead = Boolean(rawItem.is_read || st?.is_read);
+            if (!isRead && isSynthetic && catCpMs > 0 && createdMs > 0 && createdMs <= catCpMs) {
+                isRead = true;
+            }
+            if (isRead && isSynthetic && cpClearReadMs > 0 && createdMs > 0 && createdMs <= cpClearReadMs) {
+                return;
+            }
+            items.push(this.humanizeNotificationItem({ ...rawItem, is_read: isRead }));
+        };
 
         if (!cat || cat === 'social') {
             const rows = await this.dataSource.query(
@@ -3076,15 +3211,35 @@ export class JukrahService {
                  WHERE n.recipient_id = $1 AND n.category = 'social'
                    AND (n.post_id IS NULL OR p.author_id = $1 OR n.type = 'mention')
                  ORDER BY n.created_at DESC
-                 LIMIT 40`,
+                 LIMIT 50`,
                 [uid]
             );
-            items.push(...rows.map((r: any) => this.humanizeNotificationItem({
-                ...r,
-                id: Number(r.id),
-                sender_handle: r.sender_id ? this.formatCallsign(r.sender_callsign || r.sender_username, r.sender_id, r.sender_username, r.sender_name) : '@rekan',
-                sender_photo: this.resolveDefaultAvatar(r.sender_photo, r.sender_name, null, null)
-            })));
+            for (const r of rows) {
+                const nid = Number(r.id);
+                const tLow = String(r.type || '').toLowerCase();
+                const senderNum = Number(r.sender_id || 0);
+                // Auto-heal stale "permintaan koneksi" notifications that were already accepted/rejected
+                if ((tLow === 'connection' || tLow === 'follow') && /permintaan koneksi/i.test(String(r.title || '') + ' ' + String(r.message || ''))) {
+                    if (!pendingIncomingSet.has(senderNum)) {
+                        if (!r.is_read) staleNotifIdsToAutoRead.push(nid);
+                        continue;
+                    }
+                }
+                // Auto-heal message notifications whose chat thread has already been read
+                let rowIsRead = Boolean(r.is_read);
+                if ((tLow === 'message' || tLow === 'dm') && !rowIsRead && senderNum > 0 && !unreadMsgSenderSet.has(senderNum)) {
+                    rowIsRead = true;
+                    staleNotifIdsToAutoRead.push(nid);
+                }
+                pushItem({
+                    ...r,
+                    id: nid,
+                    status: (tLow === 'connection' || tLow === 'follow') && pendingIncomingSet.has(senderNum) ? 'PENDING' : null,
+                    is_read: rowIsRead,
+                    sender_handle: r.sender_id ? this.formatCallsign(r.sender_callsign || r.sender_username, r.sender_id, r.sender_username, r.sender_name) : '@rekan',
+                    sender_photo: this.resolveDefaultAvatar(r.sender_photo, r.sender_name, null, null)
+                }, false);
+            }
 
             // Jika interaksi sosial masih sedikit, sertakan komentar & apresiasi nyata terbaru di Sharese milik user ini
             try {
@@ -3102,7 +3257,7 @@ export class JukrahService {
                 for (const rc of recentComments) {
                     const dup = items.some(it => it.type === 'comment' && Number(it.post_id) === Number(rc.post_id) && Number(it.sender_id) === Number(rc.sender_id));
                     if (!dup) {
-                        items.push(this.humanizeNotificationItem({
+                        pushItem({
                             id: 'cm_' + rc.id,
                             category: 'social',
                             type: 'comment',
@@ -3117,7 +3272,7 @@ export class JukrahService {
                             sender_handle: this.formatCallsign(rc.sender_callsign || rc.sender_username, rc.sender_id, rc.sender_username, rc.sender_name),
                             sender_photo: this.resolveDefaultAvatar(rc.sender_photo, rc.sender_name, null, null),
                             link: '/cms/sharese-feed'
-                        }));
+                        }, true);
                     }
                 }
 
@@ -3136,7 +3291,7 @@ export class JukrahService {
                     const rx = recentReactions[rxIdx];
                     const dup = items.some(it => ['reaction', 'like', 'respect', 'insightful'].includes(it.type) && Number(it.post_id) === Number(rx.post_id) && Number(it.sender_id) === Number(rx.sender_id));
                     if (!dup) {
-                        items.push(this.humanizeNotificationItem({
+                        pushItem({
                             id: `rx_${rx.post_id}_${rx.sender_id}`,
                             category: 'social',
                             type: rx.reaction_type || 'like',
@@ -3151,7 +3306,7 @@ export class JukrahService {
                             sender_handle: this.formatCallsign(rx.sender_callsign || rx.sender_username, rx.sender_id, rx.sender_username, rx.sender_name),
                             sender_photo: this.resolveDefaultAvatar(rx.sender_photo, rx.sender_name, null, null),
                             link: '/cms/sharese-feed'
-                        }));
+                        }, true);
                     }
                 }
             } catch {}
@@ -3175,23 +3330,26 @@ export class JukrahService {
                    LIMIT 12`;
             const connParams = (!isAdmin && (satkerId > 0 || poldaPrefix)) ? [uid, satkerId, poldaPrefix] : [uid];
             const connRows = await this.dataSource.query(connSql, connParams);
-            items.push(...connRows.map((r: any) => {
+            for (const r of connRows) {
                 const handle = this.formatCallsign(r.other_callsign || r.other_username, r.other_id, r.other_username, r.other_name);
-                return this.humanizeNotificationItem({
-                    id: 'conn_' + r.id,
-                    category: 'social',
-                    type: 'connection',
-                    status: r.status,
-                    post_id: null,
-                    is_read: r.status !== 'PENDING',
-                    created_at: r.created_at,
-                    sender_id: Number(r.other_id),
-                    sender_name: r.other_name,
-                    sender_handle: handle,
-                    sender_photo: this.resolveDefaultAvatar(r.other_photo, r.other_name, null, null),
-                    link: `/cms/sharese-koneksi?profileId=${r.other_id}`
-                });
-            }));
+                const dupConn = items.some(it => (it.type === 'connection' || it.type === 'follow') && Number(it.sender_id) === Number(r.other_id) && String(it.status || '') === String(r.status || ''));
+                if (!dupConn) {
+                    pushItem({
+                        id: 'conn_' + r.id,
+                        category: 'social',
+                        type: 'connection',
+                        status: r.status,
+                        post_id: null,
+                        is_read: r.status !== 'PENDING',
+                        created_at: r.created_at,
+                        sender_id: Number(r.other_id),
+                        sender_name: r.other_name,
+                        sender_handle: handle,
+                        sender_photo: this.resolveDefaultAvatar(r.other_photo, r.other_name, null, null),
+                        link: `/cms/sharese-koneksi?profileId=${r.other_id}`
+                    }, true);
+                }
+            }
         }
 
         if (!cat || cat === 'dinas') {
@@ -3207,12 +3365,14 @@ export class JukrahService {
                  LIMIT 30`,
                 [uid]
             );
-            items.push(...dinasRows.map((r: any) => this.humanizeNotificationItem({
-                ...r,
-                id: Number(r.id),
-                sender_handle: r.sender_id ? this.formatCallsign(r.sender_callsign || r.sender_username, r.sender_id, r.sender_username, r.sender_name) : '@bareskrim',
-                sender_photo: this.resolveDefaultAvatar(r.sender_photo, r.sender_name || 'Robinopsnal Bareskrim Polri', null, null)
-            })));
+            for (const r of dinasRows) {
+                pushItem({
+                    ...r,
+                    id: Number(r.id),
+                    sender_handle: r.sender_id ? this.formatCallsign(r.sender_callsign || r.sender_username, r.sender_id, r.sender_username, r.sender_name) : '@bareskrim',
+                    sender_photo: this.resolveDefaultAvatar(r.sender_photo, r.sender_name || 'Robinopsnal Bareskrim Polri', null, null)
+                }, false);
+            }
 
             // Sertakan Jukrah Resmi terbaru dari bdb_social_posts
             try {
@@ -3230,13 +3390,13 @@ export class JukrahService {
                     if (!dup) {
                         const jpSenderId = Number(jp.sender_id || 1);
                         const jpHandle = this.formatCallsign(jp.sender_callsign || jp.sender_username, jpSenderId, jp.sender_username, jp.sender_name);
-                        items.push(this.humanizeNotificationItem({
+                        pushItem({
                             id: 'juk_' + jp.id,
                             category: 'dinas',
                             type: 'official_jukrah',
                             post_id: Number(jp.id),
                             post_snippet: jp.post_snippet,
-                            is_read: false,
+                            is_read: jpSenderId === uid,
                             created_at: jp.created_at,
                             sender_id: jpSenderId,
                             sender_name: jp.sender_name || 'Robinopsnal Bareskrim Polri',
@@ -3245,7 +3405,7 @@ export class JukrahService {
                             sender_handle: jpHandle,
                             sender_photo: this.resolveDefaultAvatar(jp.sender_photo, jp.sender_name || 'EKO', null, null),
                             link: '/cms/sharese-feed'
-                        }));
+                        }, true);
                     }
                 }
             } catch {}
@@ -3257,20 +3417,22 @@ export class JukrahService {
                  ORDER BY created_at DESC
                  LIMIT 5`
             );
-            items.push(...satgasRows.map((r: any) => this.humanizeNotificationItem({
-                id: 'satgas_' + r.id,
-                category: 'dinas',
-                type: r.jenis.toLowerCase(),
-                post_id: null,
-                title: r.title,
-                message: `Ada ${r.jenis === 'SATGAS' ? 'Satgas Operasi' : 'Operasi Kepolisian'} Baru dari Robinopsnal Bareskrim Polri`,
-                is_read: true,
-                created_at: r.created_at,
-                sender_name: 'Robinopsnal Bareskrim Polri',
-                sender_handle: '@robinops',
-                sender_photo: '/images/default-avatar-polki.png',
-                link: '/cms/laporan/kasus-menonjol/lihat'
-            })));
+            for (const r of satgasRows) {
+                pushItem({
+                    id: 'satgas_' + r.id,
+                    category: 'dinas',
+                    type: r.jenis.toLowerCase(),
+                    post_id: null,
+                    title: r.title,
+                    message: `Ada ${r.jenis === 'SATGAS' ? 'Satgas Operasi' : 'Operasi Kepolisian'} Baru dari Robinopsnal Bareskrim Polri`,
+                    is_read: true,
+                    created_at: r.created_at,
+                    sender_name: 'Robinopsnal Bareskrim Polri',
+                    sender_handle: '@robinops',
+                    sender_photo: '/images/default-avatar-polki.png',
+                    link: '/cms/laporan/kasus-menonjol/lihat'
+                }, true);
+            }
 
             const kermaRows = await this.dataSource.query(
                 `SELECT id, institusi, tentang as title, created_at
@@ -3279,20 +3441,22 @@ export class JukrahService {
                  ORDER BY created_at DESC
                  LIMIT 4`
             );
-            items.push(...kermaRows.map((r: any) => this.humanizeNotificationItem({
-                id: 'kerma_' + r.id,
-                category: 'dinas',
-                type: 'kerma',
-                post_id: null,
-                title: r.title,
-                message: `Kerja Sama (Kerma) Baru bersama ${r.institusi}`,
-                is_read: true,
-                created_at: r.created_at,
-                sender_name: 'Divisi Kerma Polri',
-                sender_handle: '@kerma_polri',
-                sender_photo: '/images/default-avatar-polki.png',
-                link: '/cms/kerma/lihat'
-            })));
+            for (const r of kermaRows) {
+                pushItem({
+                    id: 'kerma_' + r.id,
+                    category: 'dinas',
+                    type: 'kerma',
+                    post_id: null,
+                    title: r.title,
+                    message: `Kerja Sama (Kerma) Baru bersama ${r.institusi}`,
+                    is_read: true,
+                    created_at: r.created_at,
+                    sender_name: 'Divisi Kerma Polri',
+                    sender_handle: '@kerma_polri',
+                    sender_photo: '/images/default-avatar-polki.png',
+                    link: '/cms/kerma/lihat'
+                }, true);
+            }
 
             const lpSql = isAdmin
                 ? `SELECT p.id, p.lp_id, p.satker_asal_nama, p.satker_tujuan_nama, p.satker_eksternal_nama, p.created_at,
@@ -3312,80 +3476,152 @@ export class JukrahService {
                    ORDER BY (p.satker_tujuan_id = $1 OR p.satker_asal_id = $1) DESC, p.created_at DESC LIMIT 6`;
             const lpParams = isAdmin ? [] : [satkerId, poldaPrefix];
             const lpRows = await this.dataSource.query(lpSql, lpParams);
-            items.push(...lpRows.map((r: any, idx: number) => this.humanizeNotificationItem({
-                id: 'lp_' + r.id,
-                category: 'dinas',
-                type: 'pelimpahan',
-                post_id: null,
-                lp_id: r.lp_id,
-                no_laporan: r.no_laporan,
-                satker_asal_nama: r.satker_asal_nama || r.lp_satker_nama || 'Satker Asal',
-                satker_tujuan_nama: r.satker_tujuan_nama || r.satker_eksternal_nama || 'Satker Tujuan',
-                is_read: idx >= 2,
-                created_at: r.created_at,
-                sender_name: 'Robinopsnal Bareskrim Polri',
-                sender_handle: '@dors_polri',
-                sender_photo: '/images/default-avatar-polki.png',
-                link: '/cms/laporan-polisi/arsip-pelimpahan'
-            })));
+            for (let idx = 0; idx < lpRows.length; idx++) {
+                const r = lpRows[idx];
+                pushItem({
+                    id: 'lp_' + r.id,
+                    category: 'dinas',
+                    type: 'pelimpahan',
+                    post_id: null,
+                    lp_id: r.lp_id,
+                    no_laporan: r.no_laporan,
+                    satker_asal_nama: r.satker_asal_nama || r.lp_satker_nama || 'Satker Asal',
+                    satker_tujuan_nama: r.satker_tujuan_nama || r.satker_eksternal_nama || 'Satker Tujuan',
+                    is_read: idx >= 2,
+                    created_at: r.created_at,
+                    sender_name: 'Robinopsnal Bareskrim Polri',
+                    sender_handle: '@dors_polri',
+                    sender_photo: '/images/default-avatar-polki.png',
+                    link: '/cms/laporan-polisi/arsip-pelimpahan'
+                }, true);
+            }
+        }
+
+        // Fire-and-forget cleanup of auto-healed stale rows in DB
+        if (staleNotifIdsToAutoRead.length > 0) {
+            this.dataSource.query(
+                `UPDATE bdb_social_notifications SET is_read = true WHERE recipient_id = $1 AND id = ANY($2::bigint[])`,
+                [uid, staleNotifIdsToAutoRead]
+            ).catch(() => {});
         }
 
         items.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-
-        const unreadCounts = await this.dataSource.query(
-            `SELECT category, count(*)::int as c 
-             FROM bdb_social_notifications 
-             WHERE recipient_id = $1 AND is_read = false 
-             GROUP BY category`,
-            [uid]
-        );
+        const finalItems = items.slice(0, 60);
 
         let unreadDinas = 0;
         let unreadSocial = 0;
-        unreadCounts.forEach((r: any) => {
-            if (r.category === 'dinas') unreadDinas = Number(r.c);
-            if (r.category === 'social') unreadSocial = Number(r.c);
-        });
+        let unreadObrolan = 0;
+        for (const it of finalItems) {
+            if (!it.is_read) {
+                if (it.badge_label === 'Obrolan' || it.type === 'message' || it.type === 'dm') {
+                    unreadObrolan++;
+                } else if (it.category === 'dinas') {
+                    unreadDinas++;
+                } else {
+                    unreadSocial++;
+                }
+            }
+        }
 
         return {
             status: 1,
-            data: items.slice(0, 60),
+            data: finalItems,
             unread_dinas: unreadDinas,
             unread_social: unreadSocial,
-            unread_total: unreadDinas + unreadSocial
+            unread_obrolan: unreadObrolan,
+            unread_messages_total: unreadMessagesTotal,
+            unread_total: unreadDinas + unreadSocial + unreadObrolan
         };
     }
 
-    /** Tandai satu notifikasi sudah dibaca. */
-    async markNotificationRead(user: any, notifId: number) {
-        await this.ensureTable();
-        const uid = Number(user?.id);
-        if (!isNaN(Number(notifId))) {
-            await this.dataSource.query('UPDATE bdb_social_notifications SET is_read = true WHERE id = $1 AND recipient_id = $2', [Number(notifId), uid]);
-        }
-        return { status: 1 };
-    }
-
-    /** Tandai semua notifikasi dalam kategori sudah dibaca. */
-    async markAllNotificationsRead(user: any, category: string) {
-        await this.ensureTable();
-        const uid = Number(user?.id);
-        if (!category || category === 'all') {
-            await this.dataSource.query('UPDATE bdb_social_notifications SET is_read = true WHERE recipient_id = $1', [uid]);
-        } else {
-            await this.dataSource.query('UPDATE bdb_social_notifications SET is_read = true WHERE recipient_id = $1 AND category = $2', [uid, category]);
-        }
-        return { status: 1 };
-    }
-
-    async deleteNotification(user: any, notifId: any) {
+    /** Tandai satu notifikasi (numerik DB maupun sintetik) sudah dibaca. */
+    async markNotificationRead(user: any, notifIdRaw: any) {
         await this.ensureTable();
         const uid = Number(user?.id || 0);
-        const nid = Number(notifId);
-        if (!isNaN(nid) && nid > 0) {
-            await this.dataSource.query('DELETE FROM bdb_social_notifications WHERE id = $1 AND recipient_id = $2', [nid, uid]);
+        const key = String(notifIdRaw ?? '').trim();
+        if (!uid || !key) return { status: 1 };
+        try {
+            await this.dataSource.query(
+                `INSERT INTO bdb_user_notification_state (user_id, notif_key, is_read, is_deleted, updated_at)
+                 VALUES ($1, $2, true, false, NOW())
+                 ON CONFLICT (user_id, notif_key) DO UPDATE SET is_read = true, updated_at = NOW()`,
+                [uid, key]
+            );
+        } catch {}
+        if (/^\d+$/.test(key)) {
+            await this.dataSource.query(
+                'UPDATE bdb_social_notifications SET is_read = true WHERE id = $1 AND recipient_id = $2',
+                [Number(key), uid]
+            );
         }
-        return { status: 1, message: 'Notifikasi dihapus.', deleted_id: Number(notifId) };
+        return { status: 1, key };
+    }
+
+    /** Tandai semua notifikasi dalam kategori (default 'all') sudah dibaca secara persisten. */
+    async markAllNotificationsRead(user: any, category = 'all') {
+        await this.ensureTable();
+        const uid = Number(user?.id || 0);
+        if (!uid) return { status: 1 };
+        const now = new Date();
+        if (!category || category === 'all') {
+            await this.dataSource.query('UPDATE bdb_social_notifications SET is_read = true WHERE recipient_id = $1 AND is_read = false', [uid]);
+            await this.dataSource.query('UPDATE bdb_user_notification_state SET is_read = true, updated_at = NOW() WHERE user_id = $1 AND is_read = false', [uid]).catch(() => {});
+            for (const ent of ['sharese_all', 'sharese_social', 'sharese_dinas', 'jukrah', 'satgas', 'operasi']) {
+                await this.dataSource.query(
+                    `INSERT INTO bdb_notification_checkpoint (user_id, entity, last_seen_at) VALUES ($1, $2, $3)
+                     ON CONFLICT (user_id, entity) DO UPDATE SET last_seen_at = $3`,
+                    [uid, ent, now]
+                ).catch(() => {});
+            }
+        } else {
+            await this.dataSource.query('UPDATE bdb_social_notifications SET is_read = true WHERE recipient_id = $1 AND category = $2 AND is_read = false', [uid, category]);
+            await this.dataSource.query(
+                `INSERT INTO bdb_notification_checkpoint (user_id, entity, last_seen_at) VALUES ($1, $2, $3)
+                 ON CONFLICT (user_id, entity) DO UPDATE SET last_seen_at = $3`,
+                [uid, `sharese_${category}`, now]
+            ).catch(() => {});
+        }
+        return { status: 1 };
+    }
+
+    async deleteNotification(user: any, notifIdRaw: any) {
+        await this.ensureTable();
+        const uid = Number(user?.id || 0);
+        const key = String(notifIdRaw ?? '').trim();
+        if (!uid || !key) return { status: 1, message: 'Notifikasi dihapus.' };
+        try {
+            await this.dataSource.query(
+                `INSERT INTO bdb_user_notification_state (user_id, notif_key, is_read, is_deleted, updated_at)
+                 VALUES ($1, $2, true, true, NOW())
+                 ON CONFLICT (user_id, notif_key) DO UPDATE SET is_read = true, is_deleted = true, updated_at = NOW()`,
+                [uid, key]
+            );
+        } catch {}
+        if (/^\d+$/.test(key)) {
+            await this.dataSource.query('DELETE FROM bdb_social_notifications WHERE id = $1 AND recipient_id = $2', [Number(key), uid]);
+        }
+        return { status: 1, message: 'Notifikasi dihapus.', deleted_id: key };
+    }
+
+    /** Bersihkan seluruh notifikasi yang sudah dibaca dari arsip user. */
+    async clearReadNotifications(user: any) {
+        await this.ensureTable();
+        const uid = Number(user?.id || 0);
+        if (!uid) return { status: 1, cleared: 0 };
+        const delRes = await this.dataSource.query(
+            'DELETE FROM bdb_social_notifications WHERE recipient_id = $1 AND is_read = true RETURNING id',
+            [uid]
+        ).catch(() => []);
+        await this.dataSource.query(
+            'UPDATE bdb_user_notification_state SET is_deleted = true, updated_at = NOW() WHERE user_id = $1 AND is_read = true',
+            [uid]
+        ).catch(() => {});
+        await this.dataSource.query(
+            `INSERT INTO bdb_notification_checkpoint (user_id, entity, last_seen_at) VALUES ($1, 'sharese_clear_read', NOW())
+             ON CONFLICT (user_id, entity) DO UPDATE SET last_seen_at = NOW()`,
+            [uid]
+        ).catch(() => {});
+        return { status: 1, message: 'Notifikasi yang sudah dibaca berhasil dibersihkan.', cleared: Array.isArray(delRes) ? delRes.length : 0 };
     }
 
     // =========================================================================
@@ -3395,6 +3631,7 @@ export class JukrahService {
     async getMessageConversations(user: any, opts: any = {}) {
         await this.ensureTable();
         const uid = Number(user?.id || 0);
+        this.touchUserPresence(uid);
         const satkerId = Number(user?.scope_satker_id || 0);
 
         const aiMsgRows = await this.dataSource.query(
@@ -3444,7 +3681,7 @@ export class JukrahService {
             SELECT u.id, u.name, u.username, u.username as callsign, u.email, u.email_polri, u.role_bdb, u.photo_url, u.social_media, u.last_login_at, u.scope_satker_id,
                    s.deskripsi as satker_nama, s.nama_singkat as satker_singkat,
                    tp.pangkat, tp.jabatan, tp.satuan, tp.jenis_kelamin, tp.foto as police_foto,
-                   lm.content as last_message, lm.created_at as last_time, lm.channel_type as last_channel, lm.sender_id as last_sender_id,
+                   lm.content as last_message, lm.created_at as last_time, lm.channel_type as last_channel, lm.sender_id as last_sender_id, lm.is_read as last_is_read,
                    COALESCE(ur.unread_count, 0)::int as unread_count,
                    EXISTS(SELECT 1 FROM user_connections uc WHERE ((uc.requester_id = $1 AND uc.addressee_id = u.id) OR (uc.requester_id = u.id AND uc.addressee_id = $1)) AND uc.status = 'ACCEPTED') as is_connected
             FROM peer_ids pid
@@ -3457,7 +3694,7 @@ export class JukrahService {
                 LIMIT 1
             ) tp ON true
             LEFT JOIN LATERAL (
-                SELECT content, created_at, channel_type, sender_id
+                SELECT content, created_at, channel_type, sender_id, is_read
                 FROM bdb_social_messages m
                 WHERE (m.sender_id = $1 AND m.receiver_id = u.id) OR (m.sender_id = u.id AND m.receiver_id = $1)
                 ORDER BY m.created_at DESC LIMIT 1
@@ -3483,7 +3720,8 @@ export class JukrahService {
             const roleBdb = isUserOne ? 'superadmin' : String(r.role_bdb || 'operator').toLowerCase();
             const isOfficial = isUserOne || ['superadmin', 'admin_binops'].includes(roleBdb);
             const isSameSatker = Boolean((satkerId > 0 && Number(r.scope_satker_id) === satkerId) || r.is_connected);
-            const isOnline = Boolean(isUserOne || (r.last_login_at && (Date.now() - new Date(r.last_login_at).getTime() < 36 * 3600 * 1000)));
+            const lastActiveIso = this.resolveUserLastActiveIso(pid, r.last_login_at);
+            const isOnline = Boolean(lastActiveIso && (Date.now() - new Date(lastActiveIso).getTime() < 5 * 60 * 1000));
             const formattedName = isUserOne ? this.casFormatHumanName(r.name || 'Eko') : this.casFormatHumanName(r.name || handle);
             return {
                 id: pid,
@@ -3503,11 +3741,14 @@ export class JukrahService {
                 photo_url: photo,
                 online: isOnline,
                 is_online: isOnline,
+                last_active_at: lastActiveIso,
+                last_login_at: r.last_login_at || null,
                 is_connected: Boolean(r.is_connected),
                 is_pinned: Boolean(isUserOne),
                 last_message: r.last_message || '',
                 last_sender_id: r.last_sender_id ? Number(r.last_sender_id) : null,
                 last_is_mine: Boolean(r.last_sender_id && Number(r.last_sender_id) === uid),
+                last_is_read: Boolean(r.last_is_read),
                 last_time: r.last_time || r.last_login_at || new Date().toISOString(),
                 unread_count: Number(r.unread_count || 0),
                 channel_type: isOfficial ? 'official' : (r.last_channel || defaultChannel)
@@ -3534,6 +3775,7 @@ export class JukrahService {
     async getMessageThread(user: any, targetIdRaw: any) {
         await this.ensureTable();
         const uid = Number(user?.id || 0);
+        this.touchUserPresence(uid);
         const isAiTarget = targetIdRaw === 'ai' || targetIdRaw === '-1' || Number(targetIdRaw) === -1;
         const tid = isAiTarget ? -1 : Number(targetIdRaw);
         if (!uid || (!isAiTarget && isNaN(tid))) {
@@ -3546,7 +3788,7 @@ export class JukrahService {
                 [tid, uid]
             );
             await this.dataSource.query(
-                `UPDATE bdb_social_notifications SET is_read = true WHERE recipient_id = $1 AND sender_id = $2 AND type = 'message' AND is_read = false`,
+                `UPDATE bdb_social_notifications SET is_read = true WHERE recipient_id = $1 AND sender_id = $2 AND type IN ('message', 'dm') AND is_read = false`,
                 [uid, tid]
             );
         }
@@ -3597,6 +3839,8 @@ export class JukrahService {
                 if (prof?.data) {
                     const p = prof.data;
                     const h = this.formatCallsign(p.callsign || p.username, p.id, p.username, p.name);
+                    const lastActiveIso = this.resolveUserLastActiveIso(Number(p.id), (p as any).last_active_at || p.last_login_at);
+                    const isRealOnline = Boolean(lastActiveIso && (Date.now() - new Date(lastActiveIso).getTime() < 5 * 60 * 1000));
                     partner = {
                         ...p,
                         id: Number(p.id),
@@ -3605,8 +3849,9 @@ export class JukrahService {
                         handle: h,
                         username: h,
                         satker: p.satker_nama || p.satker || 'Polri',
-                        online: true,
-                        is_online: true
+                        last_active_at: lastActiveIso,
+                        online: isRealOnline,
+                        is_online: isRealOnline
                     };
                 }
             } catch {}
@@ -3647,6 +3892,42 @@ export class JukrahService {
             data: mappedMessages,
             messages: mappedMessages
         };
+    }
+
+    async markMessageThreadRead(user: any, targetIdRaw: any) {
+        await this.ensureTable();
+        const uid = Number(user?.id || 0);
+        this.touchUserPresence(uid);
+        const isAiTarget = targetIdRaw === 'ai' || targetIdRaw === '-1' || Number(targetIdRaw) === -1;
+        const tid = isAiTarget ? -1 : Number(targetIdRaw);
+        if (!uid || isNaN(tid)) return { status: 1 };
+        await this.dataSource.query(
+            `UPDATE bdb_social_messages SET is_read = true WHERE sender_id = $1 AND receiver_id = $2 AND is_read = false`,
+            [tid, uid]
+        );
+        if (tid > 0) {
+            await this.dataSource.query(
+                `UPDATE bdb_social_notifications SET is_read = true WHERE recipient_id = $1 AND sender_id = $2 AND type IN ('message', 'dm') AND is_read = false`,
+                [uid, tid]
+            );
+        }
+        return { status: 1, partner_id: tid };
+    }
+
+    async markAllMessagesRead(user: any) {
+        await this.ensureTable();
+        const uid = Number(user?.id || 0);
+        this.touchUserPresence(uid);
+        if (!uid) return { status: 1 };
+        await this.dataSource.query(
+            `UPDATE bdb_social_messages SET is_read = true WHERE receiver_id = $1 AND is_read = false`,
+            [uid]
+        );
+        await this.dataSource.query(
+            `UPDATE bdb_social_notifications SET is_read = true WHERE recipient_id = $1 AND type IN ('message', 'dm') AND is_read = false`,
+            [uid]
+        );
+        return { status: 1, message: 'Semua obrolan telah ditandai dibaca.' };
     }
 
     private detectCoserseWorkspaceHandover(content: string): { isComplex: boolean; summary: string } {
@@ -3796,6 +4077,7 @@ export class JukrahService {
     async sendSocialMessage(user: any, body: any) {
         await this.ensureTable();
         const uid = Number(user?.id || 0);
+        this.touchUserPresence(uid);
         const rawTarget = body?.receiver_id;
         const isAiTarget = rawTarget === 'ai' || rawTarget === -1 || String(rawTarget) === '-1';
         const receiverId = isAiTarget ? -1 : Number(rawTarget);
@@ -3810,6 +4092,9 @@ export class JukrahService {
         if (!isAiTarget && (isNaN(receiverId) || receiverId === 0)) throw new BadRequestException('Penerima pesan wajib dipilih.');
         if (!content && !attachmentUrl) throw new BadRequestException('Isi pesan tidak boleh kosong.');
         if (content.length > 4000) throw new BadRequestException('Pesan maksimal 4.000 karakter.');
+        if (attachmentUrl && attachmentUrl.length > 7 * 1024 * 1024) {
+            throw new BadRequestException('Ukuran lampiran terlalu besar (maksimal 5 MB).');
+        }
 
         const ins = await this.dataSource.query(
             `INSERT INTO bdb_social_messages (sender_id, receiver_id, channel_type, content, media_url, attachment_url, attachment_name, reply_to_json, is_read, created_at)
@@ -3941,6 +4226,21 @@ export class JukrahService {
             throw new ForbiddenException('Anda hanya dapat menghapus pesan milik Anda sendiri.');
         }
         await this.dataSource.query('DELETE FROM bdb_social_messages WHERE id = $1', [mid]);
+        // Jika pesan yang dihapus belum sempat dibaca penerima, cek apakah masih ada pesan unread lain dari sender; jika tidak, bersihkan notif unread
+        if (!row.is_read && Number(row.sender_id) === uid && Number(row.receiver_id) > 0) {
+            try {
+                const rem = await this.dataSource.query(
+                    `SELECT count(*)::int as c FROM bdb_social_messages WHERE sender_id = $1 AND receiver_id = $2 AND is_read = false`,
+                    [uid, Number(row.receiver_id)]
+                );
+                if (Number(rem?.[0]?.c || 0) === 0) {
+                    await this.dataSource.query(
+                        `UPDATE bdb_social_notifications SET is_read = true WHERE recipient_id = $1 AND sender_id = $2 AND type IN ('message', 'dm') AND is_read = false`,
+                        [Number(row.receiver_id), uid]
+                    );
+                }
+            } catch {}
+        }
         return {
             status: 1,
             message: 'Pesan berhasil dihapus.',

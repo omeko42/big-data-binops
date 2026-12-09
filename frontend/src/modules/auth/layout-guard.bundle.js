@@ -1853,6 +1853,21 @@ function renderCasDoubleCheckSvg(color = "#dc2626", size = 14) {
   });
 }
 
+function renderCasSingleCheckSvg(color = "rgba(255,255,255,0.72)", size = 14) {
+  return (0, a.jsx)("svg", {
+    viewBox: "0 0 24 24",
+    width: size,
+    height: size,
+    fill: "none",
+    stroke: color,
+    strokeWidth: 2.3,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    style: { display: "inline-block", verticalAlign: "middle", flexShrink: 0 },
+    children: (0, a.jsx)("path", { d: "M20 6 9 17l-5-5" })
+  });
+}
+
 function formatCleanChatText(raw) {
   if (!raw) return "";
   return String(raw)
@@ -1990,48 +2005,59 @@ function renderCoserseHandoverCard(rawText, onNav) {
 }
 
 function casGetReadNotifIds() {
-  if (typeof window === "undefined") return new Set();
+  return new Set();
+}
+function casMarkNotifIdsReadLocal() {}
+function casGetDeletedNotifIds() {
+  return new Set();
+}
+function casMarkNotifIdsDeletedLocal() {}
+
+function casIsNotifSoundEnabled() {
   try {
-    const raw = localStorage.getItem("cas_notif_read_ids_v2");
-    const arr = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(arr) ? arr.map(String) : []);
+    return typeof localStorage !== "undefined" && localStorage.getItem("cas_notif_sound_v1") === "1";
   } catch {
-    return new Set();
+    return false;
   }
 }
 
-function casMarkNotifIdsReadLocal(ids) {
-  if (typeof window === "undefined" || !Array.isArray(ids) || !ids.length) return;
+function casSetNotifSoundEnabled(enabled) {
   try {
-    const set = casGetReadNotifIds();
-    ids.forEach(id => {
-      if (id !== undefined && id !== null && String(id).trim() !== "") set.add(String(id));
-    });
-    const list = Array.from(set).slice(-800);
-    localStorage.setItem("cas_notif_read_ids_v2", JSON.stringify(list));
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem("cas_notif_sound_v1", enabled ? "1" : "0");
+    }
+  } catch {}
+  try {
+    window.dispatchEvent(new CustomEvent("cas-notif-sound-changed", { detail: Boolean(enabled) }));
   } catch {}
 }
 
-function casGetDeletedNotifIds() {
-  if (typeof window === "undefined") return new Set();
+function casPlayNotifChime(forcePlay) {
+  if (!forcePlay && !casIsNotifSoundEnabled()) return;
   try {
-    const raw = localStorage.getItem("cas_notif_deleted_ids_v2");
-    const arr = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(arr) ? arr.map(String) : []);
-  } catch {
-    return new Set();
-  }
-}
-
-function casMarkNotifIdsDeletedLocal(ids) {
-  if (typeof window === "undefined" || !Array.isArray(ids) || !ids.length) return;
-  try {
-    const set = casGetDeletedNotifIds();
-    ids.forEach(id => {
-      if (id !== undefined && id !== null && String(id).trim() !== "") set.add(String(id));
-    });
-    const list = Array.from(set).slice(-800);
-    localStorage.setItem("cas_notif_deleted_ids_v2", JSON.stringify(list));
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc1.type = "sine";
+    osc2.type = "triangle";
+    osc1.frequency.setValueAtTime(660, now);
+    osc1.frequency.exponentialRampToValueAtTime(880, now + 0.09);
+    osc2.frequency.setValueAtTime(990, now + 0.08);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.08, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+    osc1.connect(gain);
+    osc2.connect(gain);
+    gain.connect(ctx.destination);
+    osc1.start(now);
+    osc2.start(now + 0.08);
+    osc1.stop(now + 0.24);
+    osc2.stop(now + 0.3);
+    setTimeout(() => { try { ctx.close(); } catch {} }, 450);
   } catch {}
 }
 
@@ -2193,7 +2219,7 @@ function renderCasPresencePill(presenceObj, compactOrOpts = false) {
   });
 }
 
-function casCleanQuoteSnippet(raw, maxLen = 600) {
+function casCleanQuoteSnippet(raw, maxLen = 400) {
   const s = String(raw || "")
     .replace(/[«»"""]/g, "")
     .replace(/^📢\s*/, "")
@@ -2227,21 +2253,21 @@ function humanizeCasNotification(raw) {
     : (cat === "dinas" ? "Robinopsnal Bareskrim Polri" : cleanHandle.replace(/^@/, "").replace(/[._-]+/g, " "));
   const actorName = casFormatHumanName(rawActor);
   const avatarUrl = it.sender_photo || "/images/default-avatar-polki.png";
-  const localReadSet = casGetReadNotifIds();
 
   let badgeIcon = it.badge_icon || "🔔";
-  let badgeColor = it.badge_color || "#b91c1c";
-  let badgeLabel = it.badge_label || (cat === "dinas" ? "Jukrah" : "Sharese");
-  let filterGroup = it.filter_group || "social";
+  let badgeColor = "#b91c1c";
+  let badgeLabel = cat === "dinas" ? "Jukrah" : "Sharese";
+  let filterGroup = "social";
   let actionText = "";
   let snippetText = "";
   let tickerText = "";
+  let isPendingConn = false;
   const rawFullBody = String(it.full_text || it.content || it.body || it.detail || it.komentar || it.comment_text || "").trim();
   const rawMsg = String(it.message || "").trim();
   const rawTitle = String(it.title || "").trim();
 
   const extractQuotedOrFull = (msgStr, prefixRegex) => {
-    if (rawFullBody && rawFullBody.length > 5) return rawFullBody;
+    if (rawFullBody && rawFullBody.length > 3) return rawFullBody;
     const greedyMatch = msgStr.match(/[«"“]([\s\S]+)[»"”]/);
     if (greedyMatch && greedyMatch[1]) return greedyMatch[1];
     return prefixRegex ? msgStr.replace(prefixRegex, "") : msgStr;
@@ -2256,7 +2282,11 @@ function humanizeCasNotification(raw) {
     filterGroup = "limpah";
     if (/^\(DORS\)/i.test(rawTitle)) {
       actionText = rawTitle;
-      snippetText = rawFullBody || rawMsg || "";
+      // Avoid duplicating identical "Pelimpahan perkara dari X ke Y" already present in title
+      const candidateSnip = casCleanQuoteSnippet(rawFullBody || rawMsg, 220);
+      const normTitle = rawTitle.toLowerCase();
+      const isDupSnip = !candidateSnip || normTitle.includes(candidateSnip.toLowerCase()) || /^pelimpahan perkara dari/i.test(candidateSnip);
+      snippetText = isDupSnip ? "" : candidateSnip;
       tickerText = rawTitle;
     } else {
       const mDari = (rawMsg + " " + rawTitle).match(/dari\s+([^.,;]+?)(?:\s+ke\s+|$)/i);
@@ -2270,10 +2300,20 @@ function humanizeCasNotification(raw) {
         : `LP/B/${rawLpToken}/X/2026/SPKT/${satAsal}`;
       const limpahLine = `(DORS) ${fullLpNo} dilimpahkan dari ${satAsal} ke ${satTujuan}`;
       actionText = limpahLine;
-      snippetText = rawFullBody || `Pelimpahan perkara dari ${satAsal} ke ${satTujuan}`;
+      snippetText = "";
       tickerText = limpahLine;
     }
-  } else if (cat === "dinas" || type === "dinas" || type === "jukrah" || type === "official_jukrah" || type === "official_broadcast") {
+  } else if (type === "message" || type === "dm") {
+    badgeIcon = "💬";
+    badgeColor = "#15803d";
+    badgeLabel = "Obrolan";
+    filterGroup = "obrolan";
+    const extracted = extractQuotedOrFull(rawMsg, /^.*?mengirim pesan.*?:\s*/i);
+    snippetText = casCleanQuoteSnippet(extracted, 300);
+    actionText = "mengirim pesan baru kepada Anda";
+    const shortTick = casCleanQuoteSnippet(extracted, 56);
+    tickerText = shortTick ? `${cleanHandle}: "${shortTick}"` : `${cleanHandle} mengirim pesan baru`;
+  } else if (cat === "dinas" || type === "dinas" || type === "jukrah" || type === "official_jukrah" || type === "official_broadcast" || type === "satgas" || type === "operasi" || type === "kerma") {
     badgeIcon = "📢";
     badgeColor = "#d97706";
     badgeLabel = "Jukrah";
@@ -2286,36 +2326,36 @@ function humanizeCasNotification(raw) {
       .replace(/\s*—\s*ketuk untuk membaca\s*&\s*konfirmasi\.?/gi, "")
       .replace(/^[«"“”]+|[»"“”]+$/g, "")
       .trim();
-    snippetText = casCleanQuoteSnippet(cleanBody, 600) || "Jukrah resmi kedinasan";
-    actionText = `mengirim Jukrah Resmi Kedinasan`;
-    tickerText = `${cleanHandle}: "${casCleanQuoteSnippet(cleanBody, 65) || "Jukrah resmi kedinasan"}"`;
+    snippetText = casCleanQuoteSnippet(cleanBody, 280);
+    actionText = type === "satgas" || type === "operasi" ? "menerbitkan Susopsgas terbaru" : type === "kerma" ? "menerbitkan Kerja Sama baru" : "menerbitkan Jukrah Resmi Kedinasan";
+    tickerText = `${cleanHandle}: "${casCleanQuoteSnippet(cleanBody, 60) || "Jukrah resmi kedinasan"}"`;
   } else if (type === "comment" || type === "reply") {
     badgeIcon = "💬";
     badgeColor = "#b91c1c";
     badgeLabel = "Sharese";
     filterGroup = "komentar";
     const extracted = extractQuotedOrFull(rawMsg, /^.*?mengomentari.*?:\s*/i);
-    snippetText = casCleanQuoteSnippet(extracted, 600);
+    snippetText = casCleanQuoteSnippet(extracted, 280);
     actionText = "mengomentari kiriman Anda";
-    const shortTick = casCleanQuoteSnippet(extracted, 60);
-    tickerText = shortTick ? `${cleanHandle} mengomentari kiriman Anda: "${shortTick}"` : `${cleanHandle} mengomentari kiriman Anda`;
+    const shortTick = casCleanQuoteSnippet(extracted, 56);
+    tickerText = shortTick ? `${cleanHandle} mengomentari: "${shortTick}"` : `${cleanHandle} mengomentari kiriman Anda`;
   } else if (type === "mention") {
     badgeIcon = "💬";
     badgeColor = "#b91c1c";
     badgeLabel = "Sharese";
     filterGroup = "komentar";
     const extracted = extractQuotedOrFull(rawMsg, /^.*?menyebut Anda.*?:\s*/i);
-    snippetText = casCleanQuoteSnippet(extracted, 600);
+    snippetText = casCleanQuoteSnippet(extracted, 280);
     actionText = "menyebut Anda dalam diskusi";
-    const shortTick = casCleanQuoteSnippet(extracted, 60);
+    const shortTick = casCleanQuoteSnippet(extracted, 56);
     tickerText = shortTick ? `${cleanHandle} menyebut Anda: "${shortTick}"` : `${cleanHandle} menyebut Anda dalam diskusi`;
   } else if (["reaction", "like", "respect", "insightful", "applause", "fire"].includes(type)) {
-    badgeIcon = type === "respect" || rawMsg.includes("🫡") ? "🫡" : type === "insightful" || rawMsg.includes("💡") ? "💡" : type === "applause" || rawMsg.includes("👏") ? "👏" : type === "fire" || rawMsg.includes("🔥") ? "🔥" : "❤️";
-    badgeColor = "#e11d48";
+    badgeIcon = type === "respect" || rawMsg.includes("🫡") ? "🫡" : type === "insightful" || rawMsg.includes("💡") ? "💡" : type === "applause" || rawMsg.includes("👏") ? "👏" : type === "fire" || rawMsg.includes("🔥") ? "🔥" : "👍";
+    badgeColor = "#b91c1c";
     badgeLabel = "Sharese";
     filterGroup = "komentar";
     const m = rawMsg.match(/[«"“]([\s\S]+)[»"”]/);
-    snippetText = m ? casCleanQuoteSnippet(m[1], 600) : casCleanQuoteSnippet(rawFullBody, 600);
+    snippetText = m ? casCleanQuoteSnippet(m[1], 240) : casCleanQuoteSnippet(rawFullBody, 240);
     actionText = (type === "respect" || rawMsg.includes("hormat")) ? "memberi hormat pada kiriman Anda" : (type === "applause" || rawMsg.includes("apresiasi")) ? "mengapresiasi kiriman Anda" : "menyukai kiriman Anda";
     tickerText = `${cleanHandle} ${actionText}`;
   } else if (type === "repost") {
@@ -2327,46 +2367,43 @@ function humanizeCasNotification(raw) {
     tickerText = `${cleanHandle} membagikan ulang kiriman Anda`;
   } else if (type === "connection" || type === "follow") {
     badgeIcon = "🤝";
-    badgeColor = "#16a34a";
+    badgeColor = "#15803d";
     badgeLabel = "Sharese";
     filterGroup = "social";
-    const isPendingConn = it.status === "PENDING" || /permintaan koneksi/i.test(rawTitle + " " + rawMsg);
+    isPendingConn = String(it.status || "").toUpperCase() === "PENDING" || /permintaan koneksi/i.test(rawTitle + " " + rawMsg);
     actionText = isPendingConn ? "mengirim permintaan koneksi kepada Anda" : "terhubung dengan Anda di Sharese";
-    snippetText = isPendingConn ? "Ketuk untuk Terima atau Abaikan permintaan koneksi" : "";
+    snippetText = "";
     tickerText = `${cleanHandle} ${actionText}`;
-  } else if (type === "message" || type === "dm") {
-    badgeIcon = "💬";
-    badgeColor = "#16a34a";
-    badgeLabel = "Obrolan";
-    filterGroup = "social";
-    const extracted = extractQuotedOrFull(rawMsg, /^.*?mengirim pesan.*?:\s*/i);
-    snippetText = casCleanQuoteSnippet(extracted, 600);
-    actionText = "mengirim pesan baru kepada Anda";
-    const shortTick = casCleanQuoteSnippet(extracted, 60);
-    tickerText = shortTick ? `${cleanHandle} mengirim pesan: "${shortTick}"` : `${cleanHandle} mengirim pesan baru kepada Anda`;
   } else {
     badgeIcon = "🔔";
     badgeColor = "#b91c1c";
     badgeLabel = "Sharese";
     filterGroup = "komentar";
-    snippetText = casCleanQuoteSnippet(rawFullBody || rawMsg || rawTitle, 600);
+    snippetText = casCleanQuoteSnippet(rawFullBody || rawMsg || rawTitle, 260);
     actionText = snippetText || "Pembaruan aktivitas";
-    tickerText = `${cleanHandle}: "${casCleanQuoteSnippet(actionText, 65)}"`;
+    if (snippetText === actionText) snippetText = "";
+    tickerText = `${cleanHandle}: "${casCleanQuoteSnippet(actionText, 60)}"`;
   }
 
   let notifSig = "";
   if (type === "connection" || type === "follow" || /terhubung dengan anda|permintaan koneksi/i.test(actionText)) {
-    notifSig = `sig_conn|${cleanHandle.toLowerCase()}|${actionText.toLowerCase().trim()}`;
+    notifSig = `sig_conn|${cleanHandle.toLowerCase()}|${isPendingConn ? "pending" : "accepted"}`;
   } else if (isLimpah) {
     notifSig = `sig_limpah|${actionText.toLowerCase().trim()}`;
+  } else if (type === "message" || type === "dm") {
+    notifSig = `sig_msg|${it.id || cleanHandle.toLowerCase()}|${String(snippetText || "").toLowerCase().trim().slice(0, 80)}`;
   } else {
-    notifSig = `sig_${badgeLabel.toLowerCase()}|${cleanHandle.toLowerCase()}|${actionText.toLowerCase().trim()}|${String(snippetText || "").toLowerCase().trim().slice(0, 140)}`;
+    notifSig = `sig_${badgeLabel.toLowerCase()}|${cleanHandle.toLowerCase()}|${actionText.toLowerCase().trim()}|${String(snippetText || "").toLowerCase().trim().slice(0, 120)}`;
   }
 
-  const isReadFinal = Boolean(
-    it.is_read ||
-    (it.id !== undefined && localReadSet.has(String(it.id))) ||
-    (notifSig && localReadSet.has(notifSig))
+  const resolvedLink = it.link || (
+    (type === "message" || type === "dm") && it.sender_id
+      ? `/cms/sharese-obrolan?partner=${it.sender_id}`
+      : (type === "connection" || type === "follow") && it.sender_id
+        ? `/cms/sharese-koneksi?profileId=${it.sender_id}`
+        : isLimpah
+          ? "/cms/laporan-polisi/arsip-pelimpahan"
+          : "/cms/sharese-feed"
   );
 
   return {
@@ -2374,8 +2411,10 @@ function humanizeCasNotification(raw) {
     _humanized: true,
     notifSig,
     _allIds: it._allIds ? it._allIds : (it.id !== undefined ? [it.id] : []),
-    is_read: isReadFinal,
+    is_read: Boolean(it.is_read),
     isLimpah,
+    isPendingConn,
+    link: resolvedLink,
     actorName,
     actorHandle: cleanHandle,
     avatarUrl,
@@ -2393,18 +2432,11 @@ function humanizeCasNotification(raw) {
 
 function deduplicateAndHumanizeNotifications(rawList) {
   if (!Array.isArray(rawList) || rawList.length === 0) return [];
-  const deletedSet = casGetDeletedNotifIds();
-  const readSet = casGetReadNotifIds();
   const bySig = new Map();
-  const idsToPersistRead = [];
-
   for (let i = 0; i < rawList.length; i++) {
     const rawItem = rawList[i];
     if (!rawItem) continue;
     const h = humanizeCasNotification(rawItem);
-    if ((h.id !== undefined && deletedSet.has(String(h.id))) || (h.notifSig && deletedSet.has(h.notifSig))) {
-      continue;
-    }
     const sig = h.notifSig || `id_${h.id}_${i}`;
     if (!bySig.has(sig)) {
       bySig.set(sig, {
@@ -2419,170 +2451,451 @@ function deduplicateAndHumanizeNotifications(rawList) {
       if (String(h.snippetText || "").length > String(existing.snippetText || "").length) {
         existing.snippetText = h.snippetText;
       }
-      if (existing.is_read || h.is_read) {
+      if (!existing.is_read && !h.is_read) {
+        existing.is_read = false;
+      } else if (existing.is_read && h.is_read) {
         existing.is_read = true;
-        idsToPersistRead.push(sig, ...existing._allIds);
       }
     }
   }
-
-  if (idsToPersistRead.length > 0) {
-    const needSave = idsToPersistRead.some(k => k !== undefined && !readSet.has(String(k)));
-    if (needSave) casMarkNotifIdsReadLocal(idsToPersistRead);
-  }
-
   return Array.from(bySig.values());
 }
 
-function L({user:e,roleLabel:n,onToggleSidebar:l,onToggleCollapse:i}){let o=(0,r.useRouter)(),[livePhoto,setLivePhoto]=(0,t.useState)(()=>{try{let u=JSON.parse(localStorage.getItem("user")||"{}");return u?.photo_url||u?.foto||e?.photo_url||e?.foto||null}catch{return e?.photo_url||e?.foto||null}}),[liveUser,setLiveUser]=(0,t.useState)(()=>{try{let u=JSON.parse(localStorage.getItem("user")||"{}");return (u&&u.id)?u:(e||null)}catch{return e||null}}),[v,S]=(0,t.useState)(!1),[w,O]=(0,t.useState)(!0),[T,I]=(0,t.useState)(null),[E,z]=(0,t.useState)(null),[K,$]=(0,t.useState)(null),[D,B]=(0,t.useState)(!1),U=(0,t.useRef)(null),[q,J]=(0,t.useState)(!1),[W,G]=(0,t.useState)({total:0,per_entity:[]}),[F,H]=(0,t.useState)([]),[V,X]=(0,t.useState)(!1),Z=(0,t.useRef)(null);let [notifTab,setNotifTab]=(0,t.useState)("all"),[isLoggingOut,setIsLoggingOut]=(0,t.useState)(!1),[acctOpen,setAcctOpen]=(0,t.useState)(!1),acctRef=(0,t.useRef)(null),[casLang,setCasLang]=(0,t.useState)(()=>{try{return("undefined"!=typeof localStorage&&localStorage.getItem("bdb_lang"))||"id"}catch{return"id"}}),[chatUnreadCount,setChatUnreadCount]=(0,t.useState)(0);(0,t.useEffect)(()=>{if("undefined"==typeof document)return;document.documentElement.lang=casLang;let onDocDown=ev=>{if(acctRef.current&&!acctRef.current.contains(ev.target))setAcctOpen(!1)};let onKey=ev=>{if("Escape"===ev.key)setAcctOpen(!1)};let onChatU=ev=>{let n=Number(ev?.detail||0);if(!Number.isNaN(n))setChatUnreadCount(n)};document.addEventListener("mousedown",onDocDown);document.addEventListener("keydown",onKey);window.addEventListener("cas-chat-unread",onChatU);return()=>{document.removeEventListener("mousedown",onDocDown);document.removeEventListener("keydown",onKey);window.removeEventListener("cas-chat-unread",onChatU)}},[casLang]);(0,t.useEffect)(()=>{if("undefined"==typeof document)return;let obrolanFromNotif=Array.isArray(F)?F.filter(x=>!x.is_read&&"Obrolan"===x.badgeLabel).length:0;let effChat=Math.max(chatUnreadCount,obrolanFromNotif);let syncNavBeacon=(href,cnt,cls)=>{document.querySelectorAll('a[href="'+href+'"]').forEach(el=>{let old=el.querySelector(".cas-nav-beacon");if(cnt>0){if(!old){old=document.createElement("span");el.appendChild(old)}old.className="cas-nav-beacon "+cls;old.innerHTML=cnt>9?'<span class="cas-n9">9<sup class="cas-n9-plus">+</sup></span>':String(cnt)}else if(old){old.remove()}})};syncNavBeacon("/cms/sharese-notifikasi",Number(W?.total||0),"is-notif");syncNavBeacon("/cms/sharese-obrolan",effChat,"is-chat")},[W,F,chatUnreadCount]);(0,t.useEffect)(()=>{initCasExpensivePcHpStandards();let e="dark"===localStorage.getItem("bdb_theme");S(e),document.documentElement.dataset.theme=e?"dark":"light"},[]),(0,t.useEffect)(()=>{let e=!0,a=()=>O(navigator.onLine);async function t(){if(!navigator.onLine){e&&(O(!1),I(null));return}let a=await C();e&&(O(null!=a),I(a))}async function r(){if(!navigator.onLine)return;let[a,t]=await Promise.all([A("down"),A("up")]);e&&(z(a),$(t))}a(),window.addEventListener("online",a),window.addEventListener("offline",a),t(),r();let s=setInterval(t,15e3),n=setInterval(r,45e3);return()=>{e=!1,clearInterval(s),clearInterval(n),window.removeEventListener("online",a),window.removeEventListener("offline",a)}},[]),(0,t.useEffect)(()=>{function e(e){U.current&&!U.current.contains(e.target)&&B(!1),Z.current&&!Z.current.contains(e.target)&&J(!1)}return document.addEventListener("mousedown",e),()=>document.removeEventListener("mousedown",e)},[]);let Q=(0,t.useCallback)(async()=>{if(!e)return;try{let res=await M.apiAuth.get("/bdb/jukrah/notifications");let rawItems=Array.isArray(res.data?.data)?res.data.data:(Array.isArray(res.data)?res.data:[]);let dedup=deduplicateAndHumanizeNotifications(rawItems);H(dedup);let unreadCnt=dedup.filter(x=>!x.is_read).length;G({total:unreadCnt,per_entity:[]})}catch{try{let sRes=await M.apiAuth.get("/bdb/notifications/summary");G(sRes.data?.data||{total:0,per_entity:[]})}catch{}}},[e]),{refresh:Y}=(0,_.useAutoRefresh)(Q,6e4);(0,t.useEffect)(()=>{Y();let onNotifSync=()=>Q();window.addEventListener("cas-notif-updated",onNotifSync);return()=>window.removeEventListener("cas-notif-updated",onNotifSync)},[Y,Q]);let ee=["superadmin","admin_binops"].includes(String(e?.role_bdb||e?.requested_role_bdb||"").toLowerCase()),[ea,et]=(0,t.useState)(!1),[er,es]=(0,t.useState)(null),en=(0,t.useCallback)(async()=>{if(ee)try{let e=(await M.apiAuth.get("/bdb/dors/sync/logs",{params:{limit:1}})).data;let isR=Boolean(e?.running&&e?.data?.[0]?.status==="running");et(isR),es(isR&&e?.data?.[0]||null)}catch{}},[ee]),{refresh:el}=(0,_.useAutoRefresh)(en,15e3);async function ei(tab){
-  let e = !q;
-  if (typeof tab === "string") e = !0;
-  if (J(e), e) {
-    X(!0);
+/* ============================================================================
+   UNIFIED REACTIVE HUB: SINGLE SOURCE OF TRUTH FOR ALL 6+ NOTIF & CHAT SURFACES
+   ============================================================================ */
+const casRealtimeHub = (function createCasRealtimeHub() {
+  const listeners = new Set();
+  let state = {
+    notifs: [],
+    convs: [],
+    unreadNotifCount: 0,
+    unreadChatCount: 0,
+    loadingNotifs: true,
+    loadingConvs: true,
+    loadedOnce: false,
+    soundEnabled: casIsNotifSoundEnabled(),
+    lastSyncAt: 0
+  };
+  let inflightPromise = null;
+  let pollTimer = null;
+  let booted = false;
+  let prevUnreadNotif = -1;
+  let prevUnreadChat = -1;
+
+  function recompute(nextNotifs, nextConvs, extra) {
+    const notifs = Array.isArray(nextNotifs) ? nextNotifs : state.notifs;
+    const convs = Array.isArray(nextConvs) ? nextConvs : state.convs;
+    const unreadNotifCount = notifs.filter(x => !x.is_read).length;
+    const unreadChatCount = convs.reduce((sum, c) => sum + Math.max(0, Number(c?.unread_count || 0)), 0);
+    state = {
+      ...state,
+      ...(extra || {}),
+      notifs,
+      convs,
+      unreadNotifCount,
+      unreadChatCount
+    };
+    listeners.forEach(fn => {
+      try { fn(state); } catch {}
+    });
     try {
-      let res = await M.apiAuth.get("/bdb/jukrah/notifications");
-      let notifItems = Array.isArray(res.data?.data) ? res.data.data : (Array.isArray(res.data) ? res.data : []);
-      let dedup = deduplicateAndHumanizeNotifications(notifItems);
-      H(dedup);
-      G({ total: dedup.filter(x => !x.is_read).length, per_entity: [] });
-    } catch {
+      window.dispatchEvent(new CustomEvent("cas-chat-unread", { detail: unreadChatCount }));
+    } catch {}
+  }
+
+  async function refresh(opts) {
+    if (typeof window === "undefined") return state;
+    const tok = (typeof localStorage !== "undefined") ? (localStorage.getItem("token") || localStorage.getItem("access_token") || "") : "";
+    const usr = (0, R.getUser)();
+    if (!tok && !usr) return state;
+    if (inflightPromise && !(opts && opts.force)) return inflightPromise;
+
+    inflightPromise = (async () => {
       try {
-        let legacy = await M.apiAuth.get("/bdb/notifications/list");
-        let legItems = Array.isArray(legacy.data?.data) ? legacy.data.data : (Array.isArray(legacy.data) ? legacy.data : []);
-        let dedupLeg = deduplicateAndHumanizeNotifications(legItems);
-        H(dedupLeg);
-        G({ total: dedupLeg.filter(x => !x.is_read).length, per_entity: [] });
-      } catch {}
-    } finally {
-      X(!1);
+        const [nRes, cRes] = await Promise.all([
+          M.apiAuth.get("/bdb/jukrah/notifications").catch(() => null),
+          M.apiAuth.get("/bdb/jukrah/messages/conversations").catch(() => null)
+        ]);
+        let nextNotifs = state.notifs;
+        let nextConvs = state.convs;
+        if (nRes && nRes.data) {
+          const rawN = Array.isArray(nRes.data?.data) ? nRes.data.data : (Array.isArray(nRes.data) ? nRes.data : []);
+          nextNotifs = deduplicateAndHumanizeNotifications(rawN);
+        }
+        if (cRes && cRes.data) {
+          nextConvs = Array.isArray(cRes.data?.data) ? cRes.data.data : [];
+        }
+        const nextUnreadN = nextNotifs.filter(x => !x.is_read).length;
+        const nextUnreadC = nextConvs.reduce((sum, c) => sum + Math.max(0, Number(c?.unread_count || 0)), 0);
+        if (state.loadedOnce && prevUnreadNotif >= 0 && (nextUnreadN > prevUnreadNotif || nextUnreadC > prevUnreadChat)) {
+          casPlayNotifChime(false);
+        }
+        prevUnreadNotif = nextUnreadN;
+        prevUnreadChat = nextUnreadC;
+        recompute(nextNotifs, nextConvs, {
+          loadingNotifs: false,
+          loadingConvs: false,
+          loadedOnce: true,
+          lastSyncAt: Date.now()
+        });
+      } catch {
+        recompute(state.notifs, state.convs, { loadingNotifs: false, loadingConvs: false });
+      } finally {
+        inflightPromise = null;
+      }
+      return state;
+    })();
+    return inflightPromise;
+  }
+
+  function ensureBooted() {
+    if (booted || typeof window === "undefined") return;
+    booted = true;
+    refresh({ force: true });
+    pollTimer = setInterval(() => {
+      if (typeof document === "undefined" || !document.hidden) {
+        refresh();
+      }
+    }, 20000);
+    const onFocus = () => {
+      if (Date.now() - state.lastSyncAt > 4000) refresh();
+    };
+    const onVis = () => {
+      if (!document.hidden && Date.now() - state.lastSyncAt > 4000) refresh();
+    };
+    const onLegacy = () => refresh({ force: true });
+    const onSound = ev => {
+      recompute(state.notifs, state.convs, { soundEnabled: Boolean(ev?.detail) });
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("cas-notif-updated", onLegacy);
+    window.addEventListener("cas-notif-sound-changed", onSound);
+  }
+
+  function subscribe(fn) {
+    ensureBooted();
+    listeners.add(fn);
+    return () => { listeners.delete(fn); };
+  }
+
+  function getSnapshot() {
+    return state;
+  }
+
+  async function markNotifRead(it) {
+    if (!it) return;
+    const allIds = Array.isArray(it._allIds) && it._allIds.length > 0 ? it._allIds : [it.id];
+    const idSet = new Set(allIds.map(x => String(x)));
+    const nextNotifs = state.notifs.map(x => {
+      if (idSet.has(String(x.id)) || (it.notifSig && x.notifSig === it.notifSig)) {
+        return { ...x, is_read: true };
+      }
+      return x;
+    });
+    recompute(nextNotifs, state.convs);
+    const validIds = allIds.filter(nid => nid !== undefined && nid !== null && String(nid).trim() !== "" && !String(nid).startsWith("sig_"));
+    if (validIds.length > 0) {
+      await Promise.allSettled(validIds.map(nid => M.apiAuth.post(`/bdb/jukrah/notifications/${encodeURIComponent(String(nid))}/read`, {})));
     }
   }
+
+  async function markAllNotifsRead(category = "all") {
+    const nextNotifs = state.notifs.map(x => {
+      if (category === "all") return { ...x, is_read: true };
+      if (category === "dinas" && x.category === "dinas") return { ...x, is_read: true };
+      if (category === "social" && x.category !== "dinas") return { ...x, is_read: true };
+      return x;
+    });
+    recompute(nextNotifs, state.convs);
+    try {
+      await M.apiAuth.post("/bdb/jukrah/notifications/read-all", { category });
+    } catch {}
+  }
+
+  async function deleteNotif(it) {
+    if (!it) return;
+    const allIds = Array.isArray(it._allIds) && it._allIds.length > 0 ? it._allIds : [it.id];
+    const idSet = new Set(allIds.map(x => String(x)));
+    const nextNotifs = state.notifs.filter(x => !idSet.has(String(x.id)) && (!it.notifSig || x.notifSig !== it.notifSig));
+    recompute(nextNotifs, state.convs);
+    const validIds = allIds.filter(nid => nid !== undefined && nid !== null && String(nid).trim() !== "" && !String(nid).startsWith("sig_"));
+    if (validIds.length > 0) {
+      await Promise.allSettled(validIds.map(nid => M.apiAuth.post(`/bdb/jukrah/notifications/${encodeURIComponent(String(nid))}/delete`, {})));
+    }
+  }
+
+  async function clearReadNotifs() {
+    const nextNotifs = state.notifs.filter(x => !x.is_read);
+    recompute(nextNotifs, state.convs);
+    try {
+      await M.apiAuth.post("/bdb/jukrah/notifications/clear-read", {});
+    } catch {}
+  }
+
+  async function markThreadRead(partnerId, callApi = false) {
+    const pid = Number(partnerId);
+    if (isNaN(pid)) return;
+    const nextConvs = state.convs.map(c => Number(c.partner_id) === pid ? { ...c, unread_count: 0 } : c);
+    const nextNotifs = state.notifs.map(n => {
+      if (pid > 0 && Number(n.sender_id) === pid && (n.badgeLabel === "Obrolan" || n.type === "message" || n.type === "dm")) {
+        return { ...n, is_read: true };
+      }
+      return n;
+    });
+    recompute(nextNotifs, nextConvs);
+    if (callApi) {
+      try {
+        await M.apiAuth.post(`/bdb/jukrah/messages/thread/${pid}/read`, {});
+      } catch {}
+    }
+  }
+
+  async function markAllChatsRead() {
+    const nextConvs = state.convs.map(c => ({ ...c, unread_count: 0 }));
+    const nextNotifs = state.notifs.map(n => (n.badgeLabel === "Obrolan" || n.type === "message" || n.type === "dm") ? { ...n, is_read: true } : n);
+    recompute(nextNotifs, nextConvs);
+    try {
+      await M.apiAuth.post("/bdb/jukrah/messages/read-all", {});
+    } catch {}
+  }
+
+  async function respondConnection(senderId, accept, notifItem) {
+    const sid = Number(senderId || notifItem?.sender_id || 0);
+    if (!sid) return false;
+    try {
+      if (accept) {
+        await M.apiAuth.post(`/bdb/jukrah/network/connect/${sid}`, {});
+        const nextNotifs = state.notifs.map(n => {
+          if (Number(n.sender_id) === sid && (n.type === "connection" || n.type === "follow") && n.isPendingConn) {
+            return { ...n, isPendingConn: false, status: "ACCEPTED", is_read: true, actionText: "terhubung dengan Anda di Sharese", snippetText: "" };
+          }
+          return n;
+        });
+        recompute(nextNotifs, state.convs);
+        if (window.casShowCenterAlert) window.casShowCenterAlert("Permintaan koneksi diterima. Anda kini terhubung!", "success");
+      } else {
+        await M.apiAuth.post(`/bdb/jukrah/network/disconnect/${sid}`, {});
+        const nextNotifs = state.notifs.filter(n => !(Number(n.sender_id) === sid && (n.type === "connection" || n.type === "follow") && n.isPendingConn));
+        recompute(nextNotifs, state.convs);
+        if (window.casShowCenterAlert) window.casShowCenterAlert("Permintaan koneksi diabaikan.", "success");
+      }
+      setTimeout(() => refresh({ force: true }), 400);
+      return true;
+    } catch {
+      if (window.casShowCenterAlert) window.casShowCenterAlert("Gagal memproses permintaan koneksi.", "error");
+      return false;
+    }
+  }
+
+  function updateConvPreview(partnerId, lastMessage, isMine, isRead) {
+    const pid = Number(partnerId);
+    const nowIso = new Date().toISOString();
+    const exists = state.convs.some(c => Number(c.partner_id) === pid);
+    if (!exists) {
+      refresh({ force: true });
+      return;
+    }
+    const nextConvs = state.convs.map(c => Number(c.partner_id) === pid ? {
+      ...c,
+      last_message: lastMessage,
+      last_is_mine: Boolean(isMine),
+      last_is_read: Boolean(isRead),
+      last_time: nowIso,
+      unread_count: isMine ? 0 : c.unread_count
+    } : c);
+    nextConvs.sort((a, b) => {
+      if (a.is_ai) return -1;
+      if (b.is_ai) return 1;
+      return new Date(b.last_time || 0).getTime() - new Date(a.last_time || 0).getTime();
+    });
+    recompute(state.notifs, nextConvs);
+  }
+
+  function toggleSound() {
+    const next = !state.soundEnabled;
+    casSetNotifSoundEnabled(next);
+    if (next) casPlayNotifChime(true);
+    return next;
+  }
+
+  const api = {
+    subscribe,
+    getSnapshot,
+    refresh,
+    markNotifRead,
+    markAllNotifsRead,
+    deleteNotif,
+    clearReadNotifs,
+    markThreadRead,
+    markAllChatsRead,
+    respondConnection,
+    updateConvPreview,
+    toggleSound
+  };
+  if (typeof window !== "undefined") window.__casRealtimeHub = api;
+  return api;
+})();
+
+function useCasRealtimeHub(triggerUser) {
+  const [snap, setSnap] = (0, t.useState)(() => casRealtimeHub.getSnapshot());
+  (0, t.useEffect)(() => {
+    setSnap(casRealtimeHub.getSnapshot());
+    return casRealtimeHub.subscribe(next => setSnap(next));
+  }, []);
+  (0, t.useEffect)(() => {
+    if (triggerUser && triggerUser.id) casRealtimeHub.refresh();
+  }, [triggerUser?.id]);
+  return { ...snap, hub: casRealtimeHub };
 }
+
+function L({user:e,roleLabel:n,onToggleSidebar:l,onToggleCollapse:i}){let o=(0,r.useRouter)(),[livePhoto,setLivePhoto]=(0,t.useState)(()=>{try{let u=JSON.parse(localStorage.getItem("user")||"{}");return u?.photo_url||u?.foto||e?.photo_url||e?.foto||null}catch{return e?.photo_url||e?.foto||null}}),[liveUser,setLiveUser]=(0,t.useState)(()=>{try{let u=JSON.parse(localStorage.getItem("user")||"{}");return (u&&u.id)?u:(e||null)}catch{return e||null}}),[v,S]=(0,t.useState)(!1),[w,O]=(0,t.useState)(!0),[T,I]=(0,t.useState)(null),[E,z]=(0,t.useState)(null),[K,$]=(0,t.useState)(null),[D,B]=(0,t.useState)(!1),U=(0,t.useRef)(null),[q,J]=(0,t.useState)(!1),Z=(0,t.useRef)(null);const {notifs:F,unreadNotifCount:w18NotifCnt,unreadChatCount:chatUnreadCount,loadingNotifs:V,soundEnabled:w18SoundOn,hub:rtHub}=useCasRealtimeHub(e);const W={total:w18NotifCnt,per_entity:[]};let [notifTab,setNotifTab]=(0,t.useState)("all"),[isLoggingOut,setIsLoggingOut]=(0,t.useState)(!1),[acctOpen,setAcctOpen]=(0,t.useState)(!1),acctRef=(0,t.useRef)(null),[casLang,setCasLang]=(0,t.useState)(()=>{try{return("undefined"!=typeof localStorage&&localStorage.getItem("bdb_lang"))||"id"}catch{return"id"}});(0,t.useEffect)(()=>{if("undefined"==typeof document)return;document.documentElement.lang=casLang;let onDocDown=ev=>{if(acctRef.current&&!acctRef.current.contains(ev.target))setAcctOpen(!1)};let onKey=ev=>{if("Escape"===ev.key){setAcctOpen(!1);J(!1);B(!1)}};document.addEventListener("mousedown",onDocDown);document.addEventListener("keydown",onKey);return()=>{document.removeEventListener("mousedown",onDocDown);document.removeEventListener("keydown",onKey)}},[casLang]);(0,t.useEffect)(()=>{if("undefined"==typeof document)return;let syncNavBeacon=(href,cnt,cls)=>{document.querySelectorAll('a[href="'+href+'"]').forEach(el=>{let old=el.querySelector(".cas-nav-beacon");if(cnt>0){if(!old){old=document.createElement("span");el.appendChild(old)}old.className="cas-nav-beacon "+cls;old.innerHTML=cnt>9?'<span class="cas-n9">9<sup class="cas-n9-plus">+</sup></span>':String(cnt)}else if(old){old.remove()}})};syncNavBeacon("/cms/sharese-notifikasi",Number(w18NotifCnt||0),"is-notif");syncNavBeacon("/cms/sharese-obrolan",Number(chatUnreadCount||0),"is-chat")},[w18NotifCnt,chatUnreadCount]);(0,t.useEffect)(()=>{initCasExpensivePcHpStandards();let e="dark"===localStorage.getItem("bdb_theme");S(e),document.documentElement.dataset.theme=e?"dark":"light"},[]),(0,t.useEffect)(()=>{let e=!0,a=()=>O(navigator.onLine);async function t(){if(!navigator.onLine){e&&(O(!1),I(null));return}let a=await C();e&&(O(null!=a),I(a))}async function r(){if(!navigator.onLine)return;let[a,t]=await Promise.all([A("down"),A("up")]);e&&(z(a),$(t))}a(),window.addEventListener("online",a),window.addEventListener("offline",a),t(),r();let s=setInterval(t,15e3),n=setInterval(r,45e3);return()=>{e=!1,clearInterval(s),clearInterval(n),window.removeEventListener("online",a),window.removeEventListener("offline",a)}},[]),(0,t.useEffect)(()=>{function e(e){U.current&&!U.current.contains(e.target)&&B(!1),Z.current&&!Z.current.contains(e.target)&&J(!1)}return document.addEventListener("mousedown",e),()=>document.removeEventListener("mousedown",e)},[]);let ee=["superadmin","admin_binops"].includes(String(e?.role_bdb||e?.requested_role_bdb||"").toLowerCase()),[ea,et]=(0,t.useState)(!1),[er,es]=(0,t.useState)(null),en=(0,t.useCallback)(async()=>{if(ee)try{let e=(await M.apiAuth.get("/bdb/dors/sync/logs",{params:{limit:1}})).data;let isR=Boolean(e?.running&&e?.data?.[0]?.status==="running");et(isR),es(isR&&e?.data?.[0]||null)}catch{}},[ee]),{refresh:el}=(0,_.useAutoRefresh)(en,15e3);async function ei(tab){let openNext=!q;if(typeof tab==="string")openNext=!0;J(openNext);if(openNext){rtHub.refresh({force:!0});}}
 function switchNotifTab(t){
   setNotifTab(t);
 }(0,t.useEffect)(()=>{el()},[el]),(0,t.useEffect)(()=>{function uEv(ev){try{let u=ev?.detail||JSON.parse(localStorage.getItem("user")||"{}");let p=u?.photo_url||u?.foto||null;if(p)setLivePhoto(p);if(u&&u.id)setLiveUser(u)}catch{}}window.addEventListener("user-updated",uEv);window.addEventListener("storage",uEv);try{M.apiAuth.get("/user/me/profile").then(res=>{let d=res.data?.data;if(d&&!Array.isArray(d)&&(d.id||d.username)){if(String(d.id)==="1"&&(!d.pangkat||String(d.pangkat).trim().toLowerCase()==="kompol"))d.pangkat="Briptu";setLiveUser(d);let p=d?.photo_url||d?.foto||null;if(p)setLivePhoto(p);try{let u=JSON.parse(localStorage.getItem("user")||"{}");if(p){u.photo_url=p;if(String(p).length<=2048)u.foto=p;else delete u.foto;}if(d.username){u.username=d.username;u.callsign=d.username;}else if(d.callsign)u.callsign=d.callsign;if(d.pangkat)u.pangkat=d.pangkat;if(d.satker_nama){u.satker_nama=d.satker_nama;u.scope_satker_name=d.satker_nama;if(!u.satker||String(u.satker).toLowerCase().includes("superadmin"))u.satker=d.satker_nama;}if(d.role_bdb)u.role_bdb=d.role_bdb;if(window.__casSafeSetLS)window.__casSafeSetLS("user",u);else{try{localStorage.setItem("user",JSON.stringify(u))}catch(_e){}}}catch(e){}}}).catch(()=>{})}catch(e){}return()=>{window.removeEventListener("user-updated",uEv);window.removeEventListener("storage",uEv)}},[]);let curUser=(liveUser&&liveUser.id)?liveUser:(e&&e.id?e:(function(){try{var lu=JSON.parse(localStorage.getItem("user")||"null");return (lu&&lu.id)?lu:null;}catch(e){return null;}})());
 let isSuper=Boolean(curUser&&(String(curUser?.id)==='1'||String(curUser?.user_id)==='1'||String(curUser?.role_bdb||curUser?.role?.role_name||curUser?.role||'').toLowerCase().includes('super')||['1','320','15403','15404','16568','16576','16594','17360'].includes(String(curUser?.id||curUser?.user_id))));
 let eo=(function(){if(!curUser)return"Pengguna";return formatUserCallsign(curUser)||curUser.name||"Pengguna";})();
 let isVendorRole=Boolean(curUser&&["vendor_mitra","vendor","mitra","testing"].includes(String(curUser?.role_bdb||curUser?.requested_role_bdb||curUser?.role?.role_name||"").toLowerCase()));let _rawSat=[curUser?.satker_singkat,curUser?.satker_nama,curUser?.scope_satker_name,curUser?.satker,curUser?.satuan].find(x=>x&&!['bdb superadmin','superadmin','-','null','undefined'].includes(String(x).trim().toLowerCase()));let userSatkerDisp=isVendorRole?'Testing / Mitra Vendor (Read-Only)':isSuper?'Robinopsnal Bareskrim Polri':(curUser?casCapitalizeEachWordSatker(casCompactSatkerGlobal(_rawSat||'Polri')):'-');
-let isOkoTop=Boolean(curUser&&String(curUser?.id||curUser?.user_id)==='1');let hasTopV2=Boolean(isOkoTop||curUser?.social_media?.avatar_v2||(curUser?.id&&typeof localStorage!=='undefined'&&localStorage.getItem('cas_avatar_v2_'+curUser.id)==='1'));let isPolwanTop=(function(u){if(!u||typeof u!=='object')return false;var expG=String(u.social_media?.jenis_kelamin||u.social_media?.gender||'').trim().toLowerCase();if(['p','perempuan','wanita','female','f','polwan'].includes(expG))return true;if(['l','laki-laki','laki','pria','male','m','polki'].includes(expG))return false;var g=String(u.gender||u.jenis_kelamin||'').trim().toLowerCase();if(['p','perempuan','wanita','female','f','polwan'].includes(g))return true;if(['l','laki-laki','laki','pria','male','m','polki'].includes(g))return false;var nm=String(u.name||u.username||'').trim();if(/^(doliandri|muhammad|muhamad|mohammad|mohamad|mochamad|mochammad|m\.|moh\.|muh\.|ahmad|achmad|budi|agus|hendra|eko|rizky|rizki|andi|dedi|dedy|wahyu|bayu|dimas|bagus|fajar|reza|ilham|arif|arief|irfan|taufik|taufiq|hidayat|saputra|pratama|dewangga|irwan|iwan|heru|heri|hery|bambang|slamet|joko|tri\s+budi|agung|dwi\s+putra|putra)\b/i.test(nm))return false;return /\b(siti|sri|dewi|dewie|ayu|putri|dian|fitri|fitria|fitriani|nurul|rina|rini|desi|desy|mega|ratna|wulan|wulandari|indah|intan|novita|novi|lestari|anggraini|maharani|puspita|handayani|kusumawati|rahmawati|susanti|astuti|widyastuti|yuliani|yulia|yuni|wahyuni|fatimah|alfia|amini|tita|maria|theresia|veronica|natalia|debora|chintya|nadia|nabila|annisa|anisa|aulia|amelia|amalia|tiara|citra|maya|lina|linda|nina|dina|vina|vera|sari|wati|ningrum|ningsih|pratiwi|yashinta|prameswari|retno|endang|inggrid)\b/i.test(nm);})(curUser);let defTopAvatar=isPolwanTop?'/images/default-avatar-polwan.jpg':'/images/default-avatar-polki.png';let rawTopPhoto=livePhoto||curUser?.photo_url||curUser?.foto||'';let topAvatarSrc=(typeof rawTopPhoto==='string'&&rawTopPhoto.trim().length>5&&rawTopPhoto!=='null'&&rawTopPhoto!=='undefined'&&!rawTopPhoto.includes('default-avatar'))?rawTopPhoto.trim():defTopAvatar;let ec=(0,a.jsx)("img",{src:topAvatarSrc,alt:eo,onError:ev=>{ev.currentTarget.onerror=null;ev.currentTarget.src="/images/default-avatar-polki.png";},style:{width:"100%",height:"100%",borderRadius:"999px",objectFit:"cover"}}),eu=w?null==T?"offline":T<150?"excellent":T<400?"good":T<900?"weak":"poor":"offline";return(0,a.jsxs)("header",{className:"cms-topbar",children:[(0,a.jsx)("button",{type:"button",className:"cms-hamburger","aria-label":"Menu",onClick:l,children:(0,a.jsx)(c,{id:"fld-0-gigr76s0g8t-3",name:"field_0_gigr76s0g8t_3",size:20})}),(0,a.jsx)("button",{type:"button",className:"cms-collapse-btn","aria-label":"Sembunyikan/tampilkan menu",title:"Sembunyikan/tampilkan menu",onClick:i,children:(0,a.jsx)(g,{id:"fld-0-gigr76s0g8t-4",name:"field_0_gigr76s0g8t_4",size:19})}),(0,a.jsxs)("button",{type:"button",className:"cas-cmdk-trigger","aria-label":"Cari cepat menu (Ctrl+K)",title:"Cari cepat menu & halaman (Ctrl+K)",onClick:()=>{try{window.dispatchEvent(new CustomEvent("cas:open-cmdk"))}catch{}},children:[(0,a.jsx)("i",{className:"pi pi-search",style:{fontSize:"0.8rem"}}),(0,a.jsx)("span",{className:"cas-cmdk-trigger-label",children:"Cari menu & fitur..."}),(0,a.jsx)("kbd",{className:"cas-cmdk-kbd",children:"Ctrl K"})]}),(0,a.jsx)("div",{className:"cms-topbar-spacer"}),ea&&(0,a.jsxs)(s.default,{href:"/cms/integrasi/dors",title:er?`Sync DORS ${er.from_date} s/d ${er.to_date} sedang berjalan (percobaan ${er.attempt??1}/${er.max_attempts??5}, ${er.total_upserted} data baru sejauh ini). Jangan restart backend dulu.`:"Sync DORS sedang berjalan. Jangan restart backend dulu.",style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.3rem 0.7rem",borderRadius:999,background:"#fef3c7",color:"#92400e",fontSize:"0.78rem",fontWeight:700,textDecoration:"none",border:"1px solid #fde68a"},children:[(0,a.jsx)(x.RefreshCw,{size:13,className:"cms-spin"}),"Sync DORS berjalan"]}),(("offline"===eu||!w||(typeof window!=="undefined"&&window.__bdbIsSyncing))&&(0,a.jsxs)("div",{title:"Mode Offline Aktif - Sync data cache lokal & antrean pekerjaan berjalan otomatis.",style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.3rem 0.7rem",borderRadius:999,background:"#fef3c7",color:"#92400e",fontSize:"0.78rem",fontWeight:700,textDecoration:"none",border:"1px solid #fde68a",cursor:"default"},children:[(0,a.jsx)(x.RefreshCw,{size:13,className:"cms-spin"}),"Sync Offline berjalan"]})),(0,a.jsxs)("div",{ref:U,style:{position:"relative"},children:[(0,a.jsxs)("button",{type:"button",className:`cms-status cms-status-btn q-${eu}`,onClick:()=>{setAcctOpen(!1);J(!1);B(e=>!e)},title:"Klik untuk lihat detail koneksi","aria-label":"Status jaringan",children:["offline"===eu?(0,a.jsx)(m,{id:"fld-0-gigr76s0g8t-5",name:"field_0_gigr76s0g8t_5",size:15}):"weak"===eu||"poor"===eu?(0,a.jsx)(f,{id:"fld-0-gigr76s0g8t-6",name:"field_0_gigr76s0g8t_6",size:15}):(0,a.jsx)(p,{id:"fld-0-gigr76s0g8t-7",name:"field_0_gigr76s0g8t_7",size:15}),(0,a.jsx)("span",{children:P[eu]})]}),D&&(0,a.jsxs)("div",{className:"cms-status-pop",children:[(0,a.jsxs)("div",{className:"cms-status-pop-title",children:["offline"===eu?(0,a.jsx)(m,{id:"fld-0-gigr76s0g8t-8",name:"field_0_gigr76s0g8t_8",size:15}):(0,a.jsx)(p,{id:"fld-0-gigr76s0g8t-9",name:"field_0_gigr76s0g8t_9",size:15})," Status Jaringan — ",P[eu]]}),(0,a.jsxs)("div",{className:"cms-status-pop-row",children:[(0,a.jsxs)("span",{className:"k",children:[(0,a.jsx)(y.Gauge,{size:12,style:{verticalAlign:"-1px",marginRight:"0.3rem"}}),"Ping"]}),(0,a.jsx)("span",{className:"v",children:null!=T?`${T} ms`:"—"})]}),(0,a.jsxs)("div",{className:"cms-status-pop-row",children:[(0,a.jsxs)("span",{className:"k",children:[(0,a.jsx)(k,{id:"fld-0-gigr76s0g8t-10",name:"field_0_gigr76s0g8t_10",size:12,style:{verticalAlign:"-1px",marginRight:"0.3rem"}}),"Unduh"]}),(0,a.jsx)("span",{className:"v",children:null!=E?`${E} Mbps`:"—"})]}),(0,a.jsxs)("div",{className:"cms-status-pop-row",children:[(0,a.jsxs)("span",{className:"k",children:[(0,a.jsx)(b,{id:"fld-0-gigr76s0g8t-11",name:"field_0_gigr76s0g8t_11",size:12,style:{verticalAlign:"-1px",marginRight:"0.3rem"}}),"Unggah"]}),(0,a.jsx)("span",{className:"v",children:null!=K?`${K} Mbps`:"—"})]}),(0,a.jsx)("div",{className:"cms-status-pop-note",children:"Ping diperbarui tiap 15 detik, unduh/unggah tiap 45 detik. Estimasi kasar dari server BDB, bukan speedtest presisi."})]})]}),(0,a.jsxs)("div",{ref:Z,style:{position:"relative"},children:[(0,a.jsxs)("button",{type:"button",className:`cms-icon-btn cas-bell-btn${W.total>0?" has-unread":""}`,onClick:()=>{setAcctOpen(!1);B(!1);ei()},title:casLang==="en"?"Notifications":"Notifikasi","aria-label":"Notifikasi",style:{position:"relative"},children:[(0,a.jsx)(j,{id:"fld-0-gigr76s0g8t-12",name:"field_0_gigr76s0g8t_12",size:18}),W.total>0&&(0,a.jsx)("span",{className:"cas-bell-badge tabular-nums",title:`${W.total} notifikasi belum dibaca`,children:W.total>9?(0,a.jsxs)("span",{className:"cas-n9",children:["9",(0,a.jsx)("sup",{className:"cas-n9-plus",children:"+"})]}):W.total})]}),q&&(0,a.jsxs)("div",{className:"cms-status-pop",style:{width:"25.5rem",maxWidth:"94vw",right:0,padding:"0.85rem",borderRadius:"14px"},children:[
-  (0,a.jsxs)("div",{className:"cms-status-pop-title",style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"0.6rem"},children:[
-    (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.45rem"},children:[
-      (0,a.jsx)(j,{size:16}),
-      (0,a.jsx)("span",{style:{fontWeight:800,fontSize:"0.9rem"},children:"Notifikasi"})
-    ]}),
-    (0,a.jsx)("button",{
-      type:"button",
-      onClick:async()=>{
-        try {
-          const allMarkIds = [];
-          (Array.isArray(F)?F:[]).forEach(x => {
-            if (x.id !== undefined) allMarkIds.push(x.id);
-            if (x.notifSig) allMarkIds.push(x.notifSig);
-            if (Array.isArray(x._allIds)) allMarkIds.push(...x._allIds);
-          });
-          casMarkNotifIdsReadLocal(allMarkIds);
-          await M.apiAuth.post("/bdb/jukrah/notifications/read-all", {});
-          H(prev => prev.map(item => ({ ...item, is_read: !0 })));
-          G({ total: 0, per_entity: [] });
-          try { window.dispatchEvent(new Event("cas-notif-updated")); } catch {}
-          if (typeof window !== "undefined" && window.casShowCenterAlert) {
-            window.casShowCenterAlert("Semua notifikasi telah ditandai dibaca", "success");
-          }
-        } catch {}
-      },
-      style:{background:"none",border:"none",color:"#b91c1c",fontSize:"0.74rem",cursor:"pointer",fontWeight:700},
-      children:"Tandai dibaca semua"
-    })
-  ]}),
-  (0,a.jsx)("div",{style:{display:"flex",gap:"0.3rem",marginBottom:"0.65rem",overflowX:"auto",paddingBottom:"0.15rem"},children:[
-    { id: "all", label: "Semua" },
-    { id: "unread", label: `Belum Dibaca (${deduplicateAndHumanizeNotifications(Array.isArray(F)?F:[]).filter(x=>!x.is_read).length})` },
-    { id: "komentar", label: "Sharese" },
-    { id: "jukrah", label: "Jukrah & Limpah" }
-  ].map(tb => (0,a.jsx)("button",{
-    key: tb.id,
+let isOkoTop=Boolean(curUser&&String(curUser?.id||curUser?.user_id)==='1');let hasTopV2=Boolean(isOkoTop||curUser?.social_media?.avatar_v2||(curUser?.id&&typeof localStorage!=='undefined'&&localStorage.getItem('cas_avatar_v2_'+curUser.id)==='1'));let isPolwanTop=(function(u){if(!u||typeof u!=='object')return false;var expG=String(u.social_media?.jenis_kelamin||u.social_media?.gender||'').trim().toLowerCase();if(['p','perempuan','wanita','female','f','polwan'].includes(expG))return true;if(['l','laki-laki','laki','pria','male','m','polki'].includes(expG))return false;var g=String(u.gender||u.jenis_kelamin||'').trim().toLowerCase();if(['p','perempuan','wanita','female','f','polwan'].includes(g))return true;if(['l','laki-laki','laki','pria','male','m','polki'].includes(g))return false;var nm=String(u.name||u.username||'').trim();if(/^(doliandri|muhammad|muhamad|mohammad|mohamad|mochamad|mochammad|m\.|moh\.|muh\.|ahmad|achmad|budi|agus|hendra|eko|rizky|rizki|andi|dedi|dedy|wahyu|bayu|dimas|bagus|fajar|reza|ilham|arif|arief|irfan|taufik|taufiq|hidayat|saputra|pratama|dewangga|irwan|iwan|heru|heri|hery|bambang|slamet|joko|tri\s+budi|agung|dwi\s+putra|putra)\b/i.test(nm))return false;return /\b(siti|sri|dewi|dewie|ayu|putri|dian|fitri|fitria|fitriani|nurul|rina|rini|desi|desy|mega|ratna|wulan|wulandari|indah|intan|novita|novi|lestari|anggraini|maharani|puspita|handayani|kusumawati|rahmawati|susanti|astuti|widyastuti|yuliani|yulia|yuni|wahyuni|fatimah|alfia|amini|tita|maria|theresia|veronica|natalia|debora|chintya|nadia|nabila|annisa|anisa|aulia|amelia|amalia|tiara|citra|maya|lina|linda|nina|dina|vina|vera|sari|wati|ningrum|ningsih|pratiwi|yashinta|prameswari|retno|endang|inggrid)\b/i.test(nm);})(curUser);let defTopAvatar=isPolwanTop?'/images/default-avatar-polwan.jpg':'/images/default-avatar-polki.png';let rawTopPhoto=livePhoto||curUser?.photo_url||curUser?.foto||'';let topAvatarSrc=(typeof rawTopPhoto==='string'&&rawTopPhoto.trim().length>5&&rawTopPhoto!=='null'&&rawTopPhoto!=='undefined'&&!rawTopPhoto.includes('default-avatar'))?rawTopPhoto.trim():defTopAvatar;let ec=(0,a.jsx)("img",{src:topAvatarSrc,alt:eo,onError:ev=>{ev.currentTarget.onerror=null;ev.currentTarget.src="/images/default-avatar-polki.png";},style:{width:"100%",height:"100%",borderRadius:"999px",objectFit:"cover"}}),eu=w?null==T?"offline":T<150?"excellent":T<400?"good":T<900?"weak":"poor":"offline";return(0,a.jsxs)("header",{className:"cms-topbar",children:[(0,a.jsx)("button",{type:"button",className:"cms-hamburger","aria-label":"Menu",onClick:l,children:(0,a.jsx)(c,{id:"fld-0-gigr76s0g8t-3",name:"field_0_gigr76s0g8t_3",size:20})}),(0,a.jsx)("button",{type:"button",className:"cms-collapse-btn","aria-label":"Sembunyikan/tampilkan menu",title:"Sembunyikan/tampilkan menu",onClick:i,children:(0,a.jsx)(g,{id:"fld-0-gigr76s0g8t-4",name:"field_0_gigr76s0g8t_4",size:19})}),(0,a.jsxs)("button",{type:"button",className:"cas-cmdk-trigger","aria-label":"Cari cepat menu (Ctrl+K)",title:"Cari cepat menu & halaman (Ctrl+K)",onClick:()=>{try{window.dispatchEvent(new CustomEvent("cas:open-cmdk"))}catch{}},children:[(0,a.jsx)("i",{className:"pi pi-search",style:{fontSize:"0.8rem"}}),(0,a.jsx)("span",{className:"cas-cmdk-trigger-label",children:"Cari menu & fitur..."}),(0,a.jsx)("kbd",{className:"cas-cmdk-kbd",children:"Ctrl K"})]}),(0,a.jsx)("div",{className:"cms-topbar-spacer"}),ea&&(0,a.jsxs)(s.default,{href:"/cms/integrasi/dors",title:er?`Sync DORS ${er.from_date} s/d ${er.to_date} sedang berjalan (percobaan ${er.attempt??1}/${er.max_attempts??5}, ${er.total_upserted} data baru sejauh ini). Jangan restart backend dulu.`:"Sync DORS sedang berjalan. Jangan restart backend dulu.",style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.3rem 0.7rem",borderRadius:999,background:"#fef3c7",color:"#92400e",fontSize:"0.78rem",fontWeight:700,textDecoration:"none",border:"1px solid #fde68a"},children:[(0,a.jsx)(x.RefreshCw,{size:13,className:"cms-spin"}),"Sync DORS berjalan"]}),(("offline"===eu||!w||(typeof window!=="undefined"&&window.__bdbIsSyncing))&&(0,a.jsxs)("div",{title:"Mode Offline Aktif - Sync data cache lokal & antrean pekerjaan berjalan otomatis.",style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.3rem 0.7rem",borderRadius:999,background:"#fef3c7",color:"#92400e",fontSize:"0.78rem",fontWeight:700,textDecoration:"none",border:"1px solid #fde68a",cursor:"default"},children:[(0,a.jsx)(x.RefreshCw,{size:13,className:"cms-spin"}),"Sync Offline berjalan"]})),(0,a.jsxs)("div",{ref:U,style:{position:"relative"},children:[(0,a.jsxs)("button",{type:"button",className:`cms-status cms-status-btn q-${eu}`,onClick:()=>{setAcctOpen(!1);J(!1);B(e=>!e)},title:"Klik untuk lihat detail koneksi","aria-label":"Status jaringan",children:["offline"===eu?(0,a.jsx)(m,{id:"fld-0-gigr76s0g8t-5",name:"field_0_gigr76s0g8t_5",size:15}):"weak"===eu||"poor"===eu?(0,a.jsx)(f,{id:"fld-0-gigr76s0g8t-6",name:"field_0_gigr76s0g8t_6",size:15}):(0,a.jsx)(p,{id:"fld-0-gigr76s0g8t-7",name:"field_0_gigr76s0g8t_7",size:15}),(0,a.jsx)("span",{children:P[eu]})]}),D&&(0,a.jsxs)("div",{className:"cms-status-pop",children:[(0,a.jsxs)("div",{className:"cms-status-pop-title",children:["offline"===eu?(0,a.jsx)(m,{id:"fld-0-gigr76s0g8t-8",name:"field_0_gigr76s0g8t_8",size:15}):(0,a.jsx)(p,{id:"fld-0-gigr76s0g8t-9",name:"field_0_gigr76s0g8t_9",size:15})," Status Jaringan — ",P[eu]]}),(0,a.jsxs)("div",{className:"cms-status-pop-row",children:[(0,a.jsxs)("span",{className:"k",children:[(0,a.jsx)(y.Gauge,{size:12,style:{verticalAlign:"-1px",marginRight:"0.3rem"}}),"Ping"]}),(0,a.jsx)("span",{className:"v",children:null!=T?`${T} ms`:"—"})]}),(0,a.jsxs)("div",{className:"cms-status-pop-row",children:[(0,a.jsxs)("span",{className:"k",children:[(0,a.jsx)(k,{id:"fld-0-gigr76s0g8t-10",name:"field_0_gigr76s0g8t_10",size:12,style:{verticalAlign:"-1px",marginRight:"0.3rem"}}),"Unduh"]}),(0,a.jsx)("span",{className:"v",children:null!=E?`${E} Mbps`:"—"})]}),(0,a.jsxs)("div",{className:"cms-status-pop-row",children:[(0,a.jsxs)("span",{className:"k",children:[(0,a.jsx)(b,{id:"fld-0-gigr76s0g8t-11",name:"field_0_gigr76s0g8t_11",size:12,style:{verticalAlign:"-1px",marginRight:"0.3rem"}}),"Unggah"]}),(0,a.jsx)("span",{className:"v",children:null!=K?`${K} Mbps`:"—"})]}),(0,a.jsx)("div",{className:"cms-status-pop-note",children:"Ping diperbarui tiap 15 detik, unduh/unggah tiap 45 detik. Estimasi kasar dari server BDB, bukan speedtest presisi."})]})]}),(0,a.jsxs)("div",{ref:Z,style:{position:"relative"},children:[
+  (0,a.jsxs)("button",{
     type:"button",
-    onClick:()=>switchNotifTab(tb.id),
-    style:{
-      padding:"0.3rem 0.6rem",
-      fontSize:"0.72rem",
-      fontWeight:700,
-      borderRadius:"999px",
-      border:notifTab===tb.id?"1px solid #b91c1c":"1px solid var(--cas-border, rgba(148,163,184,0.28))",
-      cursor:"pointer",
-      whiteSpace:"nowrap",
-      background:notifTab===tb.id?"#b91c1c":"var(--cas-surface-subtle, rgba(255,255,255,0.05))",
-      color:notifTab===tb.id?"#fff":"var(--cas-text-secondary, #94a3b8)",
-      transition:"all 0.15s ease"
-    },
-    children:tb.label
-  }))}),
-  V?(0,a.jsx)("p",{style:{fontSize:"0.8rem",color:"#94a3b8",padding:"1.25rem 0",textAlign:"center"},children:"Memuat notifikasi…"}):(function(){
-    const normList = deduplicateAndHumanizeNotifications(Array.isArray(F) ? F : []).filter(it => {
-      if (notifTab === "unread") return !it.is_read;
-      if (notifTab === "komentar") return it.filterGroup === "komentar" || it.filterGroup === "social";
-      if (notifTab === "jukrah" || notifTab === "arahan") return it.filterGroup === "jukrah" || it.filterGroup === "limpah" || it.category === "dinas";
-      return true;
-    });
-    if (normList.length === 0) {
-      return (0,a.jsx)("p",{style:{fontSize:"0.8rem",color:"#94a3b8",padding:"1.25rem 0",textAlign:"center"},children:"Belum ada notifikasi pada kategori ini."});
-    }
-    return (0,a.jsx)("div",{style:{display:"grid",gap:"0.35rem",maxHeight:"22rem",overflowY:"auto"},children:normList.slice(0,15).map((it,idx)=>(0,a.jsxs)(s.default,{
-      href:it.link||"/cms/broadcaster",
-      onClick:async()=>{
-        J(!1);
-        const idsToMark = [it.id, it.notifSig, ...(Array.isArray(it._allIds) ? it._allIds : [])];
-        casMarkNotifIdsReadLocal(idsToMark);
-        for (const rawId of (Array.isArray(it._allIds) && it._allIds.length ? it._allIds : [it.id])) {
-          if (rawId !== undefined && rawId !== null && !String(rawId).startsWith("sig_") && !String(rawId).startsWith("msg_")) {
-            try { await M.apiAuth.post(`/bdb/jukrah/notifications/${encodeURIComponent(String(rawId))}/read`); } catch {}
-          }
-        }
-        try { window.dispatchEvent(new Event("cas-notif-updated")); } catch {}
-        setTimeout(()=>{try{window.dispatchEvent(new Event("cas-url-change"))}catch{}},25);
-      },
-      style:{
-        display:"flex",
-        gap:"0.65rem",
-        alignItems:"flex-start",
-        textDecoration:"none",
-        color:"inherit",
-        padding:"0.55rem 0.65rem",
-        borderRadius:10,
-        background:it.is_read ? "transparent" : "rgba(185, 28, 28, 0.08)",
-        border:it.is_read ? "1px solid transparent" : "1px solid rgba(185, 28, 28, 0.28)",
-        transition:"background 0.15s ease"
-      },
-      children:[
-        (0,a.jsx)("div",{style:{position:"relative",width:40,height:40,flexShrink:0},children:
-          (0,a.jsx)("img",{
-            src:it.avatarUrl||"/images/default-avatar-polki.png",
-            alt:it.actorHandle,
-            onError:ev=>{ev.currentTarget.onerror=null;ev.currentTarget.src="/images/default-avatar-polki.png";},
-            style:{width:40,height:40,borderRadius:"50%",objectFit:"cover",border:"1.5px solid var(--cas-border, rgba(148,163,184,0.3))"}
-          })
-        }),
-        (0,a.jsxs)("div",{style:{minWidth:0,flex:1},children:[
-          (0,a.jsxs)("div",{style:{fontSize:"0.78rem",lineHeight:1.4,color:"var(--cas-text-primary, #f8fafc)",wordBreak:"break-word"},children:[
-            (0,a.jsx)("span",{style:{fontSize:"0.64rem",fontWeight:800,padding:"0.06rem 0.38rem",borderRadius:999,marginRight:"0.35rem",background:it.badgeLabel==="Limpah"?"rgba(202, 138, 4, 0.16)":it.badgeLabel==="Jukrah"?"rgba(217,119,6,0.16)":"rgba(185, 28, 28, 0.12)",color:it.badgeLabel==="Limpah"?"#ca8a04":it.badgeLabel==="Jukrah"?"#b91c1c":it.badgeLabel==="Obrolan"?"#15803d":"#b91c1c"},children:it.badgeLabel}),
-            it.isLimpah ? (0,a.jsx)("span",{style:{fontWeight:700},children:it.actionText}) : (0,a.jsxs)(a.Fragment,{children:[
-              (0,a.jsx)("span",{style:{color:"var(--cas-primary, #b91c1c)",fontWeight:800},children:it.actorHandle}),
-              " ",
-              (0,a.jsx)("span",{children:it.actionText})
-            ]}),
-            (!it.isLimpah && it.snippetText) ? (0,a.jsx)("span",{style:{display:"block",color:"var(--cas-text-secondary, #94a3b8)",fontSize:"0.74rem",marginTop:"0.15rem",fontStyle:"italic",whiteSpace:"normal",wordBreak:"break-word"},children:`"${String(it.snippetText).slice(0,160)}"`}) : null
+    className:`cms-icon-btn cas-bell-btn${W.total>0?" has-unread":""}`,
+    onClick:()=>{setAcctOpen(!1);B(!1);ei()},
+    title:casLang==="en"?"Notifications":"Notifikasi",
+    "aria-label":"Notifikasi",
+    style:{position:"relative"},
+    children:[
+      (0,a.jsx)(j,{id:"fld-0-gigr76s0g8t-12",name:"field_0_gigr76s0g8t_12",size:18}),
+      W.total>0&&(0,a.jsx)("span",{
+        className:"cas-bell-badge tabular-nums",
+        title:`${W.total} notifikasi belum dibaca`,
+        children:W.total>9?(0,a.jsxs)("span",{className:"cas-n9",children:["9",(0,a.jsx)("sup",{className:"cas-n9-plus",children:"+"})]}):W.total
+      })
+    ]
+  }),
+  q&&(0,a.jsxs)("div",{
+    className:"cms-status-pop cas-bell-pop",
+    children:[
+      (0,a.jsxs)("div",{
+        style:{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"0.75rem 0.9rem",borderBottom:"1px solid var(--cas-border, rgba(15,23,42,0.1))"},
+        children:[
+          (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.45rem"},children:[
+            (0,a.jsx)(j,{size:15,style:{color:"#b91c1c"}}),
+            (0,a.jsx)("span",{style:{fontWeight:800,fontSize:"0.88rem",color:"var(--cas-text-primary)"},children:casLang==="en"?"Notifications":"Notifikasi"}),
+            W.total>0&&(0,a.jsx)("span",{className:"cas-live-pill is-unread",style:{padding:"0.08rem 0.45rem",fontSize:"0.66rem"},children:`${W.total} baru`})
           ]}),
-          (0,a.jsx)("div",{style:{fontSize:"0.68rem",color:it.is_read?"#64748b":"#b91c1c",fontWeight:it.is_read?500:700,marginTop:"0.2rem"},children:it.friendlyTime})
-        ]}),
-        !it.is_read && (0,a.jsx)("span",{className:"cas-live-dot is-red",style:{marginTop:"0.45rem"}})
-      ]
-    },it.id+"_"+idx))});
-  })(),
-  (0,a.jsx)("div",{style:{marginTop:"0.65rem",paddingTop:"0.55rem",borderTop:"1px solid rgba(148,163,184,0.16)"},children:(0,a.jsx)(s.default,{href:"/cms/sharese-notifikasi",onClick:()=>{J(!1);setTimeout(()=>{try{window.dispatchEvent(new Event("cas-url-change"))}catch{}},25)},style:{display:"flex",alignItems:"center",justifyContent:"center",gap:"0.4rem",width:"100%",padding:"0.48rem 0.75rem",borderRadius:10,background:"rgba(185, 28, 28, 0.1)",border:"1px solid rgba(185, 28, 28, 0.28)",color:"#b91c1c",fontSize:"0.76rem",fontWeight:800,textDecoration:"none",boxSizing:"border-box"},children:"Semua Notifikasi →"})})
-]})]}),(0,a.jsx)("button",{type:"button",className:"cms-icon-btn",onClick:function(){if(typeof window!=="undefined"){if(window.caches)caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})});try{sessionStorage.clear()}catch(e){}window.location.reload(!0)}},title:casLang==="en"?"Refresh & Clear Cache":"Segarkan Halaman & Cache","aria-label":"Segarkan Halaman",children:(0,a.jsx)(x.RefreshCw,{size:16})}),(()=>{
+          (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.35rem"},children:[
+            (0,a.jsx)("button",{
+              type:"button",
+              onClick:()=>rtHub.toggleSound(),
+              title:w18SoundOn?"Suara aktif (klik bisukan)":"Suara bisu (klik aktifkan)",
+              className:`cas-notif-act-icon${w18SoundOn?" is-sound-on":""}`,
+              style:{width:28,height:28,color:w18SoundOn?"#15803d":void 0},
+              children:w18SoundOn
+                ?(0,a.jsxs)("svg",{width:14,height:14,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.1,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("polygon",{points:"11 5 6 9 2 9 2 15 6 15 11 19 11 5"}),(0,a.jsx)("path",{d:"M15.54 8.46a5 5 0 0 1 0 7.07"})]})
+                :(0,a.jsxs)("svg",{width:14,height:14,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.1,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("polygon",{points:"11 5 6 9 2 9 2 15 6 15 11 19 11 5"}),(0,a.jsx)("line",{x1:"23",y1:"9",x2:"17",y2:"15"}),(0,a.jsx)("line",{x1:"17",y1:"9",x2:"23",y2:"15"})]})
+            }),
+            W.total>0&&(0,a.jsx)("button",{
+              type:"button",
+              onClick:async()=>{
+                await rtHub.markAllNotifsRead("all");
+                if(window.casShowCenterAlert)window.casShowCenterAlert("Semua notifikasi ditandai dibaca","success");
+              },
+              style:{background:"none",border:"none",color:"#b91c1c",fontSize:"0.72rem",cursor:"pointer",fontWeight:700,padding:"0.2rem 0.3rem"},
+              children:"Tandai semua"
+            })
+          ]})
+        ]
+      }),
+      (0,a.jsx)("div",{
+        style:{display:"flex",gap:"0.3rem",padding:"0.55rem 0.9rem",borderBottom:"1px solid var(--cas-border, rgba(15,23,42,0.08))",overflowX:"auto"},
+        children:[
+          {id:"all",label:"Semua"},
+          {id:"unread",label:`Belum (${W.total})`},
+          {id:"obrolan",label:"Obrolan"},
+          {id:"dinas",label:"Jukrah & Limpah"}
+        ].map(tb=>(0,a.jsx)("button",{
+          key:tb.id,
+          type:"button",
+          onClick:()=>switchNotifTab(tb.id),
+          className:`cas-notif-tab${notifTab===tb.id?" is-active":""}`,
+          style:{height:28,padding:"0 0.62rem",fontSize:"0.71rem"},
+          children:tb.label
+        }))
+      }),
+      V&&F.length===0
+        ?(0,a.jsx)("div",{style:{padding:"0.85rem 0.9rem",display:"grid",gap:"0.6rem"},children:[0,1,2].map(k=>(0,a.jsx)("div",{key:k,className:"cas-w18-skel-bar",style:{height:42,borderRadius:8}}))})
+        :(()=>{
+          const normList=(Array.isArray(F)?F:[]).filter(it=>{
+            if(notifTab==="unread")return !it.is_read;
+            if(notifTab==="obrolan")return it.badgeLabel==="Obrolan";
+            if(notifTab==="dinas"||notifTab==="jukrah")return it.badgeLabel==="Jukrah"||it.badgeLabel==="Limpah"||it.category==="dinas";
+            return !0;
+          });
+          if(normList.length===0){
+            return (0,a.jsx)("div",{style:{fontSize:"0.78rem",color:"var(--cas-text-muted)",padding:"1.8rem 1rem",textAlign:"center"},children:notifTab==="unread"?"Semua notifikasi telah dibaca.":"Belum ada notifikasi pada kategori ini."});
+          }
+          return (0,a.jsx)("div",{
+            style:{maxHeight:"22.5rem",overflowY:"auto"},
+            children:normList.slice(0,14).map((it,idx)=>{
+              const bCls=it.badgeLabel==="Obrolan"?"cas-tick-badge cas-tick-badge-obrolan":it.badgeLabel==="Limpah"?"cas-tick-badge cas-tick-badge-limpah":it.badgeLabel==="Jukrah"?"cas-tick-badge cas-tick-badge-jukrah":"cas-tick-badge cas-tick-badge-sharese";
+              return (0,a.jsxs)("div",{
+                key:it.id+"_"+idx,
+                className:`cas-bell-pop-item${it.is_read?"":" is-unread"}`,
+                onClick:async()=>{
+                  J(!1);
+                  if(!it.is_read){
+                    rtHub.markNotifRead(it);
+                    if((it.badgeLabel==="Obrolan"||it.type==="message"||it.type==="dm")&&it.sender_id){
+                      rtHub.markThreadRead(it.sender_id,!0);
+                    }
+                  }
+                  casNav(o,it.link||"/cms/sharese-notifikasi");
+                },
+                children:[
+                  (0,a.jsx)("img",{
+                    src:it.avatarUrl||"/images/default-avatar-polki.png",
+                    alt:it.actorHandle,
+                    onError:ev=>{ev.currentTarget.onerror=null;ev.currentTarget.src="/images/default-avatar-polki.png";},
+                    style:{width:36,height:36,borderRadius:"50%",objectFit:"cover",border:"1.5px solid var(--cas-border-strong)",flexShrink:0}
+                  }),
+                  (0,a.jsxs)("div",{style:{minWidth:0,flex:1},children:[
+                    (0,a.jsxs)("div",{className:"cas-notif-title",style:{fontSize:"0.77rem"},children:[
+                      (0,a.jsx)("span",{className:bCls,style:{marginRight:"0.38rem"},children:it.badgeLabel}),
+                      it.isLimpah
+                        ?(0,a.jsx)("span",{children:it.actionText})
+                        :(0,a.jsxs)(a.Fragment,{children:[(0,a.jsx)("span",{className:"cas-notif-actor",children:it.actorHandle})," ",(0,a.jsx)("span",{children:it.actionText})]})
+                    ]}),
+                    it.snippetText&&(0,a.jsx)("div",{className:"cas-notif-snippet",style:{fontSize:"0.72rem",marginTop:"0.18rem"},children:`“${it.snippetText}”`}),
+                    (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.4rem",marginTop:"0.25rem"},children:[
+                      (0,a.jsx)("span",{style:{fontSize:"0.67rem",color:it.is_read?"var(--cas-text-muted)":"#b91c1c",fontWeight:it.is_read?500:700},children:it.friendlyTime}),
+                      it.isPendingConn&&it.sender_id&&(0,a.jsxs)("div",{style:{display:"flex",gap:"0.28rem"},onClick:ev=>ev.stopPropagation(),children:[
+                        (0,a.jsx)("button",{type:"button",className:"cas-notif-act-accept",style:{height:24,fontSize:"0.66rem",padding:"0 0.5rem"},onClick:()=>rtHub.respondConnection(it.sender_id,!0,it),children:"Terima"}),
+                        (0,a.jsx)("button",{type:"button",className:"cas-notif-act-ghost",style:{height:24,fontSize:"0.66rem",padding:"0 0.45rem"},onClick:()=>rtHub.respondConnection(it.sender_id,!1,it),children:"Abaikan"})
+                      ]})
+                    ]})
+                  ]})
+                ]
+              });
+            })
+          });
+        })(),
+      (0,a.jsx)("div",{
+        style:{padding:"0.6rem 0.9rem",borderTop:"1px solid var(--cas-border, rgba(15,23,42,0.1))",background:"var(--cas-surface-subtle)"},
+        children:(0,a.jsx)(s.default,{
+          href:"/cms/sharese-notifikasi",
+          onClick:()=>{J(!1);setTimeout(()=>{try{window.dispatchEvent(new Event("cas-url-change"))}catch{}},25)},
+          className:"cas-notif-btn is-primary",
+          style:{width:"100%",height:34,textDecoration:"none",boxSizing:"border-box"},
+          children:"Buka Pusat Notifikasi →"
+        })
+      })
+    ]
+  })]
+}),(0,a.jsx)("button",{type:"button",className:"cms-icon-btn",onClick:function(){if(typeof window!=="undefined"){if(window.caches)caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})});try{sessionStorage.clear()}catch(e){}window.location.reload(!0)}},title:casLang==="en"?"Refresh & Clear Cache":"Segarkan Halaman & Cache","aria-label":"Segarkan Halaman",children:(0,a.jsx)(x.RefreshCw,{size:16})}),(()=>{
   const isEn = casLang === "en";
-  const obrolanFromNotif = Array.isArray(F) ? F.filter(n => !n.is_read && n.badgeLabel === "Obrolan").length : 0;
-  const effChatUnread = Math.max(chatUnreadCount, obrolanFromNotif);
+  const effChatUnread = Number(chatUnreadCount || 0);
   const renderCircleNum = (n) => n > 9
     ? (0, a.jsxs)("span", { className: "cas-n9", children: ["9", (0, a.jsx)("sup", { className: "cas-n9-plus", children: "+" })] })
     : String(n);
@@ -2762,90 +3075,210 @@ let isOkoTop=Boolean(curUser&&String(curUser?.id||curUser?.user_id)==='1');let h
       })
     ]
   });
-})()]})}var O=e.i(70187);let T=new Set([...Object.keys(O.MASTERS),"pasal"]),I=new Set(["alur-dokumen","menu","organisasi-role","organisasi-level","organisasi-team"]),E=new Set(["email","login-otp","maintenance","pusat-bantuan"]),z={cms:"Dashboard",dashboard:"Dashboard",main:"Ringkasan","peta-kejahatan":"Peta Kejahatan",heatmap:"Peta/Heatmap",master:"Master Data","master-ref":"Master Referensi",user:"Pengguna",organisasi:"Satker",kejahatan:"Kejahatan","laporan-polisi":"Laporan","arsip-pelimpahan":"Pelimpahan","jenis-barang-bukti":"Barang Bukti","operasi-satgas":"Kelola Susopsgas",kerma:"Kerja Sama","organisasi-level":"Organisasi Level","organisasi-role":"Organisasi Role","organisasi-team":"Organisasi Team",menu:"Menu / Form",laporan:"Register","rekap-laporan-polisi":"Rekap LP","rekap-kerma":"Rekap Kerma","pihak-sering-terlibat":"Pihak Paling Sering Terlibat","rekap-pihak-terlibat":"Pihak Terlibat","rekap-barang-bukti":"Barang Bukti","rekap-operasi-satgas":"Rekap Susopsgas","kasus-menonjol":"Susopsgas","kasus-atensi":"Susopsgas","laporan-kejahatan":"LP Kejahatan","distribusi-lp":"Distribusi LP","penanganan-lp":"Penanganan LP",report:"Laporan","anev-lp":"Anev LP","kinerja-perkara":"Kinerja Perkara","anev-ctcc":"Lamp. Anev Periodik",generate:"Generate Laporan",cetak:"Cetak Analitik",pengaturan:"Sistem",satker:"Satker",email:"Email (SMTP)","login-otp":"OTP Login",maintenance:"Maintenance Sistem","pusat-bantuan":"Pusat Bantuan","bug-report":"Bug Report","alur-dokumen":"Alur Dokumen LP",profile:"Profile","sharese-profile":"Profile","sharese-feed":"Feed","sharese-obrolan":"Obrolan","sharese-koneksi":"Koneksi","sharese-notifikasi":"Notifikasi","sharese-insight":"Insight","sharese-moderasi":"Moderasi","profile-keamanan":"Keamanan","sharese-keamanan":"Keamanan","reset-password":"Ganti Password","reset-totp":"Atur TOTP",broadcaster:"Sharese",pengumuman:"Moderasi",panduan:"Panduan Pengguna",integrasi:"Portal Integrasi",dors:"Tarik Data","masuk-penarikan":"Tarik Data","dors-data":"Staging",staging:"Staging","dors-unmapped":"LP Belum Termapping","lp-belum-termapping":"LP Belum Termapping","satker-legacy":"Cek Duplikat","cek-duplikat":"Cek Duplikat","master-data-gap":"Master Tidak Termapping","master-tidak-termapping":"Master Tidak Termapping","portal-keluar":"Keluar","satker-tree":"Struktur Satker (Puskarda)","satker-eksternal":"Satker Eksternal"},K=new Set(["master","laporan","report","integrasi","pengaturan","dashboard"]);function $(){let eHook=(0,r.usePathname)(),router=(0,r.useRouter)(),q=useCasLocationSearch(),e=("undefined"!=typeof window&&window.location?.pathname)||eHook,sp=new URLSearchParams(q||""),viewParam=sp.get("view")||"",modeParam=sp.get("mode")||"",profileIdParam=sp.get("profileId")||"",[tickerItems,setTickerItems]=(0,t.useState)([]),[unreadTotal,setUnreadTotal]=(0,t.useState)(0);let loadTicker=(0,t.useCallback)(async()=>{try{let[nRes,mRes]=await Promise.all([M.apiAuth.get("/bdb/jukrah/notifications").catch(()=>({data:{data:[]}})),M.apiAuth.get("/bdb/jukrah/messages/conversations").catch(()=>({data:{data:[],total_unread:0}}))]);let nList=Array.isArray(nRes.data?.data)?nRes.data.data:[],convs=Array.isArray(mRes.data?.data)?mRes.data.data:[];const readSet=casGetReadNotifIds();let combined=[];convs.filter(c=>!c.is_ai&&Number(c.unread_count||0)>0&&!readSet.has("msg_"+c.partner_id)).forEach(c=>{const rawH=String(c.handle||c.callsign||c.username||"").trim();const senderHandle=rawH?(rawH.startsWith("@")?rawH:`@${rawH}`):"@rekan";const shortMsg=casCleanQuoteSnippet(c.last_message,55);combined.push({id:"msg_"+c.partner_id,notifSig:"msg_"+c.partner_id,_allIds:["msg_"+c.partner_id],badge:"Obrolan",color:"#16a34a",link:`/cms/sharese-obrolan?partner=${c.partner_id}`,text:shortMsg?`${senderHandle} mengirim pesan: "${shortMsg}"`:`${senderHandle} mengirim ${c.unread_count} pesan baru`})});deduplicateAndHumanizeNotifications(nList).filter(h=>!h.is_read).slice(0,14).forEach(h=>{let b=h.badgeLabel||(h.isLimpah?"Limpah":h.category==="dinas"?"Jukrah":"Sharese");let c=b==="Limpah"?"#ca8a04":b==="Jukrah"?"#b91c1c":b==="Obrolan"?"#16a34a":"#d97706";combined.push({id:String(h.id),notifSig:h.notifSig,_allIds:h._allIds,badge:b,color:c,link:h.link||"/cms/sharese-notifikasi",text:h.tickerText||h.actionText})});setTickerItems(combined);setUnreadTotal(combined.length)}catch{}},[]);(0,t.useEffect)(()=>{loadTicker();let iv=setInterval(loadTicker,45e3);let onUpd=()=>loadTicker();window.addEventListener("cas-notif-updated",onUpd);return()=>{clearInterval(iv);window.removeEventListener("cas-notif-updated",onUpd)}},[loadTicker]);const handleTickerItemClick=async(ev,it)=>{if(ev)ev.stopPropagation();if(it&&it.id){casMarkNotifIdsReadLocal([it.id,it.notifSig,...(Array.isArray(it._allIds)?it._allIds:[])]);setTickerItems(prev=>{const next=prev.filter(x=>String(x.id)!==String(it.id)&&(!it.notifSig||x.notifSig!==it.notifSig));setUnreadTotal(next.length);return next;});for(const rawId of(Array.isArray(it._allIds)&&it._allIds.length?it._allIds:[it.id])){if(rawId!==undefined&&rawId!==null&&!String(rawId).startsWith("sig_")&&!String(rawId).startsWith("msg_")){try{await M.apiAuth.post(`/bdb/jukrah/notifications/${encodeURIComponent(String(rawId))}/read`)}catch{}}}try{window.dispatchEvent(new Event("cas-notif-updated"))}catch{}}casNav(router,(it&&it.link)||"/cms/sharese-notifikasi")};let n=e.split("/").filter(Boolean),l=n.map((seg,a)=>{let t="/"+n.slice(0,a+1).join("/"),isLast=a===n.length-1;if("cms"===seg)return{seg,label:"Dashboard",href:"/cms/dashboard/main",clickable:!isLast};if(("main"===seg&&"dashboard"===n[a-1]&&"peta-kejahatan"===viewParam)||("peta-kejahatan"===seg&&"dashboard"===n[a-1]))return{seg:"peta-kejahatan",label:"Peta Kejahatan",href:"/cms/dashboard/peta-kejahatan",clickable:!1};if("master"===seg){let s=n[a+1];return s&&I.has(s)?{seg,label:"Kelola Pengaturan",href:"/cms/pengaturan/email",clickable:!0}:s==="operasi-satgas"?{seg,label:"Susopsgas",href:"/cms/laporan/rekap-operasi-satgas",clickable:!0}:s&&T.has(s)?{seg,label:"Master Referensi",href:"/cms/master-ref",clickable:!isLast}:{seg,label:"Master Data",href:t,clickable:!1}}if("pengaturan"===seg){let s=n[a+1];return s&&E.has(s)?{seg,label:"Kelola Pengaturan",href:"/cms/pengaturan/email",clickable:!1}:{seg,label:"Sistem",href:t,clickable:!1}}if(("pusat-bantuan"===seg||"bug-report"===seg)&&"cms"===n[a-1]){return{seg,label:"Sistem",href:`/cms/${seg}`,clickable:!1}}if("laporan"===seg){let s=n[a+1];if(s==="rekap-operasi-satgas"||s==="kasus-menonjol"||s==="kasus-atensi")return{seg,label:"Susopsgas",href:"/cms/laporan/rekap-operasi-satgas",clickable:!1};return{seg,label:"Register",href:t,clickable:!1}}if("broadcaster"===seg||["sharese-profile","sharese-feed","sharese-obrolan","sharese-koneksi","sharese-notifikasi","sharese-insight","sharese-moderasi","profile-keamanan","sharese-keamanan"].includes(seg)){if("broadcaster"===seg&&viewParam==="pusat-bantuan")return{seg,label:"Sistem",href:"/cms/pusat-bantuan",clickable:!1};return{seg,label:"Sharese",href:"/cms/sharese-feed",clickable:!0}}if("profile"===seg){return{seg,label:"Sharese",href:"/cms/sharese-feed",clickable:!0}}if("pengumuman"===seg){return{seg,label:"Sharese",href:"/cms/sharese-feed",clickable:!0}}if("laporan-polisi"===seg){return{seg,label:"Laporan",href:"/cms/laporan-polisi",clickable:!isLast}}if(a>0&&"laporan-polisi"===n[a-1]&&"arsip-pelimpahan"!==seg){return{seg,label:"Detail LP",href:t,clickable:!1}}let s=!isLast&&!K.has(seg);return{seg,label:z[seg]||O.MASTERS[seg]?.title||seg.replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase()),href:t,clickable:s}});if(e==="/cms/broadcaster"||e==="/cms/sharese-feed"){if(viewParam==="obrolan")l.push({seg:"obrolan",label:"Obrolan",href:"/cms/sharese-obrolan",clickable:!1});else if(viewParam==="koneksi"){l.push({seg:"koneksi",label:"Koneksi",href:"/cms/sharese-koneksi",clickable:Boolean(profileIdParam)});if(profileIdParam)l.push({seg:"profil-personil",label:"Profil Personil",href:`/cms/sharese-koneksi?profileId=${profileIdParam}`,clickable:!1})}else if(viewParam==="notifikasi")l.push({seg:"notifikasi",label:"Notifikasi",href:"/cms/sharese-notifikasi",clickable:!1});else if(viewParam==="insight")l.push({seg:"insight",label:"Insight",href:"/cms/sharese-insight",clickable:!1});else if(viewParam==="pusat-bantuan")l.push({seg:"pusat-bantuan",label:"Pusat Bantuan",href:"/cms/pusat-bantuan",clickable:!1});else l.push({seg:"feed",label:"Feed",href:"/cms/sharese-feed",clickable:!1})}else if(e==="/cms/sharese-obrolan"){l.push({seg:"obrolan",label:"Obrolan",href:"/cms/sharese-obrolan",clickable:!1})}else if(e==="/cms/sharese-koneksi"){l.push({seg:"koneksi",label:"Koneksi",href:"/cms/sharese-koneksi",clickable:Boolean(profileIdParam)});if(profileIdParam)l.push({seg:"profil-personil",label:"Profil Personil",href:`/cms/sharese-koneksi?profileId=${profileIdParam}`,clickable:!1})}else if(e==="/cms/sharese-notifikasi"){l.push({seg:"notifikasi",label:"Notifikasi",href:"/cms/sharese-notifikasi",clickable:!1})}else if(e==="/cms/sharese-insight"){l.push({seg:"insight",label:"Insight",href:"/cms/sharese-insight",clickable:!1})}else if(e==="/cms/profile-keamanan"||e==="/cms/sharese-keamanan"){l.push({seg:"keamanan",label:"Keamanan",href:"/cms/profile-keamanan",clickable:!1})}else if(e==="/cms/pusat-bantuan"){l.push({seg:"pusat-bantuan",label:"Pusat Bantuan",href:"/cms/pusat-bantuan",clickable:!1})}else if(e==="/cms/bug-report"){l.push({seg:"bug-report",label:"Bug Report",href:"/cms/bug-report",clickable:!1})}else if(e==="/cms/profile"||e==="/cms/sharese-profile"){if(viewParam==="keamanan")l.push({seg:"keamanan",label:"Keamanan",href:"/cms/profile-keamanan",clickable:!1});else l.push({seg:"profil-saya",label:"Profil",href:"/cms/profile",clickable:!1})}else if(e==="/cms/pengumuman"||e==="/cms/sharese-moderasi"){l.push({seg:"moderasi",label:"Moderasi",href:"/cms/sharese-moderasi",clickable:!1})}else if(e==="/cms/panduan"){l.push({seg:modeParam==="kelola"?"kelola":"rekap",label:modeParam==="kelola"?"Kelola":"Rekap",href:modeParam==="kelola"?"/cms/panduan?mode=kelola":"/cms/panduan",clickable:!1})}let i=l.filter((e,a)=>0===a||e.label!==l[a-1].label);return(0,a.jsxs)("nav",{className:"cms-breadcrumb","aria-label":"breadcrumb",style:{display:"flex",alignItems:"center",justifyContent:"flex-start",gap:"0.85rem",flexWrap:"nowrap"},children:[(0,a.jsx)("style",{dangerouslySetInnerHTML:{__html:"@keyframes casTickerMarquee{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}.cas-ticker-track{display:inline-flex;align-items:center;gap:2.8rem;white-space:nowrap;will-change:transform;animation:casTickerMarquee 220s linear infinite}.cas-ticker-inline:hover .cas-ticker-track{animation-play-state:paused}@keyframes casPulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.45;transform:scale(0.88)}}"}}),(0,a.jsx)("ol",{style:{margin:0,flex:"0 0 auto",minWidth:0,overflowX:"auto"},children:i.map((e,t)=>{let r=t===i.length-1;return(0,a.jsxs)("li",{children:[t>0&&(0,a.jsx)("i",{className:"pi pi-angle-right cms-bc-chevron"}),e.clickable&&!r?(0,a.jsx)(s.default,{href:e.href,prefetch:!1,children:e.label}):(0,a.jsx)("span",{className:r?"cms-bc-current":"cms-bc-muted",children:e.label})]},e.href+t)})}),(0,a.jsxs)("div",{className:"cas-ticker-inline",role:"button",tabIndex:0,title:"Klik item notifikasi untuk membaca dan membuka detail, atau klik untuk membuka Arsip Notifikasi",onClick:()=>casNav(router,"/cms/sharese-notifikasi"),onKeyDown:ev=>{if(ev.key==="Enter"||ev.key===" ")casNav(router,"/cms/sharese-notifikasi")},style:{flex:"1 1 0%",minWidth:"120px",overflow:"hidden",background:"transparent",border:"none",borderLeft:"1.5px solid var(--cas-border, rgba(148,163,184,0.4))",borderRadius:0,padding:"0 0 0 0.85rem",display:"flex",alignItems:"center",gap:"0.75rem",cursor:"pointer",boxShadow:"none",userSelect:"none"},children:[(0,a.jsxs)("span",{className:`cas-live-pill ${unreadTotal>0?"is-unread":"is-clear"}`,children:[(0,a.jsx)("span",{className:`cas-live-dot ${unreadTotal>0?"is-red":"is-green"}`}),unreadTotal>0?`${unreadTotal>99?"99+":unreadTotal} Baru`:"Terbaca"]}),tickerItems.length===0?(0,a.jsx)("span",{style:{fontSize:"0.74rem",color:"var(--cas-text-muted, #64748b)",fontWeight:600,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},children:"Semua notifikasi terbaru telah dibaca — klik untuk melihat arsip riwayat notifikasi"}):(0,a.jsx)("div",{style:{flex:1,minWidth:0,overflow:"hidden",position:"relative",maskImage:"linear-gradient(to right, transparent 0px, #000 18px, #000 calc(100% - 18px), transparent 100%)",WebkitMaskImage:"linear-gradient(to right, transparent 0px, #000 18px, #000 calc(100% - 18px), transparent 100%)"},children:(0,a.jsx)("div",{className:"cas-ticker-track",children:(tickerItems.length>1?[...tickerItems,...tickerItems]:tickerItems).map((it,idx)=>(0,a.jsxs)("span",{onClick:ev=>handleTickerItemClick(ev,it),style:{display:"inline-flex",alignItems:"center",gap:"0.42rem",fontSize:"0.75rem",color:"var(--cas-text-secondary, #475569)",cursor:"pointer"},children:[(0,a.jsx)("span",{className:`cas-tick-badge ${it.badge==="Obrolan"?"cas-tick-badge-obrolan":it.badge==="Jukrah"?"cas-tick-badge-jukrah":it.badge==="Limpah"?"cas-tick-badge-limpah":"cas-tick-badge-sharese"}`,children:it.badge}),(0,a.jsx)("span",{style:{fontWeight:500},children:it.text})]},it.id+"_"+idx))})})]})]})}
+})()]})}var O=e.i(70187);let T=new Set([...Object.keys(O.MASTERS),"pasal"]),I=new Set(["alur-dokumen","menu","organisasi-role","organisasi-level","organisasi-team"]),E=new Set(["email","login-otp","maintenance","pusat-bantuan"]),z={cms:"Dashboard",dashboard:"Dashboard",main:"Ringkasan","peta-kejahatan":"Peta Kejahatan",heatmap:"Peta/Heatmap",master:"Master Data","master-ref":"Master Referensi",user:"Pengguna",organisasi:"Satker",kejahatan:"Kejahatan","laporan-polisi":"Laporan","arsip-pelimpahan":"Pelimpahan","jenis-barang-bukti":"Barang Bukti","operasi-satgas":"Kelola Susopsgas",kerma:"Kerja Sama","organisasi-level":"Organisasi Level","organisasi-role":"Organisasi Role","organisasi-team":"Organisasi Team",menu:"Menu / Form",laporan:"Register","rekap-laporan-polisi":"Rekap LP","rekap-kerma":"Rekap Kerma","pihak-sering-terlibat":"Pihak Paling Sering Terlibat","rekap-pihak-terlibat":"Pihak Terlibat","rekap-barang-bukti":"Barang Bukti","rekap-operasi-satgas":"Rekap Susopsgas","kasus-menonjol":"Susopsgas","kasus-atensi":"Susopsgas","laporan-kejahatan":"LP Kejahatan","distribusi-lp":"Distribusi LP","penanganan-lp":"Penanganan LP",report:"Laporan","anev-lp":"Anev LP","kinerja-perkara":"Kinerja Perkara","anev-ctcc":"Lamp. Anev Periodik",generate:"Generate Laporan",cetak:"Cetak Analitik",pengaturan:"Sistem",satker:"Satker",email:"Email (SMTP)","login-otp":"OTP Login",maintenance:"Maintenance Sistem","pusat-bantuan":"Pusat Bantuan","bug-report":"Bug Report","alur-dokumen":"Alur Dokumen LP",profile:"Profile","sharese-profile":"Profile","sharese-feed":"Feed","sharese-obrolan":"Obrolan","sharese-koneksi":"Koneksi","sharese-notifikasi":"Notifikasi","sharese-insight":"Insight","sharese-moderasi":"Moderasi","profile-keamanan":"Keamanan","sharese-keamanan":"Keamanan","reset-password":"Ganti Password","reset-totp":"Atur TOTP",broadcaster:"Sharese",pengumuman:"Moderasi",panduan:"Panduan Pengguna",integrasi:"Portal Integrasi",dors:"Tarik Data","masuk-penarikan":"Tarik Data","dors-data":"Staging",staging:"Staging","dors-unmapped":"LP Belum Termapping","lp-belum-termapping":"LP Belum Termapping","satker-legacy":"Cek Duplikat","cek-duplikat":"Cek Duplikat","master-data-gap":"Master Tidak Termapping","master-tidak-termapping":"Master Tidak Termapping","portal-keluar":"Keluar","satker-tree":"Struktur Satker (Puskarda)","satker-eksternal":"Satker Eksternal"},K=new Set(["master","laporan","report","integrasi","pengaturan","dashboard"]);/* WAVE 18 PART 1B: Upgraded Breadcrumb Live Ticker ($) powered 100% by useCasRealtimeHub */
+function $(){
+  let eHook=(0,r.usePathname)(),
+      router=(0,r.useRouter)(),
+      q=useCasLocationSearch(),
+      e=("undefined"!=typeof window&&window.location?.pathname)||eHook,
+      sp=new URLSearchParams(q||""),
+      viewParam=sp.get("view")||"",
+      modeParam=sp.get("mode")||"",
+      profileIdParam=sp.get("profileId")||"";
+  const { notifs, unreadNotifCount, hub } = useCasRealtimeHub();
+
+  const tickerItems = (0, t.useMemo)(() => {
+    return (Array.isArray(notifs) ? notifs : [])
+      .filter(h => !h.is_read)
+      .slice(0, 14)
+      .map(h => {
+        const b = h.badgeLabel || (h.isLimpah ? "Limpah" : h.category === "dinas" ? "Jukrah" : "Sharese");
+        return {
+          ...h,
+          badge: b,
+          text: h.tickerText || h.actionText
+        };
+      });
+  }, [notifs]);
+
+  const unreadTotal = unreadNotifCount;
+  const marqueeDurSec = Math.max(24, Math.min(130, tickerItems.length * 16));
+
+  const handleTickerItemClick = async (ev, it) => {
+    if (ev) ev.stopPropagation();
+    if (it) {
+      hub.markNotifRead(it);
+      if ((it.badgeLabel === "Obrolan" || it.type === "message" || it.type === "dm") && it.sender_id) {
+        hub.markThreadRead(it.sender_id, true);
+      }
+    }
+    casNav(router, (it && it.link) || "/cms/sharese-notifikasi");
+  };
+
+  let n=e.split("/").filter(Boolean),l=n.map((seg,a)=>{
+    let t="/"+n.slice(0,a+1).join("/"),isLast=a===n.length-1;
+    if("cms"===seg)return{seg,label:"Dashboard",href:"/cms/dashboard/main",clickable:!isLast};
+    if(("main"===seg&&"dashboard"===n[a-1]&&"peta-kejahatan"===viewParam)||("peta-kejahatan"===seg&&"dashboard"===n[a-1]))return{seg:"peta-kejahatan",label:"Peta Kejahatan",href:"/cms/dashboard/peta-kejahatan",clickable:!1};
+    if("master"===seg){let s=n[a+1];return s&&I.has(s)?{seg,label:"Kelola Pengaturan",href:"/cms/pengaturan/email",clickable:!0}:s==="operasi-satgas"?{seg,label:"Susopsgas",href:"/cms/laporan/rekap-operasi-satgas",clickable:!0}:s&&T.has(s)?{seg,label:"Master Referensi",href:"/cms/master-ref",clickable:!isLast}:{seg,label:"Master Data",href:t,clickable:!1}}
+    if("pengaturan"===seg){let s=n[a+1];return s&&E.has(s)?{seg,label:"Kelola Pengaturan",href:"/cms/pengaturan/email",clickable:!1}:{seg,label:"Sistem",href:t,clickable:!1}}
+    if(("pusat-bantuan"===seg||"bug-report"===seg)&&"cms"===n[a-1]){return{seg,label:"Sistem",href:`/cms/${seg}`,clickable:!1}}
+    if("laporan"===seg){let s=n[a+1];if(s==="rekap-operasi-satgas"||s==="kasus-menonjol"||s==="kasus-atensi")return{seg,label:"Susopsgas",href:"/cms/laporan/rekap-operasi-satgas",clickable:!1};return{seg,label:"Register",href:t,clickable:!1}}
+    if("broadcaster"===seg||["sharese-profile","sharese-feed","sharese-obrolan","sharese-koneksi","sharese-notifikasi","sharese-insight","sharese-moderasi","profile-keamanan","sharese-keamanan"].includes(seg)){if("broadcaster"===seg&&viewParam==="pusat-bantuan")return{seg,label:"Sistem",href:"/cms/pusat-bantuan",clickable:!1};return{seg,label:"Sharese",href:"/cms/sharese-feed",clickable:!0}}
+    if("profile"===seg){return{seg,label:"Sharese",href:"/cms/sharese-feed",clickable:!0}}
+    if("pengumuman"===seg){return{seg,label:"Sharese",href:"/cms/sharese-feed",clickable:!0}}
+    if("laporan-polisi"===seg){return{seg,label:"Laporan",href:"/cms/laporan-polisi",clickable:!isLast}}
+    if(a>0&&"laporan-polisi"===n[a-1]&&"arsip-pelimpahan"!==seg){return{seg,label:"Detail LP",href:t,clickable:!1}}
+    let s=!isLast&&!K.has(seg);return{seg,label:z[seg]||O.MASTERS[seg]?.title||seg.replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase()),href:t,clickable:s}
+  });
+  if(e==="/cms/broadcaster"||e==="/cms/sharese-feed"){if(viewParam==="obrolan")l.push({seg:"obrolan",label:"Obrolan",href:"/cms/sharese-obrolan",clickable:!1});else if(viewParam==="koneksi"){l.push({seg:"koneksi",label:"Koneksi",href:"/cms/sharese-koneksi",clickable:Boolean(profileIdParam)});if(profileIdParam)l.push({seg:"profil-personil",label:"Profil Personil",href:`/cms/sharese-koneksi?profileId=${profileIdParam}`,clickable:!1})}else if(viewParam==="notifikasi")l.push({seg:"notifikasi",label:"Notifikasi",href:"/cms/sharese-notifikasi",clickable:!1});else if(viewParam==="insight")l.push({seg:"insight",label:"Insight",href:"/cms/sharese-insight",clickable:!1});else if(viewParam==="pusat-bantuan")l.push({seg:"pusat-bantuan",label:"Pusat Bantuan",href:"/cms/pusat-bantuan",clickable:!1});else l.push({seg:"feed",label:"Feed",href:"/cms/sharese-feed",clickable:!1})}else if(e==="/cms/sharese-obrolan"){l.push({seg:"obrolan",label:"Obrolan",href:"/cms/sharese-obrolan",clickable:!1})}else if(e==="/cms/sharese-koneksi"){l.push({seg:"koneksi",label:"Koneksi",href:"/cms/sharese-koneksi",clickable:Boolean(profileIdParam)});if(profileIdParam)l.push({seg:"profil-personil",label:"Profil Personil",href:`/cms/sharese-koneksi?profileId=${profileIdParam}`,clickable:!1})}else if(e==="/cms/sharese-notifikasi"){l.push({seg:"notifikasi",label:"Notifikasi",href:"/cms/sharese-notifikasi",clickable:!1})}else if(e==="/cms/sharese-insight"){l.push({seg:"insight",label:"Insight",href:"/cms/sharese-insight",clickable:!1})}else if(e==="/cms/profile-keamanan"||e==="/cms/sharese-keamanan"){l.push({seg:"keamanan",label:"Keamanan",href:"/cms/profile-keamanan",clickable:!1})}else if(e==="/cms/pusat-bantuan"){l.push({seg:"pusat-bantuan",label:"Pusat Bantuan",href:"/cms/pusat-bantuan",clickable:!1})}else if(e==="/cms/bug-report"){l.push({seg:"bug-report",label:"Bug Report",href:"/cms/bug-report",clickable:!1})}else if(e==="/cms/profile"||e==="/cms/sharese-profile"){if(viewParam==="keamanan")l.push({seg:"keamanan",label:"Keamanan",href:"/cms/profile-keamanan",clickable:!1});else l.push({seg:"profil-saya",label:"Profil",href:"/cms/profile",clickable:!1})}else if(e==="/cms/pengumuman"||e==="/cms/sharese-moderasi"){l.push({seg:"moderasi",label:"Moderasi",href:"/cms/sharese-moderasi",clickable:!1})}else if(e==="/cms/panduan"){l.push({seg:modeParam==="kelola"?"kelola":"rekap",label:modeParam==="kelola"?"Kelola":"Rekap",href:modeParam==="kelola"?"/cms/panduan?mode=kelola":"/cms/panduan",clickable:!1})}
+  let i=l.filter((e,a)=>0===a||e.label!==l[a-1].label);
+
+  return(0,a.jsxs)("nav",{className:"cms-breadcrumb","aria-label":"breadcrumb",style:{display:"flex",alignItems:"center",justifyContent:"flex-start",gap:"0.85rem",flexWrap:"nowrap"},children:[
+    (0,a.jsx)("style",{dangerouslySetInnerHTML:{__html:`@keyframes casTickerMarquee{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}.cas-ticker-track{display:inline-flex;align-items:center;gap:2.6rem;white-space:nowrap;will-change:transform}.cas-ticker-track.is-scrolling{animation:casTickerMarquee ${marqueeDurSec}s linear infinite}.cas-ticker-inline:hover .cas-ticker-track{animation-play-state:paused}`}}),
+    (0,a.jsx)("ol",{style:{margin:0,flex:"0 0 auto",minWidth:0,overflowX:"auto"},children:i.map((e,t)=>{let r=t===i.length-1;return(0,a.jsxs)("li",{children:[t>0&&(0,a.jsx)("i",{className:"pi pi-angle-right cms-bc-chevron"}),e.clickable&&!r?(0,a.jsx)(s.default,{href:e.href,prefetch:!1,children:e.label}):(0,a.jsx)("span",{className:r?"cms-bc-current":"cms-bc-muted",children:e.label})]},e.href+t)})}),
+    (0,a.jsxs)("div",{
+      className:"cas-ticker-inline",
+      role:"button",
+      tabIndex:0,
+      title:"Klik item notifikasi untuk membaca dan membuka detail, atau klik untuk membuka Pusat Notifikasi",
+      onClick:()=>casNav(router,"/cms/sharese-notifikasi"),
+      onKeyDown:ev=>{if(ev.key==="Enter"||ev.key===" ")casNav(router,"/cms/sharese-notifikasi")},
+      style:{flex:"1 1 0%",minWidth:"120px",overflow:"hidden",background:"transparent",border:"none",borderLeft:"1.5px solid var(--cas-border, rgba(148,163,184,0.4))",borderRadius:0,padding:"0 0 0 0.85rem",display:"flex",alignItems:"center",gap:"0.75rem",cursor:"pointer",boxShadow:"none",userSelect:"none"},
+      children:[
+        (0,a.jsxs)("span",{
+          className:`cas-live-pill ${unreadTotal>0?"is-unread":"is-clear"}`,
+          children:[
+            (0,a.jsx)("span",{className:`cas-live-dot ${unreadTotal>0?"is-red":"is-green"}`}),
+            unreadTotal>0?`${unreadTotal>99?"99+":unreadTotal} Baru`:"Terbaca"
+          ]
+        }),
+        tickerItems.length===0
+          ? (0,a.jsx)("span",{style:{fontSize:"0.74rem",color:"var(--cas-text-muted, #64748b)",fontWeight:600,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},children:"Semua notifikasi terbaru telah dibaca — klik untuk arsip notifikasi"})
+          : (0,a.jsx)("div",{
+              style:{flex:1,minWidth:0,overflow:"hidden",position:"relative",maskImage:"linear-gradient(to right, transparent 0px, #000 16px, #000 calc(100% - 16px), transparent 100%)",WebkitMaskImage:"linear-gradient(to right, transparent 0px, #000 16px, #000 calc(100% - 16px), transparent 100%)"},
+              children:(0,a.jsx)("div",{
+                className:`cas-ticker-track${tickerItems.length>1?" is-scrolling":""}`,
+                children:(tickerItems.length>1?[...tickerItems,...tickerItems]:tickerItems).map((it,idx)=>(0,a.jsxs)("span",{
+                  onClick:ev=>handleTickerItemClick(ev,it),
+                  style:{display:"inline-flex",alignItems:"center",gap:"0.42rem",fontSize:"0.75rem",color:"var(--cas-text-secondary, #475569)",cursor:"pointer"},
+                  children:[
+                    (0,a.jsx)("span",{className:`cas-tick-badge ${it.badge==="Obrolan"?"cas-tick-badge-obrolan":it.badge==="Jukrah"?"cas-tick-badge-jukrah":it.badge==="Limpah"?"cas-tick-badge-limpah":"cas-tick-badge-sharese"}`,children:it.badge}),
+                    (0,a.jsx)("span",{style:{fontWeight:600},children:it.text})
+                  ]
+                },it.id+"_"+idx))
+              })
+            })
+      ]
+    })
+  ]});
+}
+
+
+/* WAVE 18 PART 2: TacticalMessengerWidget — Unified Hub Sync, Live Polling, Attachments, Truthful Ticks, Reserse Obsidian */
 function TacticalMessengerWidget() {
   const router = (0, r.useRouter)(), pathnameHook = (0, r.usePathname)(), searchStr = useCasLocationSearch(), pathname = ("undefined" != typeof window && window.location?.pathname) || pathnameHook;
   const isObrolanFullPage = pathname === "/cms/sharese-obrolan" || (pathname === "/cms/broadcaster" && new URLSearchParams(searchStr || "").get("view") === "obrolan");
+  const { convs: convList, unreadChatCount: casChatUnreadTotal, hub } = useCasRealtimeHub();
   const [isOpen, setIsOpen] = (0, t.useState)(false);
   const [activeTarget, setActiveTarget] = (0, t.useState)(null);
   const [messages, setMessages] = (0, t.useState)([]);
+  const [loadingThread, setLoadingThread] = (0, t.useState)(false);
   const [inputVal, setInputVal] = (0, t.useState)("");
   const [sending, setSending] = (0, t.useState)(false);
   const [replyTo, setReplyTo] = (0, t.useState)(null);
+  const [attachedFile, setAttachedFile] = (0, t.useState)(null);
   const [viewMode, setViewMode] = (0, t.useState)("chat");
-  const [chatSubView, setChatSubView] = (0, t.useState)("thread");
+  const [chatSubView, setChatSubView] = (0, t.useState)("list");
   const [contactSearch, setContactSearch] = (0, t.useState)("");
-  const [convList, setConvList] = (0, t.useState)([]);
-  const casChatUnreadTotal = Array.isArray(convList) ? convList.reduce((acc, c) => acc + Number(c?.unread_count || 0), 0) : 0;
-  (0, t.useEffect)(() => {
-    try { window.dispatchEvent(new CustomEvent("cas-chat-unread", { detail: casChatUnreadTotal })); } catch {}
-  }, [casChatUnreadTotal]);
   const [dirList, setDirList] = (0, t.useState)([]);
   const [loadingContacts, setLoadingContacts] = (0, t.useState)(false);
   const [editingMsg, setEditingMsg] = (0, t.useState)(null);
   const [confirmDeleteId, setConfirmDeleteId] = (0, t.useState)(null);
   const [forwardMsg, setForwardMsg] = (0, t.useState)(null);
   const [forwardSearch, setForwardSearch] = (0, t.useState)("");
+  const [touchedMsgId, setTouchedMsgId] = (0, t.useState)(null);
   const msgEndRef = (0, t.useRef)(null);
+  const fileInputRef = (0, t.useRef)(null);
   const widgetShouldScrollRef = (0, t.useRef)(true);
+  const activeTargetIdRef = (0, t.useRef)(-1);
+  activeTargetIdRef.current = activeTarget?.id ?? -1;
 
-  const loadThread = (0, t.useCallback)(async (targetObj) => {
+  const loadThread = (0, t.useCallback)(async (targetObj, isPoll = false) => {
     const tid = targetObj?.id ?? -1;
+    if (!isPoll) setLoadingThread(true);
     try {
       const res = await M.apiAuth.get(`/bdb/jukrah/messages/thread/${tid}`);
+      if (Number(activeTargetIdRef.current) !== Number(tid)) return;
       const list = Array.isArray(res.data?.data) ? res.data.data : [];
-      widgetShouldScrollRef.current = true;
-      setMessages(list.map(m => ({
+      const mapped = list.map(m => ({
         id: m.id,
-        sender: m.is_mine ? 'me' : 'them',
-        senderName: m.sender_name || (m.is_mine ? 'Anda' : (targetObj?.name || 'Rekan')),
+        sender: m.is_mine ? "me" : "them",
+        senderName: m.sender_name || (m.is_mine ? "Anda" : (targetObj?.name || "Rekan")),
         text: m.content,
+        attachment_url: m.attachment_url || m.media_url || null,
+        attachment_name: m.attachment_name || null,
+        is_read: Boolean(m.is_read),
         is_edited: Boolean(m.is_edited),
         is_pinned: Boolean(m.is_pinned),
         reply_to: m.reply_to || null,
-        time: m.created_at ? new Date(m.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : ''
-      })));
-      if (res.data?.partner && !targetObj?.name) {
-        setActiveTarget({
+        time: m.created_at ? new Date(m.created_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : ""
+      }));
+      if (!isPoll) widgetShouldScrollRef.current = true;
+      setMessages(prev => {
+        if (prev.length === mapped.length && prev.every((p, idx) => {
+          const n = mapped[idx];
+          return n && String(p.id) === String(n.id) && p.text === n.text && Boolean(p.is_read) === Boolean(n.is_read) && Boolean(p.is_edited) === Boolean(n.is_edited) && Boolean(p.is_pinned) === Boolean(n.is_pinned);
+        })) return prev;
+        if (mapped.length > prev.length) widgetShouldScrollRef.current = true;
+        return mapped;
+      });
+      if (res.data?.partner) {
+        setActiveTarget(prev => ({
+          ...(prev || {}),
+          ...res.data.partner,
           id: res.data.partner.id,
-          name: res.data.partner.name,
-          callsign: res.data.partner.handle,
+          name: formatChatCallsign(res.data.partner),
+          callsign: formatChatCallsign(res.data.partner),
           role_bdb: res.data.partner.role_bdb,
           satker: formatCasUserSatker(res.data.partner),
           photo: res.data.partner.photo_url
-        });
+        }));
       }
+      hub.markThreadRead(tid, false);
     } catch {
-      setMessages([{
-        id: 'sys-1',
-        sender: 'system',
-        text: '🔒 Saluran Obrolan Kedinasan & Koordinasi Personel Polri siap digunakan.',
-        time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
-      }]);
+      if (!isPoll) {
+        setMessages([{
+          id: "sys-1",
+          sender: "system",
+          text: "Saluran Obrolan Kedinasan & Koordinasi Personel Polri siap digunakan.",
+          time: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
+        }]);
+      }
+    } finally {
+      if (!isPoll) setLoadingThread(false);
     }
-  }, []);
+  }, [hub]);
 
-  const loadContacts = (0, t.useCallback)(async (qStr) => {
+  const loadDirectory = (0, t.useCallback)(async (qStr) => {
     setLoadingContacts(true);
     try {
-      const [cRes, uRes] = await Promise.all([
-        M.apiAuth.get('/bdb/jukrah/messages/conversations').catch(() => ({ data: { data: [] } })),
-        M.apiAuth.get('/bdb/jukrah/network/users', { params: { search: (qStr || '').trim() || void 0, limit: 24 } }).catch(() => ({ data: { data: [] } }))
+      const [uRes] = await Promise.all([
+        M.apiAuth.get("/bdb/jukrah/network/users", { params: { search: (qStr || "").trim() || void 0, limit: 24 } }).catch(() => ({ data: { data: [] } })),
+        hub.refresh()
       ]);
-      setConvList(Array.isArray(cRes.data?.data) ? cRes.data.data : []);
       setDirList(Array.isArray(uRes.data?.data) ? uRes.data.data : []);
     } catch {} finally {
       setLoadingContacts(false);
     }
-  }, []);
+  }, [hub]);
 
   (0, t.useEffect)(() => {
-    if (isOpen && (viewMode === 'contacts' || (viewMode === 'chat' && chatSubView === 'list') || Boolean(forwardMsg))) {
+    if (isOpen && (viewMode === "contacts" || (viewMode === "chat" && chatSubView === "list") || Boolean(forwardMsg))) {
       const qVal = forwardMsg ? forwardSearch : contactSearch;
-      const timer = setTimeout(() => loadContacts(qVal), 160);
+      const timer = setTimeout(() => loadDirectory(qVal), 150);
       return () => clearTimeout(timer);
     }
-  }, [isOpen, viewMode, chatSubView, contactSearch, forwardMsg, forwardSearch, loadContacts]);
+  }, [isOpen, viewMode, chatSubView, contactSearch, forwardMsg, forwardSearch, loadDirectory]);
 
   (0, t.useEffect)(() => {
     function handleOpenChat(ev) {
@@ -2853,91 +3286,149 @@ function TacticalMessengerWidget() {
       if (target) {
         const norm = {
           id: target.id ?? -1,
-          name: target.name || target.callsign || 'Cosersebot',
-          callsign: target.callsign || target.handle || '@cosersebot',
-          satker: target.satker || 'Robinopsnal Bareskrim Polri',
+          name: target.name || target.callsign || "@cosersebot",
+          callsign: target.callsign || target.handle || "@cosersebot",
+          satker: target.satker || "Robinopsnal Bareskrim Polri",
           photo: target.photo || target.photo_url || null
         };
         setActiveTarget(norm);
-        setViewMode('chat');
-        setChatSubView('thread');
+        setViewMode("chat");
+        setChatSubView("thread");
         setIsOpen(true);
-        loadThread(norm);
+        loadThread(norm, false);
       } else {
-        setIsOpen(prev => !prev);
+        setIsOpen(prev => {
+          const next = !prev;
+          if (next) {
+            if (hub.getSnapshot().unreadChatCount > 0 || !activeTarget) {
+              setViewMode("chat");
+              setChatSubView("list");
+              hub.refresh({ force: true });
+            }
+          }
+          return next;
+        });
       }
     }
-    window.addEventListener('cas-open-tactical-chat', handleOpenChat);
-    return () => window.removeEventListener('cas-open-tactical-chat', handleOpenChat);
-  }, [loadThread]);
+    window.addEventListener("cas-open-tactical-chat", handleOpenChat);
+    return () => window.removeEventListener("cas-open-tactical-chat", handleOpenChat);
+  }, [loadThread, hub, activeTarget]);
+
+  // Live polling when widget thread is open (8s)
+  (0, t.useEffect)(() => {
+    if (!isOpen || viewMode !== "chat" || chatSubView !== "thread") return;
+    widgetShouldScrollRef.current = true;
+    const tgt = activeTarget || { id: -1 };
+    loadThread(tgt, false);
+    const iv = setInterval(() => {
+      if (typeof document === "undefined" || !document.hidden) {
+        loadThread(tgt, true);
+      }
+    }, 8000);
+    return () => clearInterval(iv);
+  }, [isOpen, activeTarget?.id, viewMode, chatSubView, loadThread]);
 
   (0, t.useEffect)(() => {
-    if (isOpen && viewMode === 'chat' && chatSubView === 'thread') {
-      widgetShouldScrollRef.current = true;
-      loadThread(activeTarget || { id: -1 });
-    }
-  }, [isOpen, activeTarget, viewMode, chatSubView, loadThread]);
-
-  (0, t.useEffect)(() => {
-    if (msgEndRef.current && isOpen && viewMode === 'chat' && chatSubView === 'thread' && widgetShouldScrollRef.current) {
+    if (msgEndRef.current && isOpen && viewMode === "chat" && chatSubView === "thread" && widgetShouldScrollRef.current) {
       const scrollBox = msgEndRef.current.parentElement;
       if (scrollBox) scrollBox.scrollTop = scrollBox.scrollHeight;
       widgetShouldScrollRef.current = false;
     }
   }, [messages, isOpen, viewMode, chatSubView]);
 
+  const handleWidgetFileChange = (ev) => {
+    const f = ev.target?.files?.[0];
+    ev.target.value = "";
+    if (!f) return;
+    if (f.size > 5 * 1024 * 1024) {
+      if (window.casShowCenterAlert) window.casShowCenterAlert("Ukuran berkas maksimal 5 MB.", "error");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setAttachedFile({ name: f.name, size: f.size, type: f.type, dataUrl: typeof reader.result === "string" ? reader.result : null });
+    };
+    reader.readAsDataURL(f);
+  };
+
   const handleSend = async (textToSend) => {
-    const text = (textToSend || inputVal || "").trim();
-    if (!text || sending) return;
-    if (editingMsg && !textToSend) {
+    const text = (textToSend !== void 0 ? textToSend : inputVal || "").trim();
+    if ((!text && !attachedFile) || sending) return;
+    if (editingMsg && textToSend === void 0) {
       setSending(true);
       try {
         await M.apiAuth.post(`/bdb/jukrah/messages/${editingMsg.id}/edit`, { content: text });
         setMessages(prev => prev.map(m => String(m.id) === String(editingMsg.id) ? { ...m, text, is_edited: true } : m));
         setEditingMsg(null);
         setInputVal("");
-        if (typeof window !== "undefined" && window.casShowCenterAlert) {
-          window.casShowCenterAlert("Pesan berhasil diperbarui.", "success");
-        }
-        try { window.dispatchEvent(new Event('cas-notif-updated')); } catch {}
+        if (window.casShowCenterAlert) window.casShowCenterAlert("Pesan berhasil diperbarui.", "success");
       } catch {
-        if (typeof window !== "undefined" && window.casShowCenterAlert) {
-          window.casShowCenterAlert("Gagal memperbarui pesan.", "error");
-        }
+        if (window.casShowCenterAlert) window.casShowCenterAlert("Gagal memperbarui pesan.", "error");
       } finally {
         setSending(false);
       }
       return;
     }
     const tid = activeTarget?.id ?? -1;
-    const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    const nowTime = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
     const currentReply = replyTo;
-    const tempId = 'temp-' + Date.now();
+    const currentFile = attachedFile;
+    const finalText = text || (currentFile ? `Lampiran: ${currentFile.name}` : "");
+    const tempId = "temp-" + Date.now();
     setInputVal("");
     setReplyTo(null);
+    setAttachedFile(null);
     setSending(true);
     widgetShouldScrollRef.current = true;
-    setMessages(prev => [...prev, { id: tempId, sender: 'me', senderName: 'Anda', text, is_edited: false, is_pinned: false, reply_to: currentReply, time: nowTime }]);
+    setMessages(prev => [...prev, {
+      id: tempId,
+      sender: "me",
+      senderName: "Anda",
+      text: finalText,
+      attachment_url: currentFile?.dataUrl || null,
+      attachment_name: currentFile?.name || null,
+      is_read: tid === -1,
+      is_edited: false,
+      is_pinned: false,
+      reply_to: currentReply,
+      time: nowTime
+    }]);
     try {
-      const res = await M.apiAuth.post('/bdb/jukrah/messages/send', { receiver_id: tid, content: text, reply_to: currentReply });
+      const res = await M.apiAuth.post("/bdb/jukrah/messages/send", {
+        receiver_id: tid,
+        content: finalText,
+        attachment_url: currentFile?.dataUrl || null,
+        attachment_name: currentFile?.name || null,
+        reply_to: currentReply
+      });
       const sentMsg = res.data?.data;
       if (sentMsg && sentMsg.id) {
-        setMessages(prev => prev.map(m => m.id === tempId ? { ...m, id: sentMsg.id } : m));
+        setMessages(prev => prev.map(m => m.id === tempId ? { ...m, id: sentMsg.id, is_read: Boolean(sentMsg.is_read) } : m));
       }
+      hub.updateConvPreview(tid, finalText, true, Boolean(sentMsg?.is_read));
       if (res.data?.ai_reply) {
         const aiMsg = res.data.ai_reply;
+        widgetShouldScrollRef.current = true;
         setMessages(prev => [...prev, {
           id: aiMsg.id,
-          sender: 'them',
+          sender: "them",
           senderName: defaultTarget.name,
           text: aiMsg.content,
+          is_read: true,
           is_edited: false,
           is_pinned: false,
-          time: new Date(aiMsg.created_at || Date.now()).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+          time: new Date(aiMsg.created_at || Date.now()).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
         }]);
+        hub.updateConvPreview(tid, aiMsg.content, false, true);
       }
-      try { window.dispatchEvent(new Event('cas-notif-updated')); } catch {}
-    } catch {} finally {
+    } catch (err) {
+      setMessages(prev => prev.filter(m => m.id !== tempId));
+      setInputVal(text);
+      if (currentFile) setAttachedFile(currentFile);
+      if (window.casShowCenterAlert) {
+        window.casShowCenterAlert(err?.response?.data?.message || "Gagal mengirim pesan. Periksa koneksi Anda.", "error");
+      }
+    } finally {
       setSending(false);
     }
   };
@@ -2952,33 +3443,23 @@ function TacticalMessengerWidget() {
         setEditingMsg(null);
         setInputVal("");
       }
-      if (typeof window !== "undefined" && window.casShowCenterAlert) {
-        window.casShowCenterAlert("Pesan berhasil dihapus.", "success");
-      }
-      try { window.dispatchEvent(new Event('cas-notif-updated')); } catch {}
+      hub.refresh({ force: true });
+      if (window.casShowCenterAlert) window.casShowCenterAlert("Pesan dihapus.", "success");
     } catch {
-      if (typeof window !== "undefined" && window.casShowCenterAlert) {
-        window.casShowCenterAlert("Gagal menghapus pesan.", "error");
-      }
+      if (window.casShowCenterAlert) window.casShowCenterAlert("Gagal menghapus pesan.", "error");
     }
   };
 
   const handlePinQuickMsg = async (msgObj) => {
-    if (!msgObj || !msgObj.id || String(msgObj.id).startsWith('temp-') || String(msgObj.id).startsWith('sys-')) return;
+    if (!msgObj || !msgObj.id || String(msgObj.id).startsWith("temp-") || String(msgObj.id).startsWith("sys-")) return;
     const nextPinned = !msgObj.is_pinned;
     setMessages(prev => prev.map(m => String(m.id) === String(msgObj.id) ? { ...m, is_pinned: nextPinned } : m));
     try {
       const res = await M.apiAuth.post(`/bdb/jukrah/messages/${msgObj.id}/pin`, {});
       const srvPinned = res.data?.data?.is_pinned !== void 0 ? Boolean(res.data.data.is_pinned) : nextPinned;
       setMessages(prev => prev.map(m => String(m.id) === String(msgObj.id) ? { ...m, is_pinned: srvPinned } : m));
-      if (typeof window !== "undefined" && window.casShowCenterAlert) {
-        window.casShowCenterAlert(srvPinned ? "Pesan berhasil disematkan." : "Sematan pesan dilepas.", "success");
-      }
-    } catch {
-      if (typeof window !== "undefined" && window.casShowCenterAlert) {
-        window.casShowCenterAlert(nextPinned ? "Pesan berhasil disematkan." : "Sematan pesan dilepas.", "success");
-      }
-    }
+      if (window.casShowCenterAlert) window.casShowCenterAlert(srvPinned ? "Pesan disematkan." : "Sematan dilepas.", "success");
+    } catch {}
   };
 
   const handleForwardQuickMsg = async (target) => {
@@ -2986,42 +3467,32 @@ function TacticalMessengerWidget() {
     const msgTextToForward = String(forwardMsg.text || forwardMsg.content || "").trim();
     if (!msgTextToForward) return;
     try {
-      if (forwardMsg.id && !String(forwardMsg.id).startsWith('temp-') && !String(forwardMsg.id).startsWith('sys-')) {
+      if (forwardMsg.id && !String(forwardMsg.id).startsWith("temp-") && !String(forwardMsg.id).startsWith("sys-")) {
         await M.apiAuth.post(`/bdb/jukrah/messages/${forwardMsg.id}/forward`, { receiver_id: target.id });
       } else {
-        await M.apiAuth.post('/bdb/jukrah/messages/send', {
+        await M.apiAuth.post("/bdb/jukrah/messages/send", {
           receiver_id: target.id,
           content: msgTextToForward,
           reply_to: { is_forwarded: true, sender_name: "Pesan Diteruskan", content: msgTextToForward.slice(0, 140) }
         });
       }
+      setForwardMsg(null);
+      setForwardSearch("");
+      if (Number(target.id) === Number(defaultTarget.id)) loadThread(defaultTarget, false);
+      hub.refresh({ force: true });
+      if (window.casShowCenterAlert) window.casShowCenterAlert("Pesan diteruskan ke " + formatChatCallsign(target), "success");
     } catch {
-      try {
-        await M.apiAuth.post('/bdb/jukrah/messages/send', {
-          receiver_id: target.id,
-          content: msgTextToForward,
-          reply_to: { is_forwarded: true, sender_name: "Pesan Diteruskan", content: msgTextToForward.slice(0, 140) }
-        });
-      } catch {}
+      if (window.casShowCenterAlert) window.casShowCenterAlert("Gagal meneruskan pesan.", "error");
     }
-    setForwardMsg(null);
-    setForwardSearch("");
-    if (Number(target.id) === Number(defaultTarget.id)) {
-      loadThread(defaultTarget);
-    }
-    if (typeof window !== "undefined" && window.casShowCenterAlert) {
-      window.casShowCenterAlert("Pesan berhasil diteruskan ke " + formatChatCallsign(target), "success");
-    }
-    try { window.dispatchEvent(new Event('cas-notif-updated')); } catch {}
   };
 
   const defaultTarget = activeTarget || {
     id: -1,
-    name: '@cosersebot',
-    callsign: '@cosersebot',
-    role_bdb: 'ai_taktis',
+    name: "@cosersebot",
+    callsign: "@cosersebot",
+    role_bdb: "ai_taktis",
     is_ai: true,
-    satker: 'Robinopsnal Bareskrim Polri',
+    satker: "Robinopsnal Bareskrim Polri",
     photo: COSERSEBOT_BENDER_AVATAR
   };
 
@@ -3032,17 +3503,7 @@ function TacticalMessengerWidget() {
     const seenIds = new Set([-1]);
     if (selfUserId > 0) seenIds.add(selfUserId);
     const aiConv = convList.find(c => Boolean(c.is_ai || Number(c.partner_id) === -1));
-    const activeList = [{
-      id: -1,
-      name: '@cosersebot',
-      callsign: '@cosersebot',
-      role_bdb: 'ai_taktis',
-      satker: 'Robinopsnal Bareskrim Polri',
-      photo: COSERSEBOT_BENDER_AVATAR,
-      sub: aiConv?.last_message || 'Asisten Cerdas Coserse & Koordinasi Bareskrim',
-      unread: Number(aiConv?.unread_count || 0),
-      is_ai: true
-    }];
+    const activeList = [];
     convList.forEach(c => {
       const pid = Number(c.partner_id);
       if (seenIds.has(pid)) return;
@@ -3065,8 +3526,22 @@ function TacticalMessengerWidget() {
         is_ai: Boolean(c.is_ai || pid === -1)
       });
     });
+    // Put unread conversations at the very top, then Cosersebot, then recent
+    activeList.sort((a, b) => (b.unread > 0 ? 1 : 0) - (a.unread > 0 ? 1 : 0));
+    const aiEntry = {
+      id: -1,
+      name: "@cosersebot",
+      callsign: "@cosersebot",
+      role_bdb: "ai_taktis",
+      satker: "Robinopsnal Bareskrim Polri",
+      photo: COSERSEBOT_BENDER_AVATAR,
+      sub: aiConv?.last_message || "Asisten Cerdas Coserse & Koordinasi Bareskrim",
+      unread: Number(aiConv?.unread_count || 0),
+      is_ai: true
+    };
+    const merged = casChatUnreadTotal > 0 ? [...activeList, aiEntry] : [aiEntry, ...activeList];
     const q = String(qRaw || "").trim().toLowerCase();
-    return q ? activeList.filter(item => item.callsign.toLowerCase().includes(q) || item.satker.toLowerCase().includes(q) || String(item.sub || "").toLowerCase().includes(q)) : activeList;
+    return q ? merged.filter(item => item.callsign.toLowerCase().includes(q) || item.satker.toLowerCase().includes(q) || String(item.sub || "").toLowerCase().includes(q)) : merged;
   };
 
   const buildCombinedContacts = (qRaw) => {
@@ -3078,18 +3553,16 @@ function TacticalMessengerWidget() {
       const pid = Number(c.partner_id);
       convByPartner.set(pid, c);
       const lm = String(c.last_message || "").trim();
-      if (c.is_ai || (lm && !/Terhubung di Jejaring Sharese|Ketuk untuk memulai obrolan/i.test(lm))) {
-        activePartnerIds.add(pid);
-      }
+      if (c.is_ai || (lm && !/Terhubung di Jejaring Sharese|Ketuk untuk memulai obrolan/i.test(lm))) activePartnerIds.add(pid);
     });
     const combined = [{
       id: -1,
-      name: '@cosersebot',
-      callsign: '@cosersebot',
-      role_bdb: 'ai_taktis',
-      satker: 'Robinopsnal Bareskrim Polri',
+      name: "@cosersebot",
+      callsign: "@cosersebot",
+      role_bdb: "ai_taktis",
+      satker: "Robinopsnal Bareskrim Polri",
       photo: COSERSEBOT_BENDER_AVATAR,
-      sub: 'Robinopsnal Bareskrim Polri',
+      sub: "Robinopsnal Bareskrim Polri",
       unread: 0,
       has_active_chat: true,
       is_ai: true
@@ -3104,7 +3577,7 @@ function TacticalMessengerWidget() {
         combined.push({
           ...(cMatch || {}),
           ...u,
-          last_time: u.last_active_at || u.last_seen || cMatch?.last_time || u.last_time,
+          last_active_at: u.last_active_at || cMatch?.last_active_at || u.last_login_at,
           id: uid,
           name: cs,
           callsign: cs,
@@ -3118,54 +3591,14 @@ function TacticalMessengerWidget() {
         });
       }
     });
-    convList.forEach(c => {
-      const pid = Number(c.partner_id);
-      if (!seenIds.has(pid)) {
-        seenIds.add(pid);
-        const cs = formatChatCallsign(c);
-        const cSat = formatCasUserSatker(c);
-        combined.push({
-          ...c,
-          id: pid,
-          name: cs,
-          callsign: cs,
-          role_bdb: c.role_bdb || "operator",
-          satker: cSat,
-          photo: c.photo_url,
-          sub: cSat,
-          unread: Number(c.unread_count || 0),
-          has_active_chat: activePartnerIds.has(pid),
-          is_ai: Boolean(c.is_ai || pid === -1)
-        });
-      }
-    });
     const q = String(qRaw || "").trim().toLowerCase();
     return q ? combined.filter(item => item.callsign.toLowerCase().includes(q) || item.satker.toLowerCase().includes(q)) : combined;
   };
 
   const pinnedQuickMsg = messages.find(m => m.is_pinned);
-
-  const actionPillStyle = (colorHex) => ({
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    width: "24px",
-    height: "24px",
-    minWidth: "24px",
-    minHeight: "24px",
-    padding: 0,
-    borderRadius: "6px",
-    border: "1px solid var(--cas-border, rgba(148,163,184,0.24))",
-    background: "var(--cas-card-bg, #ffffff)",
-    color: colorHex || "var(--cas-text-secondary, #475569)",
-    cursor: "pointer",
-    lineHeight: 1,
-    boxShadow: "0 1px 2px rgba(15,23,42,0.04)"
-  });
-
   if (isObrolanFullPage) return null;
 
-  return (0, a.jsxs)("div",{
+  return (0, a.jsxs)("div", {
     id: "cas-floating-tactical-messenger",
     style: { position: "fixed", bottom: "24px", right: "24px", zIndex: 990, fontFamily: "inherit" },
     children: [
@@ -3173,85 +3606,82 @@ function TacticalMessengerWidget() {
         className: "cas-floating-chat-panel",
         style: {
           position: "absolute",
-          bottom: "68px",
+          bottom: "66px",
           right: "0",
-          width: "398px",
-          height: "545px",
+          width: "396px",
+          height: "548px",
           maxWidth: "92vw",
-          maxHeight: "78vh",
+          maxHeight: "76vh",
           background: "var(--cas-card-bg, #ffffff)",
-          border: "1px solid var(--cas-border-strong, rgba(148,163,184,0.35))",
+          border: "1px solid var(--cas-border-strong, rgba(15,23,42,0.18))",
           borderRadius: "14px",
-          boxShadow: "0 22px 54px rgba(15,23,42,0.34)",
+          boxShadow: "0 22px 54px rgba(10,10,12,0.36)",
           display: "flex",
           flexDirection: "column",
           overflow: "hidden"
         },
         children: [
-          /* HEADER BIRU UTAMA OBROLAN CEPAT — BERSIH TANPA NAMA/AVATAR AI DI HEADER */
+          /* HEADER OBSIDIAN RESERSE */
           (0, a.jsxs)("div", {
             style: {
-              background: "linear-gradient(135deg, #991b1b 0%, #b91c1c 100%)",
-              padding: "0.52rem 0.6rem",
-              color: "#fff",
+              background: "linear-gradient(135deg, #121316 0%, #1c1e24 100%)",
+              borderBottom: "2px solid #b91c1c",
+              padding: "0.55rem 0.7rem",
+              color: "#ffffff",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              gap: "0.22rem",
+              gap: "0.3rem",
               flexShrink: 0
             },
             children: [
               (0, a.jsxs)("div", {
-                style: { display: "flex", alignItems: "center", gap: "0.35rem", minWidth: 0, flexShrink: 1 },
+                style: { display: "flex", alignItems: "center", gap: "0.42rem", minWidth: 0 },
                 children: [
                   (0, a.jsx)("span", {
-                    style: { width: "24px", height: "24px", borderRadius: "6px", background: "rgba(255,255,255,0.18)", border: "1px solid rgba(255,255,255,0.32)", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 },
+                    style: { width: "26px", height: "26px", borderRadius: "7px", background: "#b91c1c", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 },
                     children: (0, a.jsxs)("svg", { width: 13, height: 13, viewBox: "0 0 24 24", fill: "none", stroke: "#ffffff", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" }), (0, a.jsx)("path", { d: "M8 9h8" }), (0, a.jsx)("path", { d: "M8 13h5" })] })
                   }),
-                  (0, a.jsx)("span", {
-                    style: { fontWeight: 800, fontSize: "0.78rem", color: "#ffffff", letterSpacing: "-0.01em", whiteSpace: "nowrap" },
-                    children: "Obrolan Cepat"
+                  (0, a.jsx)("span", { style: { fontWeight: 800, fontSize: "0.8rem", color: "#ffffff", letterSpacing: "-0.01em", whiteSpace: "nowrap" }, children: "Obrolan Cepat" }),
+                  casChatUnreadTotal > 0 && (0, a.jsx)("span", {
+                    className: "tabular-nums",
+                    style: { padding: "0.06rem 0.42rem", borderRadius: 999, background: "#dc2626", color: "#fff", fontSize: "0.65rem", fontWeight: 800 },
+                    children: casChatUnreadTotal > 99 ? "99+" : casChatUnreadTotal
                   })
                 ]
               }),
               (0, a.jsxs)("div", {
-                style: { display: "flex", alignItems: "center", gap: "0.18rem", flexShrink: 0 },
+                style: { display: "flex", alignItems: "center", gap: "0.22rem", flexShrink: 0 },
                 children: [
-                  (0, a.jsxs)("button", {
+                  (0, a.jsx)("button", {
                     type: "button",
-                    title: "Tab Obrolan",
-                    onClick: () => { setViewMode('chat'); setForwardMsg(null); },
-                    style: { display: "inline-flex", alignItems: "center", gap: "0.18rem", minHeight: "24px", background: viewMode === 'chat' ? "#ffffff" : "rgba(255,255,255,0.16)", border: "1px solid rgba(255,255,255,0.38)", color: viewMode === 'chat' ? "#991b1b" : "#ffffff", borderRadius: "6px", padding: "0.18rem 0.38rem", cursor: "pointer", fontSize: "0.64rem", fontWeight: 800, whiteSpace: "nowrap" },
-                    children: [
-                      (0, a.jsx)("svg", { width: 11, height: 11, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.3, strokeLinecap: "round", strokeLinejoin: "round", children: (0, a.jsx)("path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" }) }),
-                      "Obrolan"
-                    ]
-                  }),
-                  (0, a.jsxs)("button", {
-                    type: "button",
-                    title: "Pilih Kontak Personel & AI",
-                    onClick: () => { setViewMode('contacts'); setForwardMsg(null); },
-                    style: { display: "inline-flex", alignItems: "center", gap: "0.18rem", minHeight: "24px", background: viewMode === 'contacts' ? "#ffffff" : "rgba(255,255,255,0.16)", border: "1px solid rgba(255,255,255,0.38)", color: viewMode === 'contacts' ? "#991b1b" : "#ffffff", borderRadius: "6px", padding: "0.18rem 0.38rem", cursor: "pointer", fontSize: "0.64rem", fontWeight: 800, whiteSpace: "nowrap" },
-                    children: [
-                      (0, a.jsxs)("svg", { width: 11, height: 11, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.3, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" }), (0, a.jsx)("circle", { cx: "9", cy: "7", r: "4" }), (0, a.jsx)("path", { d: "M22 21v-2a4 4 0 0 0-3-3.87" }), (0, a.jsx)("path", { d: "M16 3.13a4 4 0 0 1 0 7.75" })] }),
-                      "Kontak"
-                    ]
+                    title: "Daftar Obrolan",
+                    onClick: () => { setViewMode("chat"); setChatSubView("list"); setForwardMsg(null); },
+                    style: { minHeight: "26px", background: viewMode === "chat" ? "#b91c1c" : "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.18)", color: "#ffffff", borderRadius: "6px", padding: "0 0.45rem", cursor: "pointer", fontSize: "0.66rem", fontWeight: 700, whiteSpace: "nowrap" },
+                    children: "Obrolan"
                   }),
                   (0, a.jsx)("button", {
                     type: "button",
-                    title: "Buka Layar Penuh Sharese Obrolan",
+                    title: "Cari Personel",
+                    onClick: () => { setViewMode("contacts"); setForwardMsg(null); },
+                    style: { minHeight: "26px", background: viewMode === "contacts" ? "#b91c1c" : "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.18)", color: "#ffffff", borderRadius: "6px", padding: "0 0.45rem", cursor: "pointer", fontSize: "0.66rem", fontWeight: 700, whiteSpace: "nowrap" },
+                    children: "Kontak"
+                  }),
+                  (0, a.jsx)("button", {
+                    type: "button",
+                    title: "Buka Layar Penuh Obrolan",
                     onClick: () => {
                       setIsOpen(false);
-                      casNav(router, `/cms/sharese-obrolan?partner=${defaultTarget.id ?? -1}`);
+                      casNav(router, `/cms/sharese-obrolan${activeTarget?.id ? `?partner=${activeTarget.id}` : ""}`);
                     },
-                    style: { width: "24px", height: "24px", minHeight: "24px", borderRadius: "6px", background: "rgba(255,255,255,0.16)", border: "1px solid rgba(255,255,255,0.32)", color: "#fff", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: 0, flexShrink: 0 },
-                    children: (0, a.jsxs)("svg", { width: 11, height: 11, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.3, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("polyline", { points: "15 3 21 3 21 9" }), (0, a.jsx)("polyline", { points: "9 21 3 21 3 15" }), (0, a.jsx)("line", { x1: "21", y1: "3", x2: "14", y2: "10" }), (0, a.jsx)("line", { x1: "3", y1: "21", x2: "10", y2: "14" })] })
+                    style: { width: "26px", height: "26px", borderRadius: "6px", background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.18)", color: "#fff", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: 0 },
+                    children: (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("polyline", { points: "15 3 21 3 21 9" }), (0, a.jsx)("polyline", { points: "9 21 3 21 3 15" }), (0, a.jsx)("line", { x1: "21", y1: "3", x2: "14", y2: "10" }), (0, a.jsx)("line", { x1: "3", y1: "21", x2: "10", y2: "14" })] })
                   }),
                   (0, a.jsx)("button", {
                     type: "button",
                     title: "Tutup",
                     onClick: () => setIsOpen(false),
-                    style: { width: "24px", height: "24px", minHeight: "24px", borderRadius: "6px", background: "rgba(15,23,42,0.25)", border: "1px solid rgba(255,255,255,0.22)", color: "#fff", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: 0, flexShrink: 0 },
+                    style: { width: "26px", height: "26px", borderRadius: "6px", background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.18)", color: "#fff", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: 0 },
                     children: (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("line", { x1: "18", y1: "6", x2: "6", y2: "18" }), (0, a.jsx)("line", { x1: "6", y1: "6", x2: "18", y2: "18" })] })
                   })
                 ]
@@ -3259,41 +3689,29 @@ function TacticalMessengerWidget() {
             ]
           }),
 
-          /* MODAL / DRAWER TERUSKAN PESAN DI DALAM WIDGET */
+          /* FORWARD PANEL */
           forwardMsg ? (0, a.jsxs)("div", {
-            style: { flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", background: "var(--cas-card-bg, #ffffff)" },
+            style: { flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", background: "var(--cas-card-bg)" },
             children: [
               (0, a.jsxs)("div", {
-                style: { padding: "0.6rem 0.8rem", background: "rgba(185, 28, 28,0.08)", borderBottom: "1px solid var(--cas-border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" },
+                style: { padding: "0.6rem 0.8rem", background: "rgba(185, 28, 28, 0.08)", borderBottom: "1px solid var(--cas-border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" },
                 children: [
                   (0, a.jsxs)("div", { style: { minWidth: 0, flex: 1 }, children: [
-                    (0, a.jsx)("div", { style: { fontSize: "0.76rem", fontWeight: 800, color: "#b91c1c" }, children: "Teruskan Pesan ke Rekan" }),
-                    (0, a.jsx)("div", { style: { fontSize: "0.7rem", color: "var(--cas-text-secondary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: `«${forwardMsg.text}»` })
+                    (0, a.jsx)("div", { style: { fontSize: "0.75rem", fontWeight: 800, color: "#b91c1c" }, children: "Teruskan Pesan" }),
+                    (0, a.jsx)("div", { style: { fontSize: "0.7rem", color: "var(--cas-text-secondary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: `“${forwardMsg.text}”` })
                   ]}),
-                  (0, a.jsx)("button", {
-                    type: "button",
-                    onClick: () => { setForwardMsg(null); setForwardSearch(""); },
-                    style: { padding: "0.22rem 0.55rem", borderRadius: "6px", border: "1px solid var(--cas-border-strong)", background: "var(--cas-card-bg)", color: "var(--cas-text-secondary)", fontSize: "0.68rem", fontWeight: 700, cursor: "pointer" },
-                    children: "Batal"
-                  })
+                  (0, a.jsx)("button", { type: "button", onClick: () => { setForwardMsg(null); setForwardSearch(""); }, className: "cas-notif-act-ghost", style: { height: 26, fontSize: "0.68rem" }, children: "Batal" })
                 ]
               }),
               (0, a.jsx)("div", {
                 style: { padding: "0.55rem 0.75rem", borderBottom: "1px solid var(--cas-border)" },
-                children: (0, a.jsx)("input", {
-                  type: "text",
-                  autoFocus: true,
-                  value: forwardSearch,
-                  onChange: ev => setForwardSearch(ev.target.value),
-                  placeholder: "Cari nama personel, @callsign, atau Satker...",
-                  style: { width: "100%", padding: "0.44rem 0.75rem", borderRadius: "8px", border: "1px solid var(--cas-border-strong)", background: "var(--cas-surface-subtle)", color: "var(--cas-text-primary)", fontSize: "0.78rem", outline: "none", boxSizing: "border-box" }
-                })
+                children: (0, a.jsx)("input", { type: "text", autoFocus: true, value: forwardSearch, onChange: ev => setForwardSearch(ev.target.value), placeholder: "Cari personel atau @callsign...", style: { width: "100%", height: 34, padding: "0 0.75rem", borderRadius: 8, border: "1px solid var(--cas-border-strong)", background: "var(--cas-surface-subtle)", color: "var(--cas-text-primary)", fontSize: "0.78rem", outline: "none", boxSizing: "border-box" } })
               }),
               (0, a.jsx)("div", {
                 style: { flex: 1, overflowY: "auto", padding: "0.45rem 0.6rem", display: "flex", flexDirection: "column", gap: "0.28rem" },
                 children: buildCombinedContacts(forwardSearch).map(item => (0, a.jsxs)("div", {
                   key: "qfwd_" + item.id,
-                  style: { display: "flex", alignItems: "center", gap: "0.6rem", padding: "0.46rem 0.6rem", borderRadius: "10px", border: "1px solid var(--cas-border)", background: "var(--cas-surface-subtle)" },
+                  style: { display: "flex", alignItems: "center", gap: "0.6rem", padding: "0.46rem 0.6rem", borderRadius: 9, border: "1px solid var(--cas-border)" },
                   children: [
                     (0, a.jsx)("img", { src: item.is_ai || Number(item.id) === -1 ? COSERSEBOT_BENDER_AVATAR : item.photo || "/images/default-avatar-polki.png", alt: item.callsign, onError: ev => { ev.currentTarget.onerror = null; ev.currentTarget.src = "/images/default-avatar-polki.png"; }, style: { width: 32, height: 32, borderRadius: "50%", objectFit: "cover", flexShrink: 0 } }),
                     (0, a.jsxs)("div", { style: { minWidth: 0, flex: 1 }, children: [
@@ -3301,315 +3719,222 @@ function TacticalMessengerWidget() {
                         (0, a.jsx)("span", { style: { fontWeight: 800, fontSize: "0.76rem", color: "var(--cas-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: formatChatCallsign(item) }),
                         renderCasMetaBadge(item, 13)
                       ]}),
-                      (0, a.jsx)("div", { style: { fontSize: "0.66rem", color: "var(--cas-text-muted)", fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: item.satker })
+                      (0, a.jsx)("div", { style: { fontSize: "0.66rem", color: "var(--cas-text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: item.satker })
                     ]}),
-                    (0, a.jsxs)("button", {
-                      type: "button",
-                      onClick: () => handleForwardQuickMsg(item),
-                      style: { display: "inline-flex", alignItems: "center", gap: "0.24rem", padding: "0.26rem 0.58rem", borderRadius: "8px", border: "none", background:"#b91c1c", color: "#fff", fontSize: "0.68rem", fontWeight: 800, cursor: "pointer", flexShrink: 0 },
-                      children: [
-                        (0, a.jsxs)("svg", { width: 11, height: 11, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.3, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("polyline", { points: "15 17 20 12 15 7" }), (0, a.jsx)("path", { d: "M4 18v-2a4 4 0 0 1 4-4h12" })] }),
-                        "Teruskan"
-                      ]
-                    })
+                    (0, a.jsx)("button", { type: "button", onClick: () => handleForwardQuickMsg(item), className: "cas-notif-act-primary", style: { height: 28, fontSize: "0.68rem" }, children: "Kirim" })
                   ]
                 }))
               })
             ]
-          }) : viewMode === 'contacts' ? (0, a.jsxs)("div", {
-            style: { flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", background: "var(--cas-card-bg, #ffffff)" },
+          }) : viewMode === "contacts" ? (0, a.jsxs)("div", {
+            style: { flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", background: "var(--cas-card-bg)" },
             children: [
               (0, a.jsx)("div", {
                 style: { padding: "0.6rem 0.75rem", borderBottom: "1px solid var(--cas-border)" },
-                children: (0, a.jsx)("input", {
-                  type: "text",
-                  autoFocus: true,
-                  value: contactSearch,
-                  onChange: ev => setContactSearch(ev.target.value),
-                  placeholder: "Cari nama personel, @callsign, atau Satker...",
-                  style: { width: "100%", padding: "0.45rem 0.75rem", borderRadius: "8px", border: "1px solid var(--cas-border-strong)", background: "var(--cas-surface-subtle)", color: "var(--cas-text-primary)", fontSize: "0.78rem", outline: "none", boxSizing: "border-box" }
-                })
+                children: (0, a.jsx)("input", { type: "text", autoFocus: true, value: contactSearch, onChange: ev => setContactSearch(ev.target.value), placeholder: "Cari personel, @callsign, atau Satker...", style: { width: "100%", height: 36, padding: "0 0.75rem", borderRadius: 8, border: "1px solid var(--cas-border-strong)", background: "var(--cas-surface-subtle)", color: "var(--cas-text-primary)", fontSize: "0.78rem", outline: "none", boxSizing: "border-box" } })
               }),
               (0, a.jsxs)("div", {
-                style: { flex: 1, overflowY: "auto", padding: "0.45rem 0.6rem", display: "flex", flexDirection: "column", gap: "0.25rem" },
+                style: { flex: 1, overflowY: "auto", padding: "0.45rem 0.55rem", display: "flex", flexDirection: "column", gap: "0.22rem" },
                 children: [
-                  loadingContacts ? (0, a.jsx)("div", { style: { padding: "1.2rem", textAlign: "center", fontSize: "0.76rem", color: "var(--cas-text-muted)" }, children: "Memuat daftar rekan personel..." }) : null,
+                  loadingContacts && (0, a.jsx)("div", { style: { padding: "1.2rem", textAlign: "center", fontSize: "0.76rem", color: "var(--cas-text-muted)" }, children: "Memuat direktori personel..." }),
                   buildCombinedContacts(contactSearch).map(item => {
                     const itemPres = getCasUserPresence(item, selfUserId);
                     return (0, a.jsxs)("div", {
-                    key: "qcontact_" + item.id,
-                    onClick: () => {
-                      setActiveTarget(item);
-                      setViewMode('chat');
-                      setChatSubView('thread');
-                      loadThread(item);
-                    },
-                    style: { display: "flex", alignItems: "center", gap: "0.6rem", padding: "0.5rem 0.6rem", borderRadius: "10px", cursor: "pointer", background: Number(defaultTarget.id) === Number(item.id) ? "rgba(185, 28, 28, 0.12)" : item.is_ai ? "var(--cas-surface-subtle)" : "transparent", border: Number(defaultTarget.id) === Number(item.id) ? "1px solid rgba(185, 28, 28, 0.28)" : item.is_ai ? "1px solid rgba(185, 28, 28, 0.28)" : "1px solid transparent" },
-                    children: [
-                      renderCasPresenceAvatar(item.is_ai || Number(item.id) === -1 ? COSERSEBOT_BENDER_AVATAR : item.photo || "/images/default-avatar-polki.png", item.callsign, 36, itemPres, item.is_ai || Number(item.id) === -1),
-                      (0, a.jsxs)("div", { style: { minWidth: 0, flex: 1 }, children: [
-                        (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: "0.28rem" }, children: [
-                          (0, a.jsx)("span", { style: { fontWeight: 800, fontSize: "0.78rem", color: "var(--cas-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: formatChatCallsign(item) }),
-                          renderCasMetaBadge(item, 14),
-                          renderCasPresencePill(itemPres, true)
+                      key: "qcontact_" + item.id,
+                      className: `cas-chat-conv-row${Number(defaultTarget.id) === Number(item.id) ? " is-active" : ""}`,
+                      onClick: () => {
+                        setActiveTarget(item);
+                        setViewMode("chat");
+                        setChatSubView("thread");
+                      },
+                      children: [
+                        renderCasPresenceAvatar(item.is_ai || Number(item.id) === -1 ? COSERSEBOT_BENDER_AVATAR : item.photo || "/images/default-avatar-polki.png", item.callsign, 36, itemPres, item.is_ai || Number(item.id) === -1),
+                        (0, a.jsxs)("div", { style: { minWidth: 0, flex: 1 }, children: [
+                          (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: "0.28rem" }, children: [
+                            (0, a.jsx)("span", { style: { fontWeight: 800, fontSize: "0.78rem", color: "var(--cas-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: formatChatCallsign(item) }),
+                            renderCasMetaBadge(item, 13)
+                          ]}),
+                          (0, a.jsx)("div", { style: { fontSize: "0.67rem", color: "var(--cas-text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: item.satker })
                         ]}),
-                        (0, a.jsx)("div", { style: { fontSize: "0.68rem", color: "var(--cas-text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: item.satker })
-                      ]}),
-                      item.unread > 0 ? (0, a.jsx)("span", { style: { background:"#b91c1c", color: "#fff", borderRadius: "999px", padding: "0.08rem 0.42rem", fontSize: "0.64rem", fontWeight: 800 }, children: item.unread }) : (0, a.jsx)("span", { style: { fontSize: "0.64rem", color: item.has_active_chat ? "#b91c1c" : "#16a34a", background: item.has_active_chat ? "rgba(185, 28, 28,0.1)" : "rgba(22,163,74,0.1)", padding: "0.14rem 0.45rem", borderRadius: "999px", fontWeight: 800, whiteSpace: "nowrap", flexShrink: 0 }, children: item.has_active_chat ? "Obrolan" : "+ Mulai Chat" })
-                    ]
-                  });
+                        item.unread > 0
+                          ? (0, a.jsx)("span", { className: "cas-nav-beacon is-notif", children: item.unread > 9 ? "9+" : item.unread })
+                          : (0, a.jsx)("span", { style: { fontSize: "0.66rem", color: "#b91c1c", fontWeight: 700, flexShrink: 0 }, children: item.has_active_chat ? "Buka" : "+ Chat" })
+                      ]
+                    });
                   })
                 ]
               })
             ]
-          }) : chatSubView === 'list' ? (0, a.jsxs)("div", {
-            style: { flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", background: "var(--cas-card-bg, #ffffff)" },
+          }) : chatSubView === "list" ? (0, a.jsxs)("div", {
+            style: { flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", background: "var(--cas-card-bg)" },
             children: [
               (0, a.jsxs)("div", {
-                style: { padding: "0.55rem 0.75rem", borderBottom: "1px solid var(--cas-border)", display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--cas-surface-subtle)" },
+                style: { padding: "0.55rem 0.75rem", borderBottom: "1px solid var(--cas-border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.4rem", background: "var(--cas-surface-subtle)" },
                 children: [
-                  (0, a.jsx)("span", { style: { fontSize: "0.75rem", fontWeight: 800, color: "var(--cas-text-primary)" }, children: "Daftar Obrolan Aktif" }),
-                  (0, a.jsx)("button", {
-                    type: "button",
-                    onClick: () => setViewMode('contacts'),
-                    style: { padding: "0.22rem 0.55rem", borderRadius: "7px", border: "1px solid rgba(185, 28, 28, 0.28)", background: "rgba(185, 28, 28,0.1)", color: "#b91c1c", fontSize: "0.68rem", fontWeight: 700, cursor: "pointer" },
-                    children: "+ Mulai Obrolan Baru"
-                  })
+                  (0, a.jsx)("span", { style: { fontSize: "0.76rem", fontWeight: 800, color: "var(--cas-text-primary)" }, children: "Obrolan Aktif" }),
+                  (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: "0.35rem" }, children: [
+                    casChatUnreadTotal > 0 && (0, a.jsx)("button", {
+                      type: "button",
+                      onClick: () => hub.markAllChatsRead(),
+                      style: { padding: "0.2rem 0.5rem", borderRadius: 7, border: "1px solid var(--cas-border-strong)", background: "var(--cas-card-bg)", color: "var(--cas-text-secondary)", fontSize: "0.66rem", fontWeight: 700, cursor: "pointer" },
+                      children: "✓ Baca Semua"
+                    }),
+                    (0, a.jsx)("button", {
+                      type: "button",
+                      onClick: () => setViewMode("contacts"),
+                      className: "cas-notif-act-primary",
+                      style: { height: 26, fontSize: "0.67rem", padding: "0 0.55rem" },
+                      children: "+ Baru"
+                    })
+                  ]})
                 ]
               }),
               (0, a.jsx)("div", {
-                style: { flex: 1, overflowY: "auto", padding: "0.45rem 0.6rem", display: "flex", flexDirection: "column", gap: "0.28rem" },
+                style: { flex: 1, overflowY: "auto", padding: "0.42rem 0.5rem", display: "flex", flexDirection: "column", gap: "0.22rem" },
                 children: buildActiveConversations("").map(item => {
                   const itemPres = getCasUserPresence(item, selfUserId);
                   return (0, a.jsxs)("div", {
-                  key: "qconv_" + item.id,
-                  onClick: () => {
-                    setActiveTarget(item);
-                    setChatSubView('thread');
-                    loadThread(item);
-                  },
-                  style: { display: "flex", alignItems: "center", gap: "0.6rem", padding: "0.52rem 0.62rem", borderRadius: "10px", cursor: "pointer", background: Number(defaultTarget.id) === Number(item.id) ? "rgba(185, 28, 28, 0.12)" : "transparent", border: Number(defaultTarget.id) === Number(item.id) ? "1px solid rgba(185, 28, 28, 0.28)" : "1px solid var(--cas-border)" },
-                  children: [
-                    renderCasPresenceAvatar(item.is_ai || Number(item.id) === -1 ? COSERSEBOT_BENDER_AVATAR : item.photo || "/images/default-avatar-polki.png", item.name, 36, itemPres, item.is_ai || Number(item.id) === -1),
-                    (0, a.jsxs)("div", { style: { minWidth: 0, flex: 1 }, children: [
-                      (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: "0.28rem" }, children: [
-                        (0, a.jsx)("span", { style: { fontWeight: 800, fontSize: "0.78rem", color: "var(--cas-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: formatChatCallsign(item) }),
-                        renderCasMetaBadge(item, 14),
-                        renderCasPresencePill(itemPres, true)
+                    key: "qconv_" + item.id,
+                    className: `cas-chat-conv-row${item.unread > 0 ? " is-unread" : ""}${activeTarget && Number(activeTarget.id) === Number(item.id) ? " is-active" : ""}`,
+                    onClick: () => {
+                      setActiveTarget(item);
+                      setChatSubView("thread");
+                    },
+                    children: [
+                      renderCasPresenceAvatar(item.is_ai || Number(item.id) === -1 ? COSERSEBOT_BENDER_AVATAR : item.photo || "/images/default-avatar-polki.png", item.name, 38, itemPres, item.is_ai || Number(item.id) === -1),
+                      (0, a.jsxs)("div", { style: { minWidth: 0, flex: 1 }, children: [
+                        (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.3rem" }, children: [
+                          (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: "0.26rem", minWidth: 0 }, children: [
+                            (0, a.jsx)("span", { style: { fontWeight: 800, fontSize: "0.79rem", color: "var(--cas-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: formatChatCallsign(item) }),
+                            renderCasMetaBadge(item, 13)
+                          ]}),
+                          item.last_time && (0, a.jsx)("span", { style: { fontSize: "0.64rem", color: item.unread > 0 ? "#b91c1c" : "var(--cas-text-muted)", fontWeight: item.unread > 0 ? 700 : 500, flexShrink: 0 }, children: formatConvTimeShort(item.last_time) })
+                        ]}),
+                        (0, a.jsx)("div", { style: { fontSize: "0.69rem", color: item.unread > 0 ? "var(--cas-text-primary)" : "var(--cas-text-muted)", fontWeight: item.unread > 0 ? 700 : 400, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginTop: "0.12rem" }, children: formatCleanChatText(item.sub) })
                       ]}),
-                      (0, a.jsx)("div", { style: { fontSize: "0.68rem", color: "var(--cas-text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: item.sub })
-                    ]}),
-                    item.unread > 0 ? (0, a.jsx)("span", { style: { background:"#b91c1c", color: "#fff", borderRadius: "999px", padding: "0.08rem 0.42rem", fontSize: "0.64rem", fontWeight: 800 }, children: item.unread }) : null
-                  ]
-                });
+                      item.unread > 0 && (0, a.jsx)("span", { className: "cas-nav-beacon is-notif", children: item.unread > 9 ? "9+" : item.unread })
+                    ]
+                  });
                 })
               })
             ]
           }) : (0, a.jsxs)(a.Fragment, {
             children: [
-              /* SUB-HEADER REKAN AKTIF DI DALAM TAB OBROLAN (TIDAK TERPOTONG!) */
+              /* THREAD SUB-HEADER */
               (0, a.jsxs)("div", {
-                style: {
-                  padding: "0.5rem 0.75rem",
-                  background: "var(--cas-card-bg, #ffffff)",
-                  borderBottom: "1px solid var(--cas-border, rgba(148,163,184,0.25))",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "0.5rem",
-                  flexShrink: 0
-                },
+                style: { padding: "0.48rem 0.7rem", background: "var(--cas-card-bg)", borderBottom: "1px solid var(--cas-border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.45rem", flexShrink: 0 },
                 children: [
                   (0, a.jsxs)("button", {
                     type: "button",
-                    title: "Lihat Daftar Percakapan di Obrolan",
-                    onClick: () => { setChatSubView('list'); loadContacts(''); },
-                    style: { display: "inline-flex", alignItems: "center", gap: "0.22rem", padding: "0.24rem 0.5rem", borderRadius: "7px", border: "1px solid var(--cas-border-strong)", background: "var(--cas-surface-subtle)", color: "var(--cas-text-secondary)", fontSize: "0.68rem", fontWeight: 700, cursor: "pointer", flexShrink: 0 },
+                    title: "Kembali ke Daftar Obrolan",
+                    onClick: () => { setChatSubView("list"); hub.refresh(); },
+                    className: "cas-notif-act-ghost",
+                    style: { height: 28, padding: "0 0.5rem", fontSize: "0.69rem" },
                     children: [
-                      (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.3, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("polyline", { points: "15 18 9 12 15 6" })] }),
+                      (0, a.jsx)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round", children: (0, a.jsx)("polyline", { points: "15 18 9 12 15 6" }) }),
                       "Daftar"
                     ]
                   }),
                   (0, a.jsxs)("div", {
-                    onClick: () => setViewMode('contacts'),
+                    onClick: () => setViewMode("contacts"),
                     title: "Klik untuk ganti rekan obrolan",
-                    style: { display: "flex", alignItems: "center", gap: "0.5rem", minWidth: 0, flex: 1, cursor: "pointer" },
+                    style: { display: "flex", alignItems: "center", gap: "0.48rem", minWidth: 0, flex: 1, cursor: "pointer" },
                     children: [
-                      renderCasPresenceAvatar(
-                        defaultTarget.is_ai || Number(defaultTarget.id) === -1 ? COSERSEBOT_BENDER_AVATAR : defaultTarget.photo || "/images/default-avatar-polki.png",
-                        defaultTarget.name || "Avatar",
-                        34,
-                        getCasUserPresence(defaultTarget, selfUserId),
-                        defaultTarget.is_ai || Number(defaultTarget.id) === -1
-                      ),
-                      (0, a.jsxs)("div", {
-                        style: { minWidth: 0, flex: 1 },
-                        children: [
-                          (0, a.jsxs)("div", {
-                            style: { display: "flex", alignItems: "center", gap: "0.28rem", flexWrap: "wrap" },
-                            children: [
-                              (0, a.jsx)("span", { style: { fontWeight: 800, fontSize: "0.79rem", color: "var(--cas-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: formatChatCallsign(defaultTarget) }),
-                              renderCasMetaBadge(defaultTarget, 14),
-                              renderCasPresencePill(getCasUserPresence(defaultTarget, selfUserId), true)
-                            ]
-                          }),
-                          (0, a.jsx)("div", {
-                            style: { fontSize: "0.66rem", color: "var(--cas-text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
-                            children: formatCasUserSatker(defaultTarget, "Robinopsnal Bareskrim Polri")
-                          })
-                        ]
-                      })
+                      renderCasPresenceAvatar(defaultTarget.is_ai || Number(defaultTarget.id) === -1 ? COSERSEBOT_BENDER_AVATAR : defaultTarget.photo || "/images/default-avatar-polki.png", defaultTarget.name || "Avatar", 32, getCasUserPresence(defaultTarget, selfUserId), defaultTarget.is_ai || Number(defaultTarget.id) === -1),
+                      (0, a.jsxs)("div", { style: { minWidth: 0, flex: 1 }, children: [
+                        (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: "0.26rem" }, children: [
+                          (0, a.jsx)("span", { style: { fontWeight: 800, fontSize: "0.78rem", color: "var(--cas-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: formatChatCallsign(defaultTarget) }),
+                          renderCasMetaBadge(defaultTarget, 13)
+                        ]}),
+                        (0, a.jsx)("div", { style: { fontSize: "0.64rem", color: "var(--cas-text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: getCasUserPresence(defaultTarget, selfUserId).detail || formatCasUserSatker(defaultTarget, "Robinopsnal Bareskrim Polri") })
+                      ]})
                     ]
                   })
                 ]
               }),
 
-              /* BANNER PESAN DISEMATKAN (PINNED MESSAGE) */
               pinnedQuickMsg && (0, a.jsxs)("div", {
-                style: { padding: "0.4rem 0.75rem", background: "rgba(185, 28, 28,0.08)", borderBottom: "1px solid rgba(185, 28, 28, 0.28)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", fontSize: "0.7rem", flexShrink: 0 },
+                style: { padding: "0.38rem 0.75rem", background: "rgba(185, 28, 28, 0.08)", borderBottom: "1px solid rgba(185, 28, 28, 0.24)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.45rem", fontSize: "0.69rem", flexShrink: 0 },
                 children: [
-                  (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: "0.35rem", minWidth: 0, flex: 1 }, children: [
-                    (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "#b91c1c", strokeWidth: 2.3, strokeLinecap: "round", strokeLinejoin: "round", style: { flexShrink: 0 }, children: [(0, a.jsx)("line", { x1: "12", y1: "17", x2: "12", y2: "22" }), (0, a.jsx)("path", { d: "M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z" })] }),
+                  (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: "0.32rem", minWidth: 0, flex: 1 }, children: [
                     (0, a.jsx)("span", { style: { fontWeight: 800, color: "#b91c1c", flexShrink: 0 }, children: "Disematkan:" }),
                     (0, a.jsx)("span", { style: { color: "var(--cas-text-secondary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: pinnedQuickMsg.text })
                   ]}),
-                  (0, a.jsx)("button", {
-                    type: "button",
-                    onClick: () => handlePinQuickMsg(pinnedQuickMsg),
-                    style: { background: "none", border: "none", color: "#b91c1c", fontSize: "0.66rem", fontWeight: 800, cursor: "pointer", padding: "0.1rem 0.25rem", flexShrink: 0 },
-                    children: "Lepas"
-                  })
+                  (0, a.jsx)("button", { type: "button", onClick: () => handlePinQuickMsg(pinnedQuickMsg), style: { background: "none", border: "none", color: "#b91c1c", fontSize: "0.66rem", fontWeight: 800, cursor: "pointer", flexShrink: 0 }, children: "Lepas" })
                 ]
               }),
 
               confirmDeleteId && (0, a.jsxs)("div", {
-                style: { padding: "0.52rem 0.8rem", background: "rgba(239,68,68,0.12)", borderBottom: "1px solid rgba(239,68,68,0.35)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", fontSize: "0.73rem" },
+                style: { padding: "0.48rem 0.75rem", background: "rgba(220,38,38,0.12)", borderBottom: "1px solid rgba(220,38,38,0.3)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", fontSize: "0.72rem" },
                 children: [
-                  (0, a.jsx)("span", { style: { fontWeight: 800, color: "#ef4444" }, children: "Hapus pesan ini secara permanen?" }),
-                  (0, a.jsxs)("div", { style: { display: "flex", gap: "0.35rem" }, children: [
-                    (0, a.jsx)("button", { type: "button", onClick: () => setConfirmDeleteId(null), style: { padding: "0.22rem 0.55rem", borderRadius: "6px", border: "1px solid var(--cas-border-strong)", background: "var(--cas-card-bg)", color: "var(--cas-text-primary)", fontSize: "0.68rem", fontWeight: 700, cursor: "pointer" }, children: "Batal" }),
-                    (0, a.jsx)("button", { type: "button", onClick: () => handleDeleteQuickMsg(confirmDeleteId), style: { padding: "0.22rem 0.6rem", borderRadius: "6px", border: "none", background: "#ef4444", color: "#fff", fontSize: "0.68rem", fontWeight: 800, cursor: "pointer" }, children: "Ya, Hapus" })
+                  (0, a.jsx)("span", { style: { fontWeight: 800, color: "#dc2626" }, children: "Hapus pesan permanen?" }),
+                  (0, a.jsxs)("div", { style: { display: "flex", gap: "0.32rem" }, children: [
+                    (0, a.jsx)("button", { type: "button", onClick: () => setConfirmDeleteId(null), className: "cas-notif-act-ghost", style: { height: 25, fontSize: "0.67rem" }, children: "Batal" }),
+                    (0, a.jsx)("button", { type: "button", onClick: () => handleDeleteQuickMsg(confirmDeleteId), className: "cas-notif-act-primary", style: { height: 25, fontSize: "0.67rem" }, children: "Hapus" })
                   ]})
                 ]
               }),
 
+              /* MESSAGE STREAM */
               (0, a.jsxs)("div", {
-                style: { flex: 1, overflowY: "auto", padding: "0.8rem", display: "flex", flexDirection: "column", gap: "0.65rem", background: "var(--cas-surface-subtle, #f1f5f9)" },
+                style: { flex: 1, overflowY: "auto", padding: "0.75rem", display: "flex", flexDirection: "column", gap: "0.58rem", background: "var(--cas-surface-subtle)" },
                 children: [
+                  loadingThread && messages.length === 0 ? (0, a.jsx)("div", { style: { display: "grid", gap: "0.6rem", padding: "0.5rem" }, children: [0, 1, 2].map(k => (0, a.jsx)("div", { key: k, className: "cas-w18-skel-bar", style: { width: k % 2 ? "65%" : "72%", height: 38, borderRadius: 12, justifySelf: k % 2 ? "end" : "start" } })) }) :
                   messages.map((m, idx) => {
-                    if (m.sender === 'system') {
-                      return (0, a.jsx)("div", {
-                        key: m.id || idx,
-                        style: { background: "rgba(185, 28, 28,0.08)", border: "1px solid rgba(185, 28, 28, 0.28)", borderRadius: "10px", padding: "0.35rem 0.75rem", fontSize: "0.7rem", color: "var(--cas-text-secondary, #64748b)", textAlign: "center", alignSelf: "center" },
-                        children: m.text
-                      });
+                    if (m.sender === "system") {
+                      return (0, a.jsx)("div", { key: m.id || idx, style: { background: "rgba(185, 28, 28, 0.08)", border: "1px solid rgba(185, 28, 28, 0.22)", borderRadius: 9, padding: "0.34rem 0.72rem", fontSize: "0.69rem", color: "var(--cas-text-secondary)", textAlign: "center", alignSelf: "center" }, children: m.text });
                     }
-                    const isMe = m.sender === 'me';
-                    const canModify = isMe && !String(m.id).startsWith('temp-') && !String(m.id).startsWith('sys-');
+                    const isMe = m.sender === "me";
+                    const canModify = isMe && !String(m.id).startsWith("temp-") && !String(m.id).startsWith("sys-");
+                    const isTouched = touchedMsgId === m.id;
                     return (0, a.jsxs)("div", {
                       key: m.id || idx,
-                      style: { display: "flex", flexDirection: "column", alignItems: isMe ? "flex-end" : "flex-start" },
+                      className: `cas-msg-row${isTouched ? " is-touched" : ""}`,
+                      onClick: () => setTouchedMsgId(prev => prev === m.id ? null : m.id),
+                      style: { alignItems: isMe ? "flex-end" : "flex-start" },
                       children: [
                         (0, a.jsxs)("div", {
-                          style: {
-                            minWidth: "98px",
-                            width: "fit-content",
-                            maxWidth: "86%",
-                            padding: "0.52rem 0.8rem",
-                            borderRadius: isMe ? "16px 16px 4px 16px" : "16px 16px 16px 4px",
-                            background: isMe ? "#b91c1c" : "var(--cas-card-bg, #ffffff)",
-                            border: isMe ? "none" : "1px solid var(--cas-border, rgba(148,163,184,0.28))",
-                            color: isMe ? "#fff" : "var(--cas-text-primary, #0f172a)",
-                            fontSize: "0.8rem",
-                            lineHeight: "1.45",
-                            whiteSpace: "pre-wrap",
-                            wordBreak: "normal",
-                            overflowWrap: "break-word",
-                            boxShadow: isMe ? "0 2px 6px rgba(185, 28, 28, 0.28)" : "0 1px 2px rgba(0,0,0,0.04)"
-                          },
+                          className: isMe ? "cas-chat-bubble-mine" : "cas-chat-bubble-peer",
+                          style: { minWidth: "92px", width: "fit-content", maxWidth: "86%", padding: "0.52rem 0.78rem", fontSize: "0.79rem", lineHeight: "1.45", whiteSpace: "pre-wrap", wordBreak: "normal", overflowWrap: "break-word" },
                           children: [
                             m.reply_to && (0, a.jsxs)("div", {
-                              style: {
-                                borderLeft: isMe ? "3px solid #93c5fd" : "3px solid #b91c1c",
-                                background: isMe ? "rgba(255,255,255,0.14)" : "var(--cas-surface-subtle, rgba(148,163,184,0.12))",
-                                padding: "0.25rem 0.5rem",
-                                borderRadius: "6px",
-                                marginBottom: "0.35rem",
-                                fontSize: "0.7rem"
-                              },
+                              style: { borderLeft: isMe ? "3px solid #fde047" : "3px solid #b91c1c", background: isMe ? "rgba(255,255,255,0.14)" : "var(--cas-surface-subtle)", padding: "0.24rem 0.48rem", borderRadius: 6, marginBottom: "0.32rem", fontSize: "0.69rem" },
                               children: [
-                                (0, a.jsx)("div", { style: { fontWeight: 700, opacity: 0.9 }, children: m.reply_to.sender_name || "Kutipan" }),
-                                (0, a.jsx)("div", { style: { opacity: 0.85, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: m.reply_to.content })
+                                (0, a.jsx)("div", { style: { fontWeight: 800, color: isMe ? "#fde047" : "#b91c1c" }, children: m.reply_to.sender_name || "Kutipan" }),
+                                (0, a.jsx)("div", { style: { opacity: 0.9, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: m.reply_to.content })
                               ]
                             }),
-                            (0, a.jsx)("div", { style: { wordBreak: "normal", overflowWrap: "break-word" }, children: renderFormattedChatText(m.text, isMe) }),
+                            m.attachment_url && (0, a.jsx)("div", {
+                              style: { marginBottom: "0.35rem" },
+                              children: String(m.attachment_url).startsWith("data:image") || /\.(png|jpe?g|gif|webp)$/i.test(String(m.attachment_url))
+                                ? (0, a.jsx)("img", { src: m.attachment_url, alt: m.attachment_name || "Lampiran", style: { maxWidth: "100%", maxHeight: 165, borderRadius: 8, display: "block" } })
+                                : (0, a.jsx)("a", { href: m.attachment_url, target: "_blank", rel: "noreferrer", download: m.attachment_name || true, style: { display: "inline-flex", alignItems: "center", gap: "0.3rem", padding: "0.28rem 0.55rem", borderRadius: 7, background: isMe ? "rgba(255,255,255,0.16)" : "var(--cas-surface-subtle)", color: isMe ? "#fff" : "#b91c1c", fontSize: "0.72rem", fontWeight: 700, textDecoration: "none" }, children: `📎 ${m.attachment_name || "Dokumen Lampiran"}` })
+                            }),
+                            (0, a.jsx)("div", { children: renderFormattedChatText(m.text, isMe) }),
                             renderCoserseHandoverCard(m.text, url => casNav(router, url)),
                             (0, a.jsxs)("div", {
-                              style: { fontSize: "0.62rem", color: isMe ? "rgba(255,255,255,0.82)" : "var(--cas-text-muted, #64748b)", marginTop: "0.22rem", display: "flex", justifyContent: "flex-end", gap: "0.28rem", alignItems: "center", whiteSpace: "nowrap", flexShrink: 0 },
+                              style: { fontSize: "0.62rem", color: isMe ? "rgba(255,255,255,0.8)" : "var(--cas-text-muted)", marginTop: "0.22rem", display: "flex", justifyContent: "flex-end", gap: "0.26rem", alignItems: "center", whiteSpace: "nowrap" },
                               children: [
-                                m.is_pinned && (0, a.jsxs)("span", { style: { display: "inline-flex", alignItems: "center", gap: "2px", fontWeight: 700, color: isMe ? "#fde047" : "#b91c1c" }, children: [(0, a.jsxs)("svg", { width: 10, height: 10, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("line", { x1: "12", y1: "17", x2: "12", y2: "22" }), (0, a.jsx)("path", { d: "M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z" })] })] }),
-                                m.is_edited && (0, a.jsx)("span", { style: { fontStyle: "italic", opacity: 0.9 }, children: "(diedit)" }),
-                                m.time,
-                                isMe && renderCasDoubleCheckSvg("#93c5fd", 13)
+                                m.is_pinned && (0, a.jsx)("span", { style: { color: isMe ? "#fde047" : "#b91c1c", fontWeight: 700 }, children: "📌" }),
+                                m.is_edited && (0, a.jsx)("span", { style: { fontStyle: "italic" }, children: "(diedit)" }),
+                                (0, a.jsx)("span", { children: m.time }),
+                                isMe && (m.is_read
+                                  ? renderCasDoubleCheckSvg("#fde047", 13)
+                                  : renderCasSingleCheckSvg("rgba(255,255,255,0.7)", 12))
                               ]
                             })
                           ]
                         }),
-                        /* ACTION BAR DENGAN IKON SVG VEKTOR 12PX KONSISTEN PC & HP */
                         (0, a.jsxs)("div", {
-                          style: { display: "flex", alignItems: "center", gap: "0.2rem", marginTop: "0.2rem", flexWrap: "wrap", opacity: 0.85 },
+                          className: "cas-msg-actions",
+                          onClick: ev => ev.stopPropagation(),
                           children: [
-                            (0, a.jsx)("button", {
-                              type: "button",
-                              title: "Balas pesan",
-                              onClick: () => setReplyTo({ id: m.id, sender_name: m.senderName || (isMe ? "Anda" : defaultTarget.name), content: formatCleanChatText(m.text) }),
-                              style: actionPillStyle("#b91c1c"),
-                              children: (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.3, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("polyline", { points: "9 17 4 12 9 7" }), (0, a.jsx)("path", { d: "M20 18v-2a4 4 0 0 0-4-4H4" })] })
-                            }),
-                            (0, a.jsx)("button", {
-                              type: "button",
-                              title: "Teruskan pesan ke rekan",
-                              onClick: () => { setForwardMsg({ id: m.id, text: formatCleanChatText(m.text) }); setForwardSearch(""); },
-                              style: actionPillStyle("#b45309"),
-                              children: (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.3, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("polyline", { points: "15 17 20 12 15 7" }), (0, a.jsx)("path", { d: "M4 18v-2a4 4 0 0 1 4-4h12" })] })
-                            }),
-                            !String(m.id).startsWith('sys-') && !String(m.id).startsWith('temp-') && (0, a.jsx)("button", {
-                              type: "button",
-                              title: m.is_pinned ? "Lepas sematan pesan" : "Sematkan pesan",
-                              onClick: () => handlePinQuickMsg(m),
-                              style: actionPillStyle(m.is_pinned ? "#d97706" : "var(--cas-text-secondary, #475569)"),
-                              children: (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.3, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("line", { x1: "12", y1: "17", x2: "12", y2: "22" }), (0, a.jsx)("path", { d: "M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z" })] })
-                            }),
-                            (0, a.jsx)("button", {
-                              type: "button",
-                              title: "Salin pesan",
-                              onClick: () => {
-                                try { navigator?.clipboard?.writeText(String(formatCleanChatText(m.text) || "")); } catch {}
-                                if (typeof window !== "undefined" && window.casShowCenterAlert) {
-                                  window.casShowCenterAlert("Pesan disalin ke papan klip", "success");
-                                }
-                              },
-                              style: actionPillStyle("var(--cas-text-secondary, #475569)"),
-                              children: (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.3, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("rect", { x: "9", y: "9", width: "13", height: "13", rx: "2", ry: "2" }), (0, a.jsx)("path", { d: "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" })] })
-                            }),
-                            canModify && (0, a.jsx)("button", {
-                              type: "button",
-                              title: "Edit pesan",
-                              onClick: () => {
-                                setEditingMsg({ id: m.id, text: m.text });
-                                setInputVal(m.text);
-                                setReplyTo(null);
-                              },
-                              style: actionPillStyle("#d97706"),
-                              children: (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.3, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("path", { d: "M12 20h9" }), (0, a.jsx)("path", { d: "M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" })] })
-                            }),
-                            (canModify || Number(defaultTarget.id) === -1) && !String(m.id).startsWith('sys-') && (0, a.jsx)("button", {
-                              type: "button",
-                              title: "Hapus pesan",
-                              onClick: () => setConfirmDeleteId(m.id),
-                              style: actionPillStyle("#ef4444"),
-                              children: (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.3, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("polyline", { points: "3 6 5 6 21 6" }), (0, a.jsx)("path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" })] })
-                            })
+                            (0, a.jsx)("button", { type: "button", title: "Balas", className: "cas-msg-act-btn", onClick: () => setReplyTo({ id: m.id, sender_name: m.senderName || (isMe ? "Anda" : defaultTarget.name), content: formatCleanChatText(m.text) }), children: (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("polyline", { points: "9 17 4 12 9 7" }), (0, a.jsx)("path", { d: "M20 18v-2a4 4 0 0 0-4-4H4" })] }) }),
+                            (0, a.jsx)("button", { type: "button", title: "Teruskan", className: "cas-msg-act-btn", onClick: () => { setForwardMsg({ id: m.id, text: formatCleanChatText(m.text) }); setForwardSearch(""); }, children: (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("polyline", { points: "15 17 20 12 15 7" }), (0, a.jsx)("path", { d: "M4 18v-2a4 4 0 0 1 4-4h12" })] }) }),
+                            !String(m.id).startsWith("sys-") && !String(m.id).startsWith("temp-") && (0, a.jsx)("button", { type: "button", title: m.is_pinned ? "Lepas sematan" : "Sematkan", className: "cas-msg-act-btn", onClick: () => handlePinQuickMsg(m), children: (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("line", { x1: "12", y1: "17", x2: "12", y2: "22" }), (0, a.jsx)("path", { d: "M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z" })] }) }),
+                            (0, a.jsx)("button", { type: "button", title: "Salin", className: "cas-msg-act-btn", onClick: () => { try { navigator?.clipboard?.writeText(String(formatCleanChatText(m.text) || "")); } catch {} if (window.casShowCenterAlert) window.casShowCenterAlert("Pesan disalin", "success"); }, children: (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("rect", { x: "9", y: "9", width: "13", height: "13", rx: "2", ry: "2" }), (0, a.jsx)("path", { d: "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" })] }) }),
+                            canModify && (0, a.jsx)("button", { type: "button", title: "Edit", className: "cas-msg-act-btn", onClick: () => { setEditingMsg({ id: m.id, text: m.text }); setInputVal(m.text); setReplyTo(null); }, children: (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("path", { d: "M12 20h9" }), (0, a.jsx)("path", { d: "M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" })] }) }),
+                            (canModify || Number(defaultTarget.id) === -1) && !String(m.id).startsWith("sys-") && (0, a.jsx)("button", { type: "button", title: "Hapus", className: "cas-msg-act-btn", onClick: () => setConfirmDeleteId(m.id), children: (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("polyline", { points: "3 6 5 6 21 6" }), (0, a.jsx)("path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" })] }) })
                           ]
                         })
                       ]
@@ -3620,61 +3945,71 @@ function TacticalMessengerWidget() {
               }),
 
               editingMsg && (0, a.jsxs)("div", {
-                style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", padding: "0.4rem 0.75rem", background: "rgba(245,158,11,0.12)", borderTop: "1px solid rgba(245,158,11,0.35)", borderLeft: "3px solid #f59e0b", fontSize: "0.72rem" },
+                style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", padding: "0.38rem 0.75rem", background: "rgba(217,119,6,0.12)", borderTop: "1px solid rgba(217,119,6,0.3)", borderLeft: "3px solid #d97706", fontSize: "0.71rem" },
                 children: [
                   (0, a.jsxs)("div", { style: { minWidth: 0, flex: 1 }, children: [
-                    (0, a.jsx)("div", { style: { fontWeight: 800, color: "#d97706" }, children: "Mode Edit Pesan" }),
+                    (0, a.jsx)("div", { style: { fontWeight: 800, color: "#d97706" }, children: "Edit Pesan" }),
                     (0, a.jsx)("div", { style: { color: "var(--cas-text-secondary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: editingMsg.text })
                   ]}),
-                  (0, a.jsx)("button", {
-                    type: "button",
-                    onClick: () => { setEditingMsg(null); setInputVal(""); },
-                    style: { background: "none", border: "none", color: "#d97706", cursor: "pointer", fontWeight: 800, fontSize: "0.74rem" },
-                    children: "Batal"
-                  })
+                  (0, a.jsx)("button", { type: "button", onClick: () => { setEditingMsg(null); setInputVal(""); }, style: { background: "none", border: "none", color: "#d97706", cursor: "pointer", fontWeight: 800, fontSize: "0.72rem" }, children: "Batal" })
                 ]
               }),
 
               replyTo && (0, a.jsxs)("div", {
-                style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", padding: "0.4rem 0.75rem", background: "var(--cas-surface-subtle)", borderTop: "1px solid var(--cas-border)", borderLeft: "3px solid #b91c1c", fontSize: "0.72rem" },
+                style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", padding: "0.38rem 0.75rem", background: "var(--cas-surface-subtle)", borderTop: "1px solid var(--cas-border)", borderLeft: "3px solid #b91c1c", fontSize: "0.71rem" },
                 children: [
                   (0, a.jsxs)("div", { style: { minWidth: 0, flex: 1 }, children: [
                     (0, a.jsx)("div", { style: { fontWeight: 800, color: "#b91c1c" }, children: `Membalas ${replyTo.sender_name}` }),
                     (0, a.jsx)("div", { style: { color: "var(--cas-text-secondary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: replyTo.content })
                   ]}),
-                  (0, a.jsx)("button", { type: "button", onClick: () => setReplyTo(null), style: { background: "none", border: "none", color: "var(--cas-text-muted)", cursor: "pointer", fontWeight: 800, fontSize: "0.9rem" }, children: "×" })
+                  (0, a.jsx)("button", { type: "button", onClick: () => setReplyTo(null), style: { background: "none", border: "none", color: "var(--cas-text-muted)", cursor: "pointer", fontWeight: 800, fontSize: "0.95rem" }, children: "×" })
                 ]
               }),
 
-              (0, a.jsxs)("div", {
-                style: { padding: "0.55rem 0.75rem", background: "var(--cas-card-bg)", borderTop: "1px solid var(--cas-border)", display: "flex", gap: "0.45rem", alignItems: "flex-end" },
+              attachedFile && (0, a.jsxs)("div", {
+                style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", padding: "0.38rem 0.75rem", background: "var(--cas-surface-subtle)", borderTop: "1px solid var(--cas-border)", fontSize: "0.72rem" },
                 children: [
+                  (0, a.jsx)("span", { style: { color: "#b91c1c", fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: `📎 ${attachedFile.name}` }),
+                  (0, a.jsx)("button", { type: "button", onClick: () => setAttachedFile(null), style: { background: "none", border: "none", color: "#dc2626", cursor: "pointer", fontWeight: 800 }, children: "×" })
+                ]
+              }),
+
+              /* COMPOSER */
+              (0, a.jsxs)("div", {
+                style: { padding: "0.52rem 0.7rem", background: "var(--cas-card-bg)", borderTop: "1px solid var(--cas-border)", display: "flex", gap: "0.42rem", alignItems: "flex-end" },
+                children: [
+                  (0, a.jsx)("input", { ref: fileInputRef, type: "file", accept: "image/*,.pdf,.doc,.docx,.xls,.xlsx", onChange: handleWidgetFileChange, style: { display: "none" } }),
+                  (0, a.jsx)("button", {
+                    type: "button",
+                    title: "Lampirkan Gambar / Dokumen (maks. 5 MB)",
+                    onClick: () => fileInputRef.current?.click(),
+                    className: "cas-notif-act-icon",
+                    style: { width: 34, height: 34, flexShrink: 0 },
+                    children: (0, a.jsx)("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.1, strokeLinecap: "round", strokeLinejoin: "round", children: (0, a.jsx)("path", { d: "m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" }) })
+                  }),
                   (0, a.jsx)("textarea", {
                     rows: 1,
                     value: inputVal,
                     onChange: ev => {
                       setInputVal(ev.target.value);
-                      try {
-                        ev.target.style.height = "auto";
-                        ev.target.style.height = Math.min(ev.target.scrollHeight, 108) + "px";
-                      } catch {}
+                      try { ev.target.style.height = "auto"; ev.target.style.height = Math.min(ev.target.scrollHeight, 96) + "px"; } catch {}
                     },
                     onKeyDown: ev => {
-                      if (ev.key === 'Enter' && !ev.shiftKey) {
+                      if (ev.key === "Enter" && !ev.shiftKey) {
                         ev.preventDefault();
                         handleSend();
                         try { ev.target.style.height = "auto"; } catch {}
                       }
                     },
-                    placeholder: editingMsg ? "Edit pesan..." : "Tulis pesan... (Shift+Enter baris baru)",
-                    style: { flex: 1, background: "var(--cas-surface-subtle)", border: editingMsg ? "1.5px solid #f59e0b" : "1px solid var(--cas-border-strong)", borderRadius: "10px", padding: "0.48rem 0.85rem", color: "var(--cas-text-primary)", fontSize: "0.82rem", lineHeight: 1.45, outline: "none", resize: "none", maxHeight: "108px", overflowY: "auto", fontFamily: "inherit" }
+                    placeholder: editingMsg ? "Edit pesan..." : "Tulis pesan...",
+                    style: { flex: 1, background: "var(--cas-surface-subtle)", border: editingMsg ? "1.5px solid #d97706" : "1px solid var(--cas-border-strong)", borderRadius: 10, padding: "0.46rem 0.78rem", color: "var(--cas-text-primary)", fontSize: "0.81rem", lineHeight: 1.45, outline: "none", resize: "none", maxHeight: "96px", overflowY: "auto", fontFamily: "inherit" }
                   }),
                   (0, a.jsx)("button", {
                     type: "button",
-                    disabled: sending,
+                    disabled: sending || (!inputVal.trim() && !attachedFile),
                     onClick: () => handleSend(),
-                    style: { width: "36px", height: "36px", borderRadius: "50%", background: editingMsg ? "#f59e0b" : "#b91c1c", border: "none", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0, boxShadow: "0 2px 8px rgba(185, 28, 28, 0.28)" },
-                    children: (0, a.jsx)("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("line", { x1: "22", y1: "2", x2: "11", y2: "13" }), (0, a.jsx)("polygon", { points: "22 2 15 22 11 13 2 9 22 2" })] })
+                    style: { width: "36px", height: "36px", borderRadius: "50%", background: editingMsg ? "#d97706" : (inputVal.trim() || attachedFile) ? "#b91c1c" : "var(--cas-border-strong)", border: "none", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: (inputVal.trim() || attachedFile) ? "pointer" : "default", flexShrink: 0 },
+                    children: (0, a.jsxs)("svg", { width: 15, height: 15, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("line", { x1: "22", y1: "2", x2: "11", y2: "13" }), (0, a.jsx)("polygon", { points: "22 2 15 22 11 13 2 9 22 2" })] })
                   })
                 ]
               })
@@ -3683,59 +4018,29 @@ function TacticalMessengerWidget() {
         ]
       }),
 
-      /* TOMBOL FLOATING LAUNCHER DENGAN IKON SVG VEKTOR MURNI (IDENTIK PC & HP) */
+      /* FLOATING LAUNCHER WITH ALWAYS-LIVE SYNCED UNREAD BADGE */
       (0, a.jsxs)("button", {
         type: "button",
         className: "cas-floating-chat-launcher",
-        onClick: () => setIsOpen(prev => !prev),
-        title: "Obrolan Cepat & Koordinasi Personel CAS",
-        "aria-label": "Obrolan Cepat",
-        style: {
-          width: "54px",
-          height: "54px",
-          minWidth: "54px",
-          minHeight: "54px",
-          borderRadius: "9999px",
-          padding: 0,
-          background: "linear-gradient(145deg, #18191e 0%, #0a0a0c 100%)",
-          border: "2px solid #ca8a04",
-          boxShadow: "0 8px 24px rgba(10, 10, 12, 0.34), 0 2px 6px rgba(10, 10, 12, 0.2)",
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          color: "#ffffff",
-          cursor: "pointer",
-          position: "relative",
-          outline: "none"
+        onClick: () => {
+          setIsOpen(prev => {
+            const next = !prev;
+            if (next) {
+              if (casChatUnreadTotal > 0 || !activeTarget) {
+                setViewMode("chat");
+                setChatSubView("list");
+              }
+              hub.refresh();
+            }
+            return next;
+          });
         },
+        title: casChatUnreadTotal > 0 ? `Obrolan Cepat (${casChatUnreadTotal} pesan belum dibaca)` : "Obrolan Cepat & Koordinasi Personel CAS",
+        "aria-label": "Obrolan Cepat",
+        style: { width: "54px", height: "54px", minWidth: "54px", minHeight: "54px", borderRadius: "9999px", padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#ffffff", cursor: "pointer", position: "relative", outline: "none" },
         children: [
-          isOpen ? (0, a.jsxs)("svg", {
-            width: 24,
-            height: 24,
-            viewBox: "0 0 24 24",
-            fill: "none",
-            stroke: "#ffffff",
-            strokeWidth: 2.5,
-            strokeLinecap: "round",
-            strokeLinejoin: "round",
-            children: [
-              (0, a.jsx)("line", { x1: "18", y1: "6", x2: "6", y2: "18" }),
-              (0, a.jsx)("line", { x1: "6", y1: "6", x2: "18", y2: "18" })
-            ]
-          }) : (0, a.jsxs)("svg", {
-            width: 25,
-            height: 25,
-            viewBox: "0 0 24 24",
-            fill: "none",
-            stroke: "#ffffff",
-            strokeWidth: 2.15,
-            strokeLinecap: "round",
-            strokeLinejoin: "round",
-            children: [
-              (0, a.jsx)("path", { d: "M14 9a2 2 0 0 1-2 2H6l-4 4V4c0-1.1.9-2 2-2h8a2 2 0 0 1 2 2v5Z" }),
-              (0, a.jsx)("path", { d: "M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1" })
-            ]
-          }),
+          isOpen ? (0, a.jsxs)("svg", { width: 23, height: 23, viewBox: "0 0 24 24", fill: "none", stroke: "#ffffff", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("line", { x1: "18", y1: "6", x2: "6", y2: "18" }), (0, a.jsx)("line", { x1: "6", y1: "6", x2: "18", y2: "18" })] })
+            : (0, a.jsxs)("svg", { width: 24, height: 24, viewBox: "0 0 24 24", fill: "none", stroke: "#ffffff", strokeWidth: 2.15, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("path", { d: "M14 9a2 2 0 0 1-2 2H6l-4 4V4c0-1.1.9-2 2-2h8a2 2 0 0 1 2 2v5Z" }), (0, a.jsx)("path", { d: "M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1" })] }),
           !isOpen && casChatUnreadTotal > 0 && (0, a.jsx)("span", {
             className: "cas-floating-chat-unread",
             title: `${casChatUnreadTotal} pesan belum dibaca`,
@@ -3743,14 +4048,13 @@ function TacticalMessengerWidget() {
               ? (0, a.jsxs)("span", { className: "cas-n9", children: ["9", (0, a.jsx)("sup", { className: "cas-n9-plus", children: "+" })] })
               : casChatUnreadTotal
           }),
-          !isOpen && (0, a.jsx)("span", {
-            className: "cas-floating-chat-dot"
-          })
+          !isOpen && (0, a.jsx)("span", { className: "cas-floating-chat-dot" })
         ]
       })
     ]
   });
 }
+
 
 var D=e.i(81539),B=e.i(73670);
 function CasCommandPalette({sections:secs,pathname:curPath}){
@@ -4222,1457 +4526,1023 @@ function CasCoserseFullPage({user:curUser,isReadOnly}){
   },[curUser?.id,curUser?.username,isReadOnly]);
   return(0,a.jsx)("div",{className:"cs-shell",children:(0,a.jsx)("div",{ref:rootRef,id:"coserse-root"})});
 }
-function CasObrolanFullPage({user:curUser,searchStr}){
-  const router=(0,r.useRouter)();
-  const sp=new URLSearchParams(searchStr||"");
-  const initPartner=sp.get("partner")?Number(sp.get("partner")):-1;
-  const[convs,setConvs]=(0,t.useState)([]);
-  const[selectedId,setSelectedId]=(0,t.useState)(isNaN(initPartner)?-1:initPartner);
-  const[partner,setPartner]=(0,t.useState)(null);
-  const[messages,setMessages]=(0,t.useState)([]);
-  const[loadingConvs,setLoadingConvs]=(0,t.useState)(!0);
-  const[loadingThread,setLoadingThread]=(0,t.useState)(!1);
-  const[searchQ,setSearchQ]=(0,t.useState)("");
-  const[convFilter,setConvFilter]=(0,t.useState)("all");
-  const[sidebarMode,setSidebarMode]=(0,t.useState)("chats");
-  const[dirResults,setDirResults]=(0,t.useState)([]);
-  const[loadingDir,setLoadingDir]=(0,t.useState)(!1);
-  const[msgText,setMsgText]=(0,t.useState)("");
-  const[sending,setSending]=(0,t.useState)(!1);
-  const[replyToMessage,setReplyToMessage]=(0,t.useState)(null);
-  const[localReactions,setLocalReactions]=(0,t.useState)({});
-  const[hoveredMsgId,setHoveredMsgId]=(0,t.useState)(null);
-  const[copyToast,setCopyToast]=(0,t.useState)("");
-  const[showEmojiPicker,setShowEmojiPicker]=(0,t.useState)(!1);
-  const[attachedFile,setAttachedFile]=(0,t.useState)(null);
-  const[threadSearchOpen,setThreadSearchOpen]=(0,t.useState)(!1);
-  const[threadSearchQ,setThreadSearchQ]=(0,t.useState)("");
-  const[infoDrawerOpen,setInfoDrawerOpen]=(0,t.useState)(!1);
-  const[newMsgModalOpen,setNewMsgModalOpen]=(0,t.useState)(!1);
-  const[newMsgSearch,setNewMsgSearch]=(0,t.useState)("");
-  const[newMsgUsers,setNewMsgUsers]=(0,t.useState)([]);
-  const[editingMessage,setEditingMessage]=(0,t.useState)(null);
-  const[deletingMessage,setDeletingMessage]=(0,t.useState)(null);
-  const[forwardingMessage,setForwardingMessage]=(0,t.useState)(null);
-  const[forwardSearch,setForwardSearch]=(0,t.useState)("");
-  const[forwardUsers,setForwardUsers]=(0,t.useState)([]);
-  const[isMobileView,setIsMobileView]=(0,t.useState)(typeof window!=="undefined"?window.innerWidth<768:!1);
-  const[mobileShowThread,setMobileShowThread]=(0,t.useState)(Boolean(sp.get("partner")));
-  const endRef=(0,t.useRef)(null);
-  const msgScrollRef=(0,t.useRef)(null);
-  const activePidRef=(0,t.useRef)(selectedId);
-  activePidRef.current=selectedId;
-  const shouldScrollToBottomRef=(0,t.useRef)(!0);
-  const isNearBottomRef=(0,t.useRef)(!0);
-  const lastTailIdRef=(0,t.useRef)(null);
-  const fileInputRef=(0,t.useRef)(null);
-  const msgInputRef=(0,t.useRef)(null);
+/* WAVE 18 PART 3: CasObrolanFullPage — Unified Hub Sync, Zero Bugs, Lightbox, Quick Replies, Truthful Ticks, Reserse Obsidian */
+function CasObrolanFullPage({ user: curUser, searchStr }) {
+  const router = (0, r.useRouter)();
+  const sp = new URLSearchParams(searchStr || "");
+  const initPartner = sp.get("partner") ? Number(sp.get("partner")) : -1;
+  const { convs, loadingConvs, unreadChatCount, hub } = useCasRealtimeHub(curUser);
+  const [selectedId, setSelectedId] = (0, t.useState)(isNaN(initPartner) ? -1 : initPartner);
+  const [partner, setPartner] = (0, t.useState)(null);
+  const [messages, setMessages] = (0, t.useState)([]);
+  const [loadingThread, setLoadingThread] = (0, t.useState)(false);
+  const [searchQ, setSearchQ] = (0, t.useState)("");
+  const [convFilter, setConvFilter] = (0, t.useState)("all");
+  const [sidebarMode, setSidebarMode] = (0, t.useState)("chats");
+  const [dirResults, setDirResults] = (0, t.useState)([]);
+  const [loadingDir, setLoadingDir] = (0, t.useState)(false);
+  const [msgText, setMsgText] = (0, t.useState)("");
+  const [sending, setSending] = (0, t.useState)(false);
+  const [replyToMessage, setReplyToMessage] = (0, t.useState)(null);
+  const [hoveredMsgId, setHoveredMsgId] = (0, t.useState)(null);
+  const [touchedMsgId, setTouchedMsgId] = (0, t.useState)(null);
+  const [showEmojiPicker, setShowEmojiPicker] = (0, t.useState)(false);
+  const [showQuickReplies, setShowQuickReplies] = (0, t.useState)(false);
+  const [attachedFile, setAttachedFile] = (0, t.useState)(null);
+  const [lightboxImg, setLightboxImg] = (0, t.useState)(null);
+  const [threadSearchOpen, setThreadSearchOpen] = (0, t.useState)(false);
+  const [threadSearchQ, setThreadSearchQ] = (0, t.useState)("");
+  const [infoDrawerOpen, setInfoDrawerOpen] = (0, t.useState)(false);
+  const [newMsgModalOpen, setNewMsgModalOpen] = (0, t.useState)(false);
+  const [newMsgSearch, setNewMsgSearch] = (0, t.useState)("");
+  const [newMsgUsers, setNewMsgUsers] = (0, t.useState)([]);
+  const [editingMessage, setEditingMessage] = (0, t.useState)(null);
+  const [deletingMessage, setDeletingMessage] = (0, t.useState)(null);
+  const [forwardingMessage, setForwardingMessage] = (0, t.useState)(null);
+  const [forwardSearch, setForwardSearch] = (0, t.useState)("");
+  const [forwardUsers, setForwardUsers] = (0, t.useState)([]);
+  const [showScrollDown, setShowScrollDown] = (0, t.useState)(false);
+  const [isMobileView, setIsMobileView] = (0, t.useState)(typeof window !== "undefined" ? window.innerWidth < 768 : false);
+  const [mobileShowThread, setMobileShowThread] = (0, t.useState)(Boolean(sp.get("partner")));
+  const endRef = (0, t.useRef)(null);
+  const msgScrollRef = (0, t.useRef)(null);
+  const activePidRef = (0, t.useRef)(selectedId);
+  activePidRef.current = selectedId;
+  const shouldScrollToBottomRef = (0, t.useRef)(true);
+  const isNearBottomRef = (0, t.useRef)(true);
+  const lastTailIdRef = (0, t.useRef)(null);
+  const fileInputRef = (0, t.useRef)(null);
+  const msgInputRef = (0, t.useRef)(null);
 
-  (0,t.useEffect)(()=>{
-    if(typeof window==="undefined")return;
-    const onResize=()=>setIsMobileView(window.innerWidth<768);
-    window.addEventListener("resize",onResize);
-    return()=>window.removeEventListener("resize",onResize);
-  },[]);
+  (0, t.useEffect)(() => {
+    if (typeof window === "undefined") return;
+    const onResize = () => setIsMobileView(window.innerWidth < 768);
+    const onEsc = ev => {
+      if (ev.key === "Escape") {
+        setLightboxImg(null);
+        setForwardingMessage(null);
+        setDeletingMessage(null);
+        setNewMsgModalOpen(false);
+        setThreadSearchOpen(false);
+      }
+    };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("keydown", onEsc);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("keydown", onEsc);
+    };
+  }, []);
 
-  const fetchConvs=(0,t.useCallback)(async()=>{
-    try{
-      const res=await M.apiAuth.get("/bdb/jukrah/messages/conversations");
-      setConvs(Array.isArray(res.data?.data)?res.data.data:[]);
-    }catch{}finally{setLoadingConvs(!1);}
-  },[]);
+  (0, t.useEffect)(() => {
+    hub.refresh({ force: true });
+  }, []);
 
-  const fetchThread=(0,t.useCallback)(async(pid,isPoll=!1)=>{
-    if(!isPoll)setLoadingThread(!0);
-    try{
-      const res=await M.apiAuth.get(`/bdb/jukrah/messages/thread/${pid}`);
-      if(Number(activePidRef.current)!==Number(pid))return;
-      const rawList=Array.isArray(res.data?.data)?res.data.data:[];
-      const newTail=rawList.length?String(rawList[rawList.length-1]?.id??""):null;
-      if(!isPoll){
-        shouldScrollToBottomRef.current=!0;
-        lastTailIdRef.current=newTail;
-      }else{
-        const tailChanged=newTail!==null&&newTail!==lastTailIdRef.current;
-        if(tailChanged){
-          const scEl=msgScrollRef.current;
-          const nearBottom=!scEl||(scEl.scrollHeight-scEl.scrollTop-scEl.clientHeight<140)||isNearBottomRef.current;
-          if(nearBottom)shouldScrollToBottomRef.current=!0;
-          lastTailIdRef.current=newTail;
+  const fetchThread = (0, t.useCallback)(async (pid, isPoll = false) => {
+    if (!isPoll) setLoadingThread(true);
+    try {
+      const res = await M.apiAuth.get(`/bdb/jukrah/messages/thread/${pid}`);
+      if (Number(activePidRef.current) !== Number(pid)) return;
+      const rawList = Array.isArray(res.data?.data) ? res.data.data : [];
+      const newTail = rawList.length ? String(rawList[rawList.length - 1]?.id ?? "") : null;
+      if (!isPoll) {
+        shouldScrollToBottomRef.current = true;
+        lastTailIdRef.current = newTail;
+      } else {
+        const tailChanged = newTail !== null && newTail !== lastTailIdRef.current;
+        if (tailChanged) {
+          const scEl = msgScrollRef.current;
+          const nearBottom = !scEl || (scEl.scrollHeight - scEl.scrollTop - scEl.clientHeight < 150) || isNearBottomRef.current;
+          if (nearBottom) shouldScrollToBottomRef.current = true;
+          lastTailIdRef.current = newTail;
         }
       }
-      setMessages(prev=>{
-        if(prev.length===rawList.length&&prev.every((p,idx)=>{
-          const n=rawList[idx];
-          return n&&String(p.id)===String(n.id)&&Boolean(p.is_edited)===Boolean(n.is_edited)&&Boolean(p.is_pinned)===Boolean(n.is_pinned)&&String(p.content||"")===String(n.content||"")&&JSON.stringify(p.reactions||{})===JSON.stringify(n.reactions||{});
-        }))return prev;
+      setMessages(prev => {
+        if (prev.length === rawList.length && prev.every((p, idx) => {
+          const n = rawList[idx];
+          return n
+            && String(p.id) === String(n.id)
+            && Boolean(p.is_read) === Boolean(n.is_read)
+            && Boolean(p.is_edited) === Boolean(n.is_edited)
+            && Boolean(p.is_pinned) === Boolean(n.is_pinned)
+            && String(p.content || "") === String(n.content || "")
+            && JSON.stringify(p.reactions || {}) === JSON.stringify(n.reactions || {});
+        })) return prev;
         return rawList;
       });
-      if(res.data?.partner)setPartner(res.data.partner);
-      if(!isPoll||rawList.some(m=>!m.is_mine&&!m.is_read)){
-        try{window.dispatchEvent(new Event("cas-notif-updated"))}catch{}
-      }
-    }catch{}finally{if(!isPoll)setLoadingThread(!1);}
-  },[]);
+      if (res.data?.partner) setPartner(res.data.partner);
+      // Immediately clear unread in unified hub (Sidebar, Floating Widget, Bell, Ticker, Notifikasi Page!)
+      hub.markThreadRead(pid, false);
+    } catch {} finally {
+      if (!isPoll) setLoadingThread(false);
+    }
+  }, [hub]);
 
-  (0,t.useEffect)(()=>{fetchConvs();const iv=setInterval(fetchConvs,20000);return()=>clearInterval(iv);},[fetchConvs]);
-  (0,t.useEffect)(()=>{
-    if(sp.get("partner")){
-      const p=Number(sp.get("partner"));
-      if(!isNaN(p)){
-        if(p!==selectedId)setSelectedId(p);
-        setMobileShowThread(!0);
+  (0, t.useEffect)(() => {
+    if (sp.get("partner")) {
+      const p = Number(sp.get("partner"));
+      if (!isNaN(p)) {
+        if (p !== selectedId) setSelectedId(p);
+        setMobileShowThread(true);
       }
     }
-  },[searchStr]);
-  (0,t.useEffect)(()=>{
-    shouldScrollToBottomRef.current=!0;
-    isNearBottomRef.current=!0;
-    lastTailIdRef.current=null;
+  }, [searchStr]);
+
+  (0, t.useEffect)(() => {
+    shouldScrollToBottomRef.current = true;
+    isNearBottomRef.current = true;
+    setShowScrollDown(false);
+    lastTailIdRef.current = null;
     setMessages([]);
-    fetchThread(selectedId,!1);
+    hub.markThreadRead(selectedId, false);
+    fetchThread(selectedId, false);
     setReplyToMessage(null);
+    setEditingMessage(null);
     setThreadSearchQ("");
-    try{
-      document.querySelector(".cms-main")?.scrollTo({top:0});
-      window.scrollTo(0,0);
-    }catch{}
-    const iv=setInterval(()=>fetchThread(selectedId,!0),12000);
-    return()=>clearInterval(iv);
-  },[selectedId,fetchThread]);
-  (0,t.useEffect)(()=>{
-    try{
-      if(shouldScrollToBottomRef.current&&msgScrollRef.current&&messages.length>0){
-        msgScrollRef.current.scrollTop=msgScrollRef.current.scrollHeight;
-        shouldScrollToBottomRef.current=!1;
-        isNearBottomRef.current=!0;
+    try {
+      document.querySelector(".cms-main")?.scrollTo({ top: 0 });
+      window.scrollTo(0, 0);
+    } catch {}
+    const iv = setInterval(() => {
+      if (typeof document === "undefined" || !document.hidden) {
+        fetchThread(selectedId, true);
       }
-    }catch{}
-  },[messages]);
+    }, 9000);
+    return () => clearInterval(iv);
+  }, [selectedId, fetchThread, hub]);
 
-  const selfIdNum=Number(curUser?.id||curUser?.user_id||0);
-
-  (0,t.useEffect)(()=>{
-    if(sidebarMode!=="contacts")return;
-    setLoadingDir(!0);
-    const timer=setTimeout(async()=>{
-      try{
-        const res=await M.apiAuth.get("/bdb/jukrah/network/users",{params:{search:searchQ.trim()||void 0,limit:36}});
-        const raw=Array.isArray(res.data?.data)?res.data.data:[];
-        setDirResults(raw.filter(u=>Number(u.id)!==selfIdNum));
-      }catch{setDirResults([]);}finally{setLoadingDir(!1);}
-    },180);
-    return()=>clearTimeout(timer);
-  },[sidebarMode,searchQ,selfIdNum]);
-
-  (0,t.useEffect)(()=>{
-    if(!newMsgModalOpen)return;
-    const timer=setTimeout(async()=>{
-      try{
-        const res=await M.apiAuth.get("/bdb/jukrah/network/users",{params:{search:newMsgSearch.trim()||void 0,limit:30}});
-        const raw=Array.isArray(res.data?.data)?res.data.data:[];
-        setNewMsgUsers(raw.filter(u=>Number(u.id)!==selfIdNum));
-      }catch{setNewMsgUsers([]);}
-    },180);
-    return()=>clearTimeout(timer);
-  },[newMsgModalOpen,newMsgSearch,selfIdNum]);
-
-  (0,t.useEffect)(()=>{
-    if(!forwardingMessage)return;
-    const timer=setTimeout(async()=>{
-      try{
-        const res=await M.apiAuth.get("/bdb/jukrah/network/users",{params:{search:forwardSearch.trim()||void 0,limit:24}});
-        setForwardUsers(Array.isArray(res.data?.data)?res.data.data:[]);
-      }catch{setForwardUsers([]);}
-    },180);
-    return()=>clearTimeout(timer);
-  },[forwardingMessage,forwardSearch]);
-
-  const handleTogglePinMessage=async(msgObj)=>{
-    if(!msgObj||!msgObj.id)return;
-    const nextPinned=!msgObj.is_pinned;
-    setMessages(prev=>prev.map(item=>Number(item.id)===Number(msgObj.id)?{...item,is_pinned:nextPinned}:item));
-    try{
-      const res=await M.apiAuth.post(`/bdb/jukrah/messages/${msgObj.id}/pin`,{});
-      const srvPinned=res.data?.data?.is_pinned!==void 0?Boolean(res.data.data.is_pinned):nextPinned;
-      setMessages(prev=>prev.map(item=>Number(item.id)===Number(msgObj.id)?{...item,is_pinned:srvPinned}:item));
-      if(typeof window!=="undefined"&&window.casShowCenterAlert){
-        window.casShowCenterAlert(srvPinned?"Pesan berhasil disematkan.":"Sematan pesan dilepas.","success");
+  (0, t.useEffect)(() => {
+    try {
+      if (shouldScrollToBottomRef.current && msgScrollRef.current && messages.length > 0) {
+        msgScrollRef.current.scrollTop = msgScrollRef.current.scrollHeight;
+        shouldScrollToBottomRef.current = false;
+        isNearBottomRef.current = true;
+        setShowScrollDown(false);
       }
-    }catch{
-      if(typeof window!=="undefined"&&window.casShowCenterAlert){
-        window.casShowCenterAlert(nextPinned?"Pesan berhasil disematkan.":"Sematan pesan dilepas.","success");
-      }
-    }
+    } catch {}
+  }, [messages]);
+
+  const selfIdNum = Number(curUser?.id || curUser?.user_id || 0);
+
+  (0, t.useEffect)(() => {
+    if (sidebarMode !== "contacts") return;
+    setLoadingDir(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await M.apiAuth.get("/bdb/jukrah/network/users", { params: { search: searchQ.trim() || void 0, limit: 36 } });
+        const raw = Array.isArray(res.data?.data) ? res.data.data : [];
+        setDirResults(raw.filter(u => Number(u.id) !== selfIdNum));
+      } catch { setDirResults([]); } finally { setLoadingDir(false); }
+    }, 170);
+    return () => clearTimeout(timer);
+  }, [sidebarMode, searchQ, selfIdNum]);
+
+  (0, t.useEffect)(() => {
+    if (!newMsgModalOpen) return;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await M.apiAuth.get("/bdb/jukrah/network/users", { params: { search: newMsgSearch.trim() || void 0, limit: 30 } });
+        const raw = Array.isArray(res.data?.data) ? res.data.data : [];
+        setNewMsgUsers(raw.filter(u => Number(u.id) !== selfIdNum));
+      } catch { setNewMsgUsers([]); }
+    }, 170);
+    return () => clearTimeout(timer);
+  }, [newMsgModalOpen, newMsgSearch, selfIdNum]);
+
+  (0, t.useEffect)(() => {
+    if (!forwardingMessage) return;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await M.apiAuth.get("/bdb/jukrah/network/users", { params: { search: forwardSearch.trim() || void 0, limit: 24 } });
+        setForwardUsers(Array.isArray(res.data?.data) ? res.data.data : []);
+      } catch { setForwardUsers([]); }
+    }, 170);
+    return () => clearTimeout(timer);
+  }, [forwardingMessage, forwardSearch]);
+
+  const handleTogglePinMessage = async (msgObj) => {
+    if (!msgObj || !msgObj.id) return;
+    const nextPinned = !msgObj.is_pinned;
+    setMessages(prev => prev.map(item => Number(item.id) === Number(msgObj.id) ? { ...item, is_pinned: nextPinned } : item));
+    try {
+      const res = await M.apiAuth.post(`/bdb/jukrah/messages/${msgObj.id}/pin`, {});
+      const srvPinned = res.data?.data?.is_pinned !== void 0 ? Boolean(res.data.data.is_pinned) : nextPinned;
+      setMessages(prev => prev.map(item => Number(item.id) === Number(msgObj.id) ? { ...item, is_pinned: srvPinned } : item));
+      if (window.casShowCenterAlert) window.casShowCenterAlert(srvPinned ? "Pesan disematkan." : "Sematan pesan dilepas.", "success");
+    } catch {}
   };
 
-  const handleForwardMessageTo=async(target)=>{
-    if(!forwardingMessage||!target)return;
-    const rawContent=String(forwardingMessage.content||"").trim();
-    if(!rawContent)return;
-    try{
-      await M.apiAuth.post(`/bdb/jukrah/messages/${forwardingMessage.id}/forward`,{receiver_id:target.id});
-    }catch{
-      try{
-        await M.apiAuth.post("/bdb/jukrah/messages/send",{
-          receiver_id:target.id,
-          content:rawContent,
-          reply_to:{is_forwarded:!0,sender_name:"Pesan Diteruskan",content:rawContent.slice(0,140)}
+  const handleForwardMessageTo = async (target) => {
+    if (!forwardingMessage || !target) return;
+    const rawContent = String(forwardingMessage.content || "").trim();
+    if (!rawContent) return;
+    try {
+      await M.apiAuth.post(`/bdb/jukrah/messages/${forwardingMessage.id}/forward`, { receiver_id: target.id });
+    } catch {
+      try {
+        await M.apiAuth.post("/bdb/jukrah/messages/send", {
+          receiver_id: target.id,
+          content: rawContent,
+          reply_to: { is_forwarded: true, sender_name: "Pesan Diteruskan", content: rawContent.slice(0, 140) }
         });
-      }catch{}
+      } catch {
+        if (window.casShowCenterAlert) window.casShowCenterAlert("Gagal meneruskan pesan.", "error");
+        return;
+      }
     }
     setForwardingMessage(null);
     setForwardSearch("");
-    if(Number(target.id)===Number(selectedId)){
-      fetchThread(selectedId);
-    }
-    fetchConvs();
-    if(typeof window!=="undefined"&&window.casShowCenterAlert){
-      window.casShowCenterAlert("Pesan berhasil diteruskan ke "+formatChatCallsign(target),"success");
-    }
-    try{window.dispatchEvent(new Event("cas-notif-updated"))}catch{}
+    if (Number(target.id) === Number(selectedId)) fetchThread(selectedId, false);
+    hub.refresh({ force: true });
+    if (window.casShowCenterAlert) window.casShowCenterAlert("Pesan diteruskan ke " + formatChatCallsign(target), "success");
   };
 
-  const sendMessage=async(customText)=>{
-    const txt=(customText!==void 0?customText:msgText).trim();
-    if((!txt&&!attachedFile)||sending)return;
-    if(editingMessage&&customText===void 0){
-      setSending(!0);
-      try{
-        await M.apiAuth.post(`/bdb/jukrah/messages/${editingMessage.id}/edit`,{content:txt});
-        setMessages(prev=>prev.map(item=>Number(item.id)===Number(editingMessage.id)?{...item,content:txt,is_edited:!0}:item));
-        fetchConvs();
+  const sendMessage = async (customText) => {
+    const txt = (customText !== void 0 ? customText : msgText).trim();
+    if ((!txt && !attachedFile) || sending) return;
+    if (editingMessage && customText === void 0) {
+      setSending(true);
+      try {
+        await M.apiAuth.post(`/bdb/jukrah/messages/${editingMessage.id}/edit`, { content: txt });
+        setMessages(prev => prev.map(item => Number(item.id) === Number(editingMessage.id) ? { ...item, content: txt, is_edited: true } : item));
+        hub.refresh();
         setEditingMessage(null);
         setMsgText("");
-        if(typeof window!=="undefined"&&window.casShowCenterAlert){
-          window.casShowCenterAlert("✓ Pesan berhasil diperbarui","success");
-        }
-        try{window.dispatchEvent(new Event("cas-notif-updated"))}catch{}
-      }catch{
-        if(typeof window!=="undefined"&&window.casShowCenterAlert){
-          window.casShowCenterAlert("Gagal memperbarui pesan","error");
-        }
-      }finally{setSending(!1);}
+        if (window.casShowCenterAlert) window.casShowCenterAlert("Pesan diperbarui.", "success");
+      } catch {
+        if (window.casShowCenterAlert) window.casShowCenterAlert("Gagal memperbarui pesan.", "error");
+      } finally { setSending(false); }
       return;
     }
-    setSending(!0);
-    const currentReply=replyToMessage;
-    const currentFile=attachedFile;
-    if(customText===void 0)setMsgText("");
+    setSending(true);
+    const currentReply = replyToMessage;
+    const currentFile = attachedFile;
+    const finalText = txt || (currentFile ? `Lampiran: ${currentFile.name}` : "");
+    const tempId = "temp-" + Date.now();
+    if (customText === void 0) setMsgText("");
     setReplyToMessage(null);
     setAttachedFile(null);
-    setShowEmojiPicker(!1);
-    try{
-      const payload={
-        receiver_id:selectedId,
-        content:txt||(currentFile?`📎 Lampiran: ${currentFile.name}`:""),
-        attachment_url:currentFile?.dataUrl||null,
-        reply_to:currentReply?{id:currentReply.id,sender_name:currentReply.sender_name,content:currentReply.content}:null
+    setShowEmojiPicker(false);
+    setShowQuickReplies(false);
+    shouldScrollToBottomRef.current = true;
+    setMessages(prev => [...prev, {
+      id: tempId,
+      sender_id: selfIdNum,
+      receiver_id: selectedId,
+      is_mine: true,
+      content: finalText,
+      attachment_url: currentFile?.dataUrl || null,
+      attachment_name: currentFile?.name || null,
+      reply_to: currentReply ? { id: currentReply.id, sender_name: currentReply.sender_name, content: currentReply.content } : null,
+      reactions: {},
+      is_read: selectedId === -1,
+      is_edited: false,
+      is_pinned: false,
+      created_at: new Date().toISOString()
+    }]);
+    try {
+      const payload = {
+        receiver_id: selectedId,
+        content: finalText,
+        attachment_url: currentFile?.dataUrl || null,
+        attachment_name: currentFile?.name || null,
+        reply_to: currentReply ? { id: currentReply.id, sender_name: currentReply.sender_name, content: currentReply.content } : null
       };
-      const res=await M.apiAuth.post("/bdb/jukrah/messages/send",payload);
-      const sent=res.data?.data;
-      const aiRep=res.data?.ai_reply;
-      shouldScrollToBottomRef.current=!0;
-      lastTailIdRef.current=String((aiRep||sent)?.id??lastTailIdRef.current??"");
-      setMessages(prev=>{
-        const next=[...prev];
-        if(sent)next.push(sent);
-        if(aiRep)next.push(aiRep);
-        return next;
+      const res = await M.apiAuth.post("/bdb/jukrah/messages/send", payload);
+      const sent = res.data?.data;
+      const aiRep = res.data?.ai_reply;
+      shouldScrollToBottomRef.current = true;
+      lastTailIdRef.current = String((aiRep || sent)?.id ?? lastTailIdRef.current ?? "");
+      setMessages(prev => {
+        const replaced = prev.map(m => m.id === tempId ? (sent || m) : m);
+        if (aiRep) replaced.push(aiRep);
+        return replaced;
       });
-      fetchConvs();
-      try{window.dispatchEvent(new Event("cas-notif-updated"))}catch{}
-    }catch{}finally{setSending(!1);}
+      hub.updateConvPreview(selectedId, aiRep ? aiRep.content : finalText, !aiRep, Boolean(sent?.is_read));
+    } catch (err) {
+      setMessages(prev => prev.filter(m => m.id !== tempId));
+      if (customText === void 0) setMsgText(txt);
+      if (currentFile) setAttachedFile(currentFile);
+      if (window.casShowCenterAlert) {
+        window.casShowCenterAlert(err?.response?.data?.message || "Gagal mengirim pesan. Periksa koneksi Anda.", "error");
+      }
+    } finally {
+      setSending(false);
+    }
   };
 
-  const handleConfirmDeleteMessage=async()=>{
-    if(!deletingMessage)return;
-    const targetId=deletingMessage.id;
-    try{
-      await M.apiAuth.post(`/bdb/jukrah/messages/${targetId}/delete`,{});
-      setMessages(prev=>prev.filter(item=>Number(item.id)!==Number(targetId)));
-      if(editingMessage&&Number(editingMessage.id)===Number(targetId)){
+  const handleConfirmDeleteMessage = async () => {
+    if (!deletingMessage) return;
+    const targetId = deletingMessage.id;
+    try {
+      await M.apiAuth.post(`/bdb/jukrah/messages/${targetId}/delete`, {});
+      setMessages(prev => prev.filter(item => Number(item.id) !== Number(targetId)));
+      if (editingMessage && Number(editingMessage.id) === Number(targetId)) {
         setEditingMessage(null);
         setMsgText("");
       }
-      fetchConvs();
+      hub.refresh({ force: true });
       setDeletingMessage(null);
-      if(typeof window!=="undefined"&&window.casShowCenterAlert){
-        window.casShowCenterAlert("Pesan berhasil dihapus","success");
-      }
-      try{window.dispatchEvent(new Event("cas-notif-updated"))}catch{}
-    }catch{
+      if (window.casShowCenterAlert) window.casShowCenterAlert("Pesan berhasil dihapus.", "success");
+    } catch {
       setDeletingMessage(null);
-      if(typeof window!=="undefined"&&window.casShowCenterAlert){
-        window.casShowCenterAlert("Gagal menghapus pesan","error");
-      }
+      if (window.casShowCenterAlert) window.casShowCenterAlert("Gagal menghapus pesan.", "error");
     }
   };
 
-  const toggleBubbleReaction=(msgId,emoji)=>{
-    setLocalReactions(prev=>{
-      const cur=prev[msgId]||{};
-      const nextCount=cur[emoji]?0:1;
-      const updated={...cur};
-      if(nextCount>0)updated[emoji]=nextCount;
-      else delete updated[emoji];
-      return{...prev,[msgId]:updated};
-    });
-    if(msgId){
-      M.apiAuth.post(`/bdb/jukrah/messages/${msgId}/reaction`,{emoji}).catch(()=>{});
+  // Fixed reaction toggle: updates messages directly so deleting a server reaction works immediately!
+  const toggleBubbleReaction = async (msgId, emoji) => {
+    if (!msgId || String(msgId).startsWith("temp-")) return;
+    setMessages(prev => prev.map(m => {
+      if (String(m.id) !== String(msgId)) return m;
+      const cur = { ...(m.reactions || {}) };
+      if (cur[emoji]) delete cur[emoji];
+      else cur[emoji] = 1;
+      return { ...m, reactions: cur };
+    }));
+    try {
+      const res = await M.apiAuth.post(`/bdb/jukrah/messages/${msgId}/reaction`, { emoji });
+      if (res.data?.data?.reactions) {
+        setMessages(prev => prev.map(m => String(m.id) === String(msgId) ? { ...m, reactions: res.data.data.reactions } : m));
+      }
+    } catch {}
+  };
+
+  const handleCopyMessage = (text) => {
+    try {
+      navigator?.clipboard?.writeText(String(formatCleanChatText(text) || ""));
+      if (window.casShowCenterAlert) window.casShowCenterAlert("Pesan disalin ke papan klip", "success");
+    } catch {}
+  };
+
+  const handleFileChange = (ev) => {
+    const f = ev.target?.files?.[0];
+    ev.target.value = "";
+    if (!f) return;
+    if (f.size > 5 * 1024 * 1024) {
+      if (window.casShowCenterAlert) window.casShowCenterAlert("Ukuran berkas maksimal 5 MB.", "error");
+      return;
     }
-  };
-
-  const handleCopyMessage=(text)=>{
-    try{
-      if(navigator?.clipboard?.writeText){
-        navigator.clipboard.writeText(String(text||""));
-      }
-      if(typeof window!=="undefined"&&window.casShowCenterAlert){
-        window.casShowCenterAlert("✓ Pesan disalin ke papan klip","success");
-      }else{
-        setCopyToast("✓ Pesan disalin ke papan klip");
-        setTimeout(()=>setCopyToast(""),2200);
-      }
-    }catch{}
-  };
-
-  const handleFileChange=(ev)=>{
-    const f=ev.target?.files?.[0];
-    if(!f)return;
-    const reader=new FileReader();
-    reader.onload=()=>{
-      setAttachedFile({name:f.name,size:f.size,type:f.type,dataUrl:typeof reader.result==="string"?reader.result:null});
+    const reader = new FileReader();
+    reader.onload = () => {
+      setAttachedFile({ name: f.name, size: f.size, type: f.type, dataUrl: typeof reader.result === "string" ? reader.result : null });
     };
     reader.readAsDataURL(f);
-    ev.target.value="";
   };
 
-  const activePartnerIdSet=new Set([-1]);
-  convs.forEach(x=>{
-    const l=String(x.last_message||"").trim();
-    if(x.is_ai||(l&&!/Terhubung di Jejaring Sharese|Ketuk untuk memulai obrolan/i.test(l))){
+  const activePartnerIdSet = new Set([-1]);
+  convs.forEach(x => {
+    const l = String(x.last_message || "").trim();
+    if (x.is_ai || (l && !/Terhubung di Jejaring Sharese|Ketuk untuk memulai obrolan/i.test(l))) {
       activePartnerIdSet.add(Number(x.partner_id));
     }
   });
 
-  const filteredConvs=convs.filter(c=>{
-    const pid=Number(c.partner_id);
-    if(!c.is_ai&&selfIdNum>0&&pid===selfIdNum)return!1;
-    const lm=String(c.last_message||"").trim();
-    const isUnchattedPlaceholder=!lm||/Terhubung di Jejaring Sharese|Ketuk untuk memulai obrolan/i.test(lm);
-    if(!c.is_ai&&pid!==Number(selectedId)&&isUnchattedPlaceholder)return!1;
-    if(convFilter==="unread"&&!(Number(c.unread_count||0)>0))return!1;
-    if(convFilter==="satker"&&!c.is_same_satker&&!c.is_ai)return!1;
-    if(convFilter==="resmi"&&!c.is_official&&!c.is_ai)return!1;
-    if(!searchQ.trim())return!0;
-    const q=searchQ.toLowerCase();
-    return String(c.name||"").toLowerCase().includes(q)||String(c.handle||"").toLowerCase().includes(q)||String(c.satker||"").toLowerCase().includes(q)||lm.toLowerCase().includes(q);
+  const unreadConvCount = convs.filter(c => Number(c.unread_count || 0) > 0).length;
+
+  const filteredConvs = convs.filter(c => {
+    const pid = Number(c.partner_id);
+    if (!c.is_ai && selfIdNum > 0 && pid === selfIdNum) return false;
+    const lm = String(c.last_message || "").trim();
+    const isUnchattedPlaceholder = !lm || /Terhubung di Jejaring Sharese|Ketuk untuk memulai obrolan/i.test(lm);
+    if (!c.is_ai && pid !== Number(selectedId) && isUnchattedPlaceholder) return false;
+    if (convFilter === "unread" && !(Number(c.unread_count || 0) > 0)) return false;
+    if (convFilter === "satker" && !c.is_same_satker && !c.is_ai) return false;
+    if (!searchQ.trim()) return true;
+    const q = searchQ.toLowerCase();
+    return String(c.name || "").toLowerCase().includes(q) || String(c.handle || "").toLowerCase().includes(q) || String(c.satker || "").toLowerCase().includes(q) || lm.toLowerCase().includes(q);
   });
 
-  const matchedActiveConv=convs.find(c=>Number(c.partner_id)===Number(selectedId));
-  const latestPartnerMsg=messages.slice().reverse().find(m=>!m.is_mine);
-  const rawActivePartner=partner||matchedActiveConv?{
-    ...(matchedActiveConv||{}),
-    ...(partner||{}),
-    last_time:latestPartnerMsg?.created_at||partner?.last_time||matchedActiveConv?.last_time
-  }:{
-    id:selectedId,
-    is_ai:selectedId===-1,
-    role_bdb:selectedId===-1?"ai_taktis":"operator",
-    name:selectedId===-1?"@cosersebot":"@personil",
-    handle:selectedId===-1?"@cosersebot":"@personil",
-    satker:"Robinopsnal Bareskrim Polri",
-    photo_url:selectedId===-1?COSERSEBOT_BENDER_AVATAR:"/images/default-avatar-polki.png",
-    _localSelected:!0
+  const matchedActiveConv = convs.find(c => Number(c.partner_id) === Number(selectedId));
+  const latestPartnerMsg = messages.slice().reverse().find(m => !m.is_mine);
+  const rawActivePartner = (partner || matchedActiveConv) ? {
+    ...(matchedActiveConv || {}),
+    ...(partner || {}),
+    last_active_at: partner?.last_active_at || matchedActiveConv?.last_active_at || latestPartnerMsg?.created_at || partner?.last_login_at
+  } : {
+    id: selectedId,
+    is_ai: selectedId === -1,
+    role_bdb: selectedId === -1 ? "ai_taktis" : "operator",
+    name: selectedId === -1 ? "@cosersebot" : "@personil",
+    handle: selectedId === -1 ? "@cosersebot" : "@personil",
+    satker: "Robinopsnal Bareskrim Polri",
+    photo_url: selectedId === -1 ? COSERSEBOT_BENDER_AVATAR : "/images/default-avatar-polki.png",
+    _localSelected: true
   };
-  const activePartner={...rawActivePartner,callsign:formatChatCallsign(rawActivePartner),handle:formatChatCallsign(rawActivePartner),name:formatChatCallsign(rawActivePartner)};
-  const activePartnerPresence=getCasUserPresence(activePartner,selfIdNum);
+  const activePartner = { ...rawActivePartner, callsign: formatChatCallsign(rawActivePartner), handle: formatChatCallsign(rawActivePartner), name: formatChatCallsign(rawActivePartner) };
+  const activePartnerPresence = getCasUserPresence(activePartner, selfIdNum);
 
-  const displayedMessages=messages.filter(m=>{
-    if(!threadSearchQ.trim())return!0;
-    return String(m.content||"").toLowerCase().includes(threadSearchQ.toLowerCase());
+  const displayedMessages = messages.filter(m => {
+    if (!threadSearchQ.trim()) return true;
+    return String(m.content || "").toLowerCase().includes(threadSearchQ.toLowerCase());
   });
 
-  const smartQuickReplies=selectedId===-1?[
-    {label:"⚖️ Analisis Pasal KUHP Baru",text:"Jelaskan pemetaan pasal KUHP Baru (UU No. 1 Tahun 2023) pada Laporan Polisi."},
-    {label:"🔄 SOP Sinkronisasi DORS",text:"Bagaimana langkah sinkronisasi dan cek duplikat LP dari Portal Integrasi DORS?"},
-    {label:"Panduan Selra (P21/SP3/RJ)",text:"Jelaskan ketentuan pencatatan Penyelesaian Perkara (Selra) di sistem CAS."},
-    {label:"🫡 Siap Komandan",text:"🫡 Siap Komandan, arahan dimonitor dan segera ditindaklanjuti."}
-  ]:[
-    {label:"👍 Siap, ditindaklanjuti",text:"👍 Siap, segera kami tindaklanjuti."},
-    {label:"🙏 Terima kasih infonya",text:"🙏 Terima kasih infonya, Rekan."},
-    {label:"📄 Mohon kirimkan nomor LP-nya",text:"📄 Mohon kirimkan nomor LP-nya untuk kami cek di sistem."},
-    {label:"🫡 Siap Komandan",text:"🫡 Siap Komandan, siap laksanakan."}
+  const smartQuickReplies = selectedId === -1 ? [
+    { label: "Pasal KUHP Baru", text: "Jelaskan pemetaan pasal KUHP Baru (UU No. 1 Tahun 2023) pada Laporan Polisi." },
+    { label: "SOP Sinkronisasi DORS", text: "Bagaimana langkah sinkronisasi dan cek duplikat LP dari Portal Integrasi DORS?" },
+    { label: "Panduan Selra", text: "Jelaskan ketentuan pencatatan Penyelesaian Perkara (Selra) di sistem CAS." }
+  ] : [
+    { label: "Siap, ditindaklanjuti", text: "Siap, segera kami tindaklanjuti." },
+    { label: "Terima kasih infonya", text: "Terima kasih infonya, Rekan." },
+    { label: "Mohon nomor LP-nya", text: "Mohon kirimkan nomor LP-nya untuk kami cek di sistem." },
+    { label: "Siap Komandan", text: "Siap Komandan, arahan dimonitor dan dilaksanakan." }
   ];
 
-  const emojiList=["👍","❤️","🙏","🫡","✅","🔥","👏","🤝","📄","📌","⚠️","😊","😂","🎉","💬","🔍"];
-  const pinnedThreadMsg=messages.find(m=>m.is_pinned);
-  const fullActionPillStyle=(colorHex)=>({
-    display:"inline-flex",
-    alignItems:"center",
-    justifyContent:"center",
-    width:26,
-    height:26,
-    padding:0,
-    borderRadius:7,
-    border:"1px solid var(--cas-border)",
-    background:"var(--cas-card-bg)",
-    color:colorHex||"var(--cas-text-secondary)",
-    cursor:"pointer",
-    boxShadow:"0 1px 2px rgba(15,23,42,0.04)",
-    transition:"all 0.15s ease"
-  });
+  const emojiList = ["👍", "❤️", "🙏", "🫡", "✅", "🔥", "👏", "🤝", "📄", "📌", "⚠️", "😊"];
+  const pinnedThreadMsg = messages.find(m => m.is_pinned);
 
-  return(0,a.jsxs)("div",{style:{display:"grid",gap:"0.75rem",position:"relative"},children:[
-    copyToast&&(0,a.jsx)("div",{style:{position:"fixed",top:"50%",left:"50%",transform:"translate(-50%, -50%)",zIndex:99998,background:"rgba(15,23,42,0.95)",color:"#fff",padding:"0.85rem 1.4rem",borderRadius:16,fontSize:"0.85rem",fontWeight:800,boxShadow:"0 24px 60px rgba(0,0,0,0.45)",border:"1.5px solid rgba(16,185,129,0.5)"},children:copyToast}),
-
-    forwardingMessage&&(0,a.jsx)("div",{
-      onClick:()=>{setForwardingMessage(null);setForwardSearch("");},
-      style:{position:"fixed",inset:0,zIndex:99997,background:"rgba(15,23,42,0.65)",backdropFilter:"blur(6px)",display:"flex",alignItems:"center",justifyContent:"center",padding:"1rem"},
-      children:(0,a.jsxs)("div",{
-        className:"p-dialog p-component cas-std-modal",
-        onClick:e=>e.stopPropagation(),
-        style:{width:"100%",maxWidth:"460px",background:"var(--cas-card-bg)",border:"1px solid var(--cas-border-strong)",borderRadius:14,boxShadow:"0 24px 60px rgba(0,0,0,0.42)",overflow:"hidden",display:"flex",flexDirection:"column",maxHeight:"80vh"},
-        children:[
-          (0,a.jsxs)("div",{className:"p-dialog-header cas-std-modal-header",style:{padding:"0.9rem 1.15rem",borderBottom:"1px solid var(--cas-border)",display:"flex",alignItems:"center",justifyContent:"space-between"},children:[
-            (0,a.jsxs)("div",{className:"p-dialog-title",children:[
-              (0,a.jsx)("div",{style:{fontWeight:800,fontSize:"0.95rem",color:"var(--cas-text-primary)"},children:"Teruskan Pesan ke Rekan"}),
-              (0,a.jsx)("div",{style:{fontSize:"0.73rem",color:"var(--cas-text-muted)"},children:"Pilih rekan personel atau @cosersebot tujuan"})
-            ]}),
-            (0,a.jsx)("div",{className:"p-dialog-header-icons",children:(0,a.jsx)("button",{type:"button",className:"p-dialog-header-icon p-dialog-header-close p-link",onClick:()=>{setForwardingMessage(null);setForwardSearch("");},title:"Tutup",children:(0,a.jsx)("i",{className:"pi pi-times"})})})
-          ]}),
-          (0,a.jsx)("div",{style:{padding:"0.55rem 1.15rem",background:"rgba(185, 28, 28,0.08)",borderBottom:"1px solid var(--cas-border)",fontSize:"0.76rem",color:"var(--cas-text-secondary)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},children:`«${forwardingMessage.content}»`}),
-          (0,a.jsx)("div",{style:{padding:"0.65rem 1.15rem",borderBottom:"1px solid var(--cas-border)"},children:(0,a.jsx)("input",{
-            type:"text",
-            autoFocus:!0,
-            value:forwardSearch,
-            onChange:e=>setForwardSearch(e.target.value),
-            placeholder:"Cari nama personel, @callsign, atau Satker...",
-            style:{width:"100%",padding:"0.5rem 0.85rem",borderRadius:10,border:"1px solid var(--cas-border-strong)",background:"var(--cas-surface-subtle)",color:"var(--cas-text-primary)",fontSize:"0.8rem",outline:"none",boxSizing:"border-box"}
-          })}),
-          (0,a.jsx)("div",{style:{flex:1,overflowY:"auto",padding:"0.5rem",display:"flex",flexDirection:"column",gap:"0.25rem"},children:(()=>{
-            const seen=new Set([-1]);
-            const list=[{id:-1,is_ai:!0,role_bdb:"ai_taktis",name:"@cosersebot",handle:"@cosersebot",satker:"Robinopsnal Bareskrim Polri",photo_url:COSERSEBOT_BENDER_AVATAR}];
-            convs.forEach(c=>{
-              const pid=Number(c.partner_id);
-              if(!seen.has(pid)){
-                seen.add(pid);
-                const cs=formatChatCallsign(c);
-                list.push({id:pid,is_ai:Boolean(c.is_ai||pid===-1),role_bdb:c.role_bdb||"operator",name:cs,handle:cs,satker:formatCasUserSatker(c),photo_url:c.photo_url});
-              }
-            });
-            forwardUsers.forEach(u=>{
-              const uid=Number(u.id);
-              if(!seen.has(uid)){
-                seen.add(uid);
-                const cs=formatChatCallsign(u);
-                list.push({id:uid,is_ai:!1,role_bdb:u.role_bdb||"operator",name:cs,handle:cs,satker:formatCasUserSatker(u),photo_url:u.photo_url});
-              }
-            });
-            const q=forwardSearch.trim().toLowerCase();
-            const filtered=q?list.filter(it=>it.handle.toLowerCase().includes(q)||it.satker.toLowerCase().includes(q)):list;
-            return filtered.map(it=>(0,a.jsxs)("div",{
-              key:"fwd_to_"+it.id,
-              style:{display:"flex",alignItems:"center",gap:"0.7rem",padding:"0.55rem 0.7rem",borderRadius:10,border:"1px solid var(--cas-border)",background:"var(--cas-surface-subtle)"},
-              children:[
-                (0,a.jsx)("img",{src:it.is_ai||Number(it.id)===-1?COSERSEBOT_BENDER_AVATAR:it.photo_url||"/images/default-avatar-polki.png",alt:it.handle,onError:ev=>{ev.currentTarget.onerror=null;ev.currentTarget.src="/images/default-avatar-polki.png";},style:{width:36,height:36,borderRadius:"50%",objectFit:"cover",flexShrink:0}}),
-                (0,a.jsxs)("div",{style:{minWidth:0,flex:1},children:[
-                  (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.3rem"},children:[
-                    (0,a.jsx)("span",{style:{fontWeight:800,fontSize:"0.82rem",color:"var(--cas-text-primary)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},children:it.handle}),
-                    renderCasMetaBadge(it,14)
-                  ]}),
-                  (0,a.jsx)("div",{style:{fontSize:"0.71rem",color:"var(--cas-text-muted)",fontWeight:500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},children:it.satker})
-                ]}),
-                (0,a.jsxs)("button",{
-                  type:"button",
-                  onClick:()=>handleForwardMessageTo(it),
-                  style:{display:"inline-flex",alignItems:"center",gap:"0.28rem",padding:"0.32rem 0.7rem",borderRadius:8,border:"none",background:"#b91c1c",color:"#fff",fontSize:"0.74rem",fontWeight:800,cursor:"pointer",flexShrink:0},
-                  children:[
-                    (0,a.jsxs)("svg",{width:12,height:12,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.3,strokeLinecap:"round",strokeLinejoin: "round",children:[(0,a.jsx)("polyline",{points:"15 17 20 12 15 7"}),(0,a.jsx)("path",{d:"M4 18v-2a4 4 0 0 1 4-4h12"})]}),
-                    "Teruskan"
-                  ]
-                })
-              ]
-            }));
-          })()})
-        ]
-      })
-    }),
-
-    deletingMessage&&(0,a.jsx)("div",{
-      onClick:()=>setDeletingMessage(null),
-      style:{position:"fixed",inset:0,zIndex:99997,background:"rgba(15,23,42,0.65)",backdropFilter:"blur(6px)",display:"flex",alignItems:"center",justifyContent:"center",padding:"1rem"},
-      children:(0,a.jsxs)("div",{
-        onClick:e=>e.stopPropagation(),
-        style:{width:"100%",maxWidth:"410px",background:"var(--cas-card-bg, #0f172a)",border:"1.5px solid rgba(239,68,68,0.45)",borderRadius:16,padding:"1.35rem 1.4rem",boxShadow:"0 24px 64px rgba(0,0,0,0.45)",textAlign:"center",display:"flex",flexDirection:"column",gap:"0.75rem"},
-        children:[
-          (0,a.jsx)("div",{style:{width:52,height:52,margin:"0 auto",borderRadius:"50%",background:"rgba(239,68,68,0.14)",border:"1.5px solid rgba(239,68,68,0.4)",display:"flex",alignItems:"center",justifyContent:"center",color:"#ef4444"},children:(0,a.jsx)("i",{className:"pi pi-trash",style:{fontSize:"1.35rem"}})}),
-          (0,a.jsx)("div",{style:{fontWeight:800,fontSize:"1.05rem",color:"var(--cas-text-primary)"},children:"Hapus Pesan?"}),
-          (0,a.jsx)("div",{style:{fontSize:"0.82rem",color:"var(--cas-text-secondary)",lineHeight:1.5},children:"Apakah Anda yakin ingin menghapus pesan ini secara permanen?"}),
-          (0,a.jsx)("div",{style:{padding:"0.5rem 0.75rem",borderRadius:10,background:"var(--cas-surface-subtle)",border:"1px solid var(--cas-border)",fontSize:"0.76rem",color:"var(--cas-text-muted)",fontStyle:"italic",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},children:`"${String(deletingMessage.content||"").slice(0,90)}"`}),
-          (0,a.jsxs)("div",{style:{display:"flex",gap:"0.6rem",marginTop:"0.3rem"},children:[
-            (0,a.jsx)("button",{
-              type:"button",
-              onClick:()=>setDeletingMessage(null),
-              style:{flex:1,padding:"0.55rem 0.9rem",borderRadius:10,border:"1px solid var(--cas-border-strong)",background:"var(--cas-surface-subtle)",color:"var(--cas-text-primary)",fontWeight:700,fontSize:"0.8rem",cursor:"pointer"},
-              children:"Batal"
-            }),
-            (0,a.jsxs)("button",{
-              type:"button",
-              onClick:handleConfirmDeleteMessage,
-              style:{flex:1,padding:"0.55rem 0.9rem",borderRadius:10,border:"none",background:"linear-gradient(135deg, #ef4444 0%, #dc2626 100%)",color:"#ffffff",fontWeight:800,fontSize:"0.8rem",cursor:"pointer",boxShadow:"0 6px 18px rgba(239,68,68,0.35)",display:"inline-flex",alignItems:"center",justifyContent:"center",gap:"0.38rem"},
-              children:[(0,a.jsx)("i",{className:"pi pi-trash",style:{fontSize:"0.78rem"}}),"Ya, Hapus Pesan"]
-            })
-          ]})
-        ]
-      })
-    }),
-
-    newMsgModalOpen&&(0,a.jsx)("div",{
-      onClick:()=>setNewMsgModalOpen(!1),
-      style:{position:"fixed",inset:0,zIndex:9998,background:"rgba(15,23,42,0.55)",backdropFilter:"blur(4px)",display:"flex",alignItems:"center",justifyContent:"center",padding:"1rem"},
-      children:(0,a.jsxs)("div",{
-        className:"p-dialog p-component cas-std-modal",
-        onClick:e=>e.stopPropagation(),
-        style:{width:"100%",maxWidth:"460px",background:"var(--cas-card-bg)",border:"1px solid var(--cas-border-strong)",borderRadius:12,boxShadow:"0 24px 60px rgba(0,0,0,0.35)",overflow:"hidden",display:"flex",flexDirection:"column",maxHeight:"80vh"},
-        children:[
-          (0,a.jsxs)("div",{className:"p-dialog-header cas-std-modal-header",style:{padding:"1rem 1.2rem",borderBottom:"1px solid var(--cas-border)",display:"flex",alignItems:"center",justifyContent:"space-between"},children:[
-            (0,a.jsxs)("div",{className:"p-dialog-title",children:[
-              (0,a.jsx)("div",{style:{fontWeight:800,fontSize:"0.98rem",color:"var(--cas-text-primary)"},children:"✎ Mulai Pesan Baru"}),
-              (0,a.jsx)("div",{style:{fontSize:"0.74rem",color:"var(--cas-text-muted)"},children:"Pilih rekan personel untuk memulai obrolan langsung (1-on-1)"})
-            ]}),
-            (0,a.jsx)("div",{className:"p-dialog-header-icons",children:(0,a.jsx)("button",{type:"button",className:"p-dialog-header-icon p-dialog-header-close p-link",onClick:()=>setNewMsgModalOpen(!1),title:"Tutup",children:(0,a.jsx)("i",{className:"pi pi-times"})})})
-          ]}),
-          (0,a.jsx)("div",{style:{padding:"0.75rem 1.1rem",borderBottom:"1px solid var(--cas-border)"},children:(0,a.jsx)("input",{
-            type:"text",
-            autoFocus:!0,
-            value:newMsgSearch,
-            onChange:e=>setNewMsgSearch(e.target.value),
-            placeholder:"🔍 Cari nama personel, @username, atau Satker...",
-            style:{width:"100%",padding:"0.55rem 0.9rem",borderRadius:10,border:"1px solid var(--cas-border-strong)",background:"var(--cas-surface-subtle)",color:"var(--cas-text-primary)",fontSize:"0.82rem",outline:"none",boxSizing:"border-box"}
-          })}),
-          (0,a.jsx)("div",{style:{flex:1,overflowY:"auto",padding:"0.5rem"},children:newMsgUsers.length===0?(0,a.jsx)("div",{style:{padding:"2rem",textAlign:"center",color:"var(--cas-text-muted)",fontSize:"0.8rem"},children:"Memuat daftar rekan personel..."}):newMsgUsers.map(u=>{
-            const cs=formatChatCallsign(u);
-            const matchedC=convs.find(c=>Number(c.partner_id)===Number(u.id));
-            const enrichedU=matchedC?{...matchedC,...u,last_time:matchedC.last_time||u.last_time}:u;
-            const uPresence=getCasUserPresence(enrichedU,selfIdNum);
-            return(0,a.jsxs)("div",{
-            key:"newdm_"+u.id,
-            onClick:()=>{
-              setSelectedId(Number(u.id));
-              setPartner({...enrichedU,id:u.id,role_bdb:u.role_bdb||"operator",name:cs,handle:cs,satker:formatCasUserSatker(u),photo_url:u.photo_url,_localSelected:!0});
-              setNewMsgModalOpen(!1);
-              setMobileShowThread(!0);
-            },
-            style:{display:"flex",alignItems:"center",gap:"0.75rem",padding:"0.6rem 0.75rem",borderRadius:12,cursor:"pointer",transition:"background 0.15s"},
-            children:[
-              renderCasPresenceAvatar({
-                src:u.photo_url||"/images/default-avatar-polki.png",
-                alt:cs,
-                size:42,
-                dotSize:11,
-                presence:uPresence
-              }),
-              (0,a.jsxs)("div",{style:{minWidth:0,flex:1},children:[
-                (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.32rem",flexWrap:"wrap"},children:[
-                  (0,a.jsx)("span",{style:{fontWeight:800,fontSize:"0.85rem",color:"var(--cas-text-primary)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},children:cs}),
-                  renderCasMetaBadge(u,14),
-                  renderCasPresencePill(uPresence,{compact:!0})
-                ]}),
-                (0,a.jsx)("div",{style:{fontSize:"0.73rem",color:"var(--cas-text-muted)",fontWeight:500},children:formatCasUserSatker(u)})
-              ]}),
-              (0,a.jsx)("span",{style:{fontSize:"0.74rem",fontWeight:700,color:"#b91c1c",padding:"0.25rem 0.6rem",borderRadius:999,background:"rgba(185, 28, 28,0.1)"},children:"Chat ➔"})
+  return (0, a.jsxs)("div", {
+    style: { display: "grid", gap: "0.75rem", position: "relative", width: "100%" },
+    children: [
+      /* IMAGE LIGHTBOX MODAL */
+      lightboxImg && (0, a.jsx)("div", {
+        onClick: () => setLightboxImg(null),
+        style: { position: "fixed", inset: 0, zIndex: 99999, background: "rgba(10,10,12,0.88)", backdropFilter: "blur(6px)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "1.5rem", gap: "0.75rem" },
+        children: [
+          (0, a.jsx)("img", { src: lightboxImg.url, alt: lightboxImg.name || "Lampiran", onClick: e => e.stopPropagation(), style: { maxWidth: "92vw", maxHeight: "82vh", borderRadius: 12, boxShadow: "0 24px 64px rgba(0,0,0,0.6)", objectFit: "contain" } }),
+          (0, a.jsxs)("div", {
+            onClick: e => e.stopPropagation(),
+            style: { display: "flex", alignItems: "center", gap: "0.65rem" },
+            children: [
+              (0, a.jsx)("a", { href: lightboxImg.url, download: lightboxImg.name || "lampiran.png", className: "cas-notif-act-primary", style: { textDecoration: "none" }, children: "Unduh Gambar" }),
+              (0, a.jsx)("button", { type: "button", onClick: () => setLightboxImg(null), className: "cas-notif-act-ghost", children: "Tutup (Esc)" })
             ]
-          });})})
+          })
         ]
-      })
-    }),
+      }),
 
-    (0,a.jsxs)("div",{
-      style:{
-        display:"grid",
-        gridTemplateColumns:isMobileView?"minmax(0, 1fr)":"340px minmax(0, 1fr)",
-        width:"100%",
-        maxWidth:"100%",
-        minWidth:0,
-        height:isMobileView?"calc(100vh - var(--cms-header-h, 6.85rem) - 1.25rem)":"calc(100vh - var(--cms-header-h, 6.85rem) - 2rem)",
-        minHeight:"520px",
-        marginBottom:0,
-        background:"var(--cas-card-bg)",
-        border:"1px solid var(--cas-border)",
-        borderRadius:16,
-        overflow:"hidden",
-        boxShadow:"0 8px 30px rgba(15,23,42,0.06)"
-      },
-      children:[
-        (!isMobileView||!mobileShowThread)&&(0,a.jsxs)("div",{
-          style:{
-            borderRight:isMobileView?"none":"1px solid var(--cas-border)",
-            display:"flex",
-            flexDirection:"column",
-            background:"var(--cas-card-bg)",
-            minWidth:0,
-            height:"100%",
-            overflow:"hidden"
-          },
-          children:[
-            (0,a.jsxs)("div",{style:{padding:"0.85rem 1rem 0.65rem",borderBottom:"1px solid var(--cas-border)",display:"flex",flexDirection:"column",gap:"0.55rem"},children:[
-              (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem"},children:[
-                (0,a.jsx)("h2",{style:{margin:0,fontSize:"1.08rem",fontWeight:800,color:"var(--cas-text-primary)",letterSpacing:"-0.01em"},children:sidebarMode==="contacts"?"Daftar Kontak":"Obrolan"}),
-                (0,a.jsxs)("button",{
-                  type:"button",
-                  onClick:()=>setNewMsgModalOpen(!0),
-                  style:{padding:"0.34rem 0.7rem",borderRadius:8,border:"1px solid rgba(185, 28, 28, 0.28)",background:"rgba(185, 28, 28,0.08)",color:"#b91c1c",fontWeight:700,fontSize:"0.73rem",cursor:"pointer",display:"inline-flex",alignItems:"center",gap:"0.32rem",whiteSpace:"nowrap",flexShrink:0},
-                  children:[
-                    (0,a.jsxs)("svg",{width:13,height:13,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.3,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("path",{d:"M12 20h9"}),(0,a.jsx)("path",{d:"M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"})]}),
-                    "Obrolan Baru"
-                  ]
-                })
-              ]}),
-              (0,a.jsx)("div",{style:{display:"grid",gridTemplateColumns:"repeat(2, minmax(0, 1fr))",gap:"0.35rem",padding:"0.2rem",borderRadius:10,background:"var(--cas-surface-subtle)",border:"1px solid var(--cas-border)"},children:[
-                {id:"chats",label:"Obrolan Aktif",icon:"💬"},
-                {id:"contacts",label:"Daftar Kontak",icon:"👥"}
-              ].map(tab=>(0,a.jsxs)("button",{
-                key:tab.id,
-                type:"button",
-                onClick:()=>{setSidebarMode(tab.id);setSearchQ("");},
-                style:{
-                  padding:"0.34rem 0.5rem",
-                  borderRadius:8,
-                  border:sidebarMode===tab.id?"1px solid rgba(185, 28, 28, 0.28)":"1px solid transparent",
-                  background:sidebarMode===tab.id?"#b91c1c":"transparent",
-                  color:sidebarMode===tab.id?"#ffffff":"var(--cas-text-secondary)",
-                  fontSize:"0.73rem",
-                  fontWeight:800,
-                  cursor:"pointer",
-                  display:"inline-flex",
-                  alignItems:"center",
-                  justifyContent:"center",
-                  gap:"0.3rem",
-                  whiteSpace:"nowrap",
-                  transition:"all 0.15s ease"
-                },
-                children:[tab.label]
-              }))}),
-              (0,a.jsxs)("div",{style:{position:"relative",display:"flex",alignItems:"center"},children:[
-                (0,a.jsx)("svg",{width:14,height:14,viewBox:"0 0 24 24",fill:"none",stroke:"var(--cas-text-muted)",strokeWidth:2.2,strokeLinecap:"round",strokeLinejoin:"round",style:{position:"absolute",left:"0.75rem",pointerEvents:"none"},children:[(0,a.jsx)("circle",{cx:"11",cy:"11",r:"8"}),(0,a.jsx)("line",{x1:"21",y1:"21",x2:"16.65",y2:"16.65"})]}),
-                (0,a.jsx)("input",{
-                  type:"text",
-                  value:searchQ,
-                  onChange:e=>setSearchQ(e.target.value),
-                  placeholder:sidebarMode==="contacts"?"Cari kontak @callsign atau Satker...":"Cari di obrolan aktif...",
-                  style:{width:"100%",padding:"0.45rem 0.85rem 0.45rem 2.15rem",borderRadius:9,border:"1px solid var(--cas-border-strong)",background:"var(--cas-surface-subtle)",color:"var(--cas-text-primary)",fontSize:"0.78rem",outline:"none",boxSizing:"border-box"}
-                })
-              ]}),
-              sidebarMode==="chats"&&(0,a.jsx)("div",{style:{display:"grid",gridTemplateColumns:"repeat(3, minmax(0, 1fr))",gap:"0.3rem",padding:"0.18rem",borderRadius:9,background:"var(--cas-surface-subtle)",border:"1px solid var(--cas-border)"},children:[
-                {id:"all",label:"Semua"},
-                {id:"unread",label:"Belum Dibaca"},
-                {id:"satker",label:"Satker"}
-              ].map( pill => (0,a.jsx)("button",{
-                key:pill.id,
-                type:"button",
-                onClick:()=>setConvFilter(pill.id),
-                style:{
-                  padding:"0.26rem 0.4rem",
-                  borderRadius:7,
-                  border:"none",
-                  background:convFilter===pill.id?"#b91c1c":"transparent",
-                  color:convFilter===pill.id?"#ffffff":"var(--cas-text-secondary)",
-                  fontSize:"0.71rem",
-                  fontWeight:700,
-                  cursor:"pointer",
-                  whiteSpace:"nowrap",
-                  textAlign:"center",
-                  transition:"all 0.15s ease"
-                },
-                children:pill.label
-              }))})
-            ]}),
-
-            (0,a.jsxs)("div",{style:{flex:1,overflowY:"auto",padding:"0.4rem",display:"flex",flexDirection:"column",gap:"0.2rem"},children:[
-              sidebarMode==="contacts"?(
-                loadingDir?(0,a.jsx)("div",{style:{padding:"2rem 1rem",textAlign:"center",color:"var(--cas-text-muted)",fontSize:"0.8rem"},children:"Memuat daftar kontak personel…"}):dirResults.length===0?(0,a.jsx)("div",{style:{padding:"2rem 1rem",textAlign:"center",color:"var(--cas-text-muted)",fontSize:"0.8rem"},children:"Tidak ada kontak ditemukan."}):dirResults.map(u=>{
-                  const uid=Number(u.id);
-                  const cs=formatChatCallsign(u);
-                  const uSat=formatCasUserSatker(u);
-                  const alreadyChatted=activePartnerIdSet.has(uid);
-                  const matchedC=convs.find(c=>Number(c.partner_id)===uid);
-                  const enrichedU=matchedC?{...matchedC,...u,last_time:matchedC.last_time||u.last_time}:u;
-                  const uPresence=getCasUserPresence(enrichedU,selfIdNum);
-                  return(0,a.jsxs)("div",{
-                    key:"contact_dir_"+uid,
-                    onClick:()=>{
-                      setSelectedId(uid);
-                      setPartner({...enrichedU,id:uid,role_bdb:u.role_bdb||"operator",name:cs,handle:cs,satker:uSat,photo_url:u.photo_url,_localSelected:!0});
-                      setSidebarMode("chats");
-                      setSearchQ("");
-                      setMobileShowThread(!0);
-                    },
-                    style:{display:"flex",alignItems:"center",gap:"0.7rem",padding:"0.6rem 0.75rem",borderRadius:12,cursor:"pointer",border:"1px solid var(--cas-border)",background:"var(--cas-surface-subtle)",transition:"all 0.15s ease"},
-                    children:[
-                      renderCasPresenceAvatar({
-                        src:u.photo_url||"/images/default-avatar-polki.png",
-                        alt:cs,
-                        size:40,
-                        dotSize:11,
-                        presence:uPresence
-                      }),
-                      (0,a.jsxs)("div",{style:{minWidth:0,flex:1},children:[
-                        (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.3rem",flexWrap:"wrap"},children:[
-                          (0,a.jsx)("span",{style:{fontSize:"0.83rem",fontWeight:800,color:"var(--cas-text-primary)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},children:cs}),
-                          renderCasMetaBadge(u,14),
-                          renderCasPresencePill(uPresence,{compact:!0})
-                        ]}),
-                        (0,a.jsx)("div",{style:{fontSize:"0.71rem",color:"var(--cas-text-muted)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},children:uSat})
-                      ]}),
-                      (0,a.jsx)("span",{style:{fontSize:"0.68rem",fontWeight:800,color:alreadyChatted?"#b91c1c":"#16a34a",background:alreadyChatted?"rgba(185, 28, 28,0.1)":"rgba(22,163,74,0.12)",padding:"0.2rem 0.52rem",borderRadius:999,whiteSpace:"nowrap",flexShrink:0},children:alreadyChatted?"Buka Chat":"Mulai Chat"})
-                    ]
-                  });
-                })
-              ):loadingConvs?(0,a.jsx)("div",{style:{padding:"2rem 1rem",textAlign:"center",color:"var(--cas-text-muted)",fontSize:"0.8rem"},children:"Memuat daftar obrolan…"}):filteredConvs.length===0?(0,a.jsxs)("div",{style:{padding:"2rem 1rem",textAlign:"center",color:"var(--cas-text-muted)",fontSize:"0.8rem",display:"flex",flexDirection:"column",alignItems:"center",gap:"0.65rem"},children:[
-                (0,a.jsx)("span",{children:"Belum ada percakapan aktif."}),
-                (0,a.jsx)("button",{type:"button",onClick:()=>setSidebarMode("contacts"),style:{padding:"0.38rem 0.85rem",borderRadius:8,border:"1px solid rgba(185, 28, 28, 0.28)",background:"rgba(185, 28, 28,0.1)",color:"#b91c1c",fontSize:"0.75rem",fontWeight:800,cursor:"pointer"},children:"Buka Daftar Kontak untuk Mulai Obrolan Baru ➔"})
-              ]}):filteredConvs.map(c=>{
-                const isSel=Number(c.partner_id)===Number(selectedId);
-                const hasUnread=Number(c.unread_count||0)>0;
-                const cPresence=getCasUserPresence(c,selfIdNum);
-                return(0,a.jsxs)("div",{
-                  key:"conv_"+c.partner_id,
-                  onClick:()=>{
-                    setSelectedId(Number(c.partner_id));
-                    setMobileShowThread(!0);
-                  },
-                  style:{
-                    display:"flex",
-                    alignItems:"center",
-                    gap:"0.75rem",
-                    padding:"0.65rem 0.75rem",
-                    borderRadius:12,
-                    cursor:"pointer",
-                    background:isSel?"rgba(185, 28, 28, 0.12)":hasUnread?"rgba(185, 28, 28,0.05)":"transparent",
-                    border:isSel?"1px solid rgba(185, 28, 28, 0.28)":"1px solid transparent",
-                    transition:"all 0.15s ease"
-                  },
-                  children:[
-                    renderCasPresenceAvatar({
-                      src:c.is_ai||Number(c.partner_id)===-1?COSERSEBOT_BENDER_AVATAR:c.photo_url||"/images/default-avatar-polki.png",
-                      alt:c.name,
-                      size:44,
-                      dotSize:11,
-                      presence:cPresence,
-                      imgBorder:c.is_ai?"2px solid #b91c1c":"1px solid var(--cas-border)"
-                    }),
-                    (0,a.jsxs)("div",{style:{minWidth:0,flex:1},children:[
-                      (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.35rem"},children:[
-                        (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.32rem",minWidth:0,flex:1},children:[
-                          (0,a.jsx)("span",{
-                            style:{
-                              fontWeight:hasUnread||isSel?800:700,
-                              fontSize:"0.86rem",
-                              color:"var(--cas-text-primary)",
-                              whiteSpace:"nowrap",
-                              overflow:"hidden",
-                              textOverflow:"ellipsis"
-                            },
-                            children:formatChatCallsign(c)
-                          }),
-                          renderCasMetaBadge(c,14),
-                          renderCasPresencePill(cPresence,{compact:!0})
-                        ]}),
-                        (0,a.jsx)("span",{
-                          style:{
-                            fontSize:"0.7rem",
-                            color:hasUnread?"#b91c1c":"var(--cas-text-muted)",
-                            fontWeight:hasUnread?700:500,
-                            flexShrink:0
-                          },
-                          children:formatConvTimeShort(c.last_time)
-                        })
-                      ]}),
-                      (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.4rem",marginTop:"0.18rem"},children:[
-                        (0,a.jsxs)("div",{
-                          style:{
-                            fontSize:"0.76rem",
-                            color:hasUnread?"var(--cas-text-primary)":"var(--cas-text-muted)",
-                            fontWeight:hasUnread?700:400,
-                            whiteSpace:"nowrap",
-                            overflow:"hidden",
-                            textOverflow:"ellipsis",
-                            flex:1,
-                            display:"flex",
-                            alignItems:"center",
-                            gap:"0.25rem"
-                          },
-                          children:[
-                            c.last_is_mine&&renderCasDoubleCheckSvg("#b91c1c",13),
-                            (0,a.jsx)("span",{style:{overflow:"hidden",textOverflow:"ellipsis"},children:formatCleanChatText(c.last_message||"Mulai percakapan...")})
-                          ]
-                        }),
-                        hasUnread&&(0,a.jsx)("span",{
-                          className:"tabular-nums",
-                          style:{
-                            minWidth:20,
-                            height:20,
-                            padding:"0 6px",
-                            borderRadius:999,
-                            background:"#b91c1c",
-                            color:"#fff",
-                            fontSize:"0.68rem",
-                            fontWeight:800,
-                            display:"inline-flex",
-                            alignItems:"center",
-                            justifyContent:"center",
-                            flexShrink:0
-                          },
-                          children:c.unread_count>99?"99+":c.unread_count
-                        })
-                      ]})
-                    ]})
-                  ]
-                });
-              })
-            ]})
-          ]
-        }),
-
-        (!isMobileView||mobileShowThread)&&(0,a.jsxs)("div",{
-          style:{
-            display:"flex",
-            flexDirection:"column",
-            minWidth:0,
-            height:"100%",
-            overflow:"hidden",
-            background:"var(--cas-card-bg)",
-            position:"relative"
-          },
-          children:[
-            (0,a.jsxs)("div",{
-              style:{
-                padding:"0.75rem 1.1rem",
-                borderBottom:"1px solid var(--cas-border)",
-                background:"var(--cas-card-bg)",
-                display:"flex",
-                alignItems:"center",
-                justifyContent:"space-between",
-                gap:"0.45rem",
-                flexWrap:"wrap",
-                zIndex:2
-              },
-              children:[
-                (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.55rem",minWidth:"170px",flex:"1 1 170px"},children:[
-                  isMobileView&&(0,a.jsx)("button",{
-                    type:"button",
-                    onClick:()=>setMobileShowThread(!1),
-                    style:{padding:"0.35rem 0.65rem",borderRadius:8,border:"1px solid var(--cas-border-strong)",background:"var(--cas-surface-subtle)",color:"var(--cas-text-primary)",fontWeight:700,fontSize:"0.76rem",cursor:"pointer",flexShrink:0},
-                    children:"← Kembali"
-                  }),
-                  renderCasPresenceAvatar({
-                    src:activePartner.is_ai||Number(activePartner.id)===-1?COSERSEBOT_BENDER_AVATAR:activePartner.photo_url||"/images/default-avatar-polki.png",
-                    alt:activePartner.name,
-                    size:42,
-                    dotSize:11,
-                    presence:activePartnerPresence,
-                    imgBorder:"1.5px solid var(--cas-border-strong)"
-                  }),
-                  (0,a.jsxs)("div",{style:{minWidth:0,flex:1},children:[
-                    (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.35rem",flexWrap:"wrap"},children:[
-                      (0,a.jsx)("span",{style:{fontWeight:800,fontSize:"0.95rem",color:"var(--cas-text-primary)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},children:formatChatCallsign(activePartner)}),
-                      renderCasMetaBadge(activePartner,15),
-                      renderCasPresencePill(activePartnerPresence,{compact:!1})
+      /* FORWARD MODAL */
+      forwardingMessage && (0, a.jsx)("div", {
+        onClick: () => { setForwardingMessage(null); setForwardSearch(""); },
+        style: { position: "fixed", inset: 0, zIndex: 99997, background: "rgba(10,10,12,0.68)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" },
+        children: (0, a.jsxs)("div", {
+          className: "p-dialog p-component cas-std-modal",
+          onClick: e => e.stopPropagation(),
+          style: { width: "100%", maxWidth: "460px", background: "var(--cas-card-bg)", border: "1px solid var(--cas-border-strong)", borderRadius: 14, boxShadow: "0 24px 60px rgba(0,0,0,0.42)", overflow: "hidden", display: "flex", flexDirection: "column", maxHeight: "80vh" },
+          children: [
+            (0, a.jsxs)("div", {
+              style: { padding: "0.9rem 1.1rem", borderBottom: "1px solid var(--cas-border)", display: "flex", alignItems: "center", justifyContent: "space-between" },
+              children: [
+                (0, a.jsxs)("div", { children: [
+                  (0, a.jsx)("div", { style: { fontWeight: 800, fontSize: "0.94rem", color: "var(--cas-text-primary)" }, children: "Teruskan Pesan" }),
+                  (0, a.jsx)("div", { style: { fontSize: "0.73rem", color: "var(--cas-text-muted)" }, children: "Pilih rekan personel atau @cosersebot tujuan" })
+                ]}),
+                (0, a.jsx)("button", { type: "button", className: "cas-notif-act-icon", onClick: () => { setForwardingMessage(null); setForwardSearch(""); }, children: "✕" })
+              ]
+            }),
+            (0, a.jsx)("div", { style: { padding: "0.52rem 1.1rem", background: "rgba(185, 28, 28, 0.08)", borderBottom: "1px solid var(--cas-border)", fontSize: "0.76rem", color: "var(--cas-text-secondary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: `“${forwardingMessage.content}”` }),
+            (0, a.jsx)("div", { style: { padding: "0.65rem 1.1rem", borderBottom: "1px solid var(--cas-border)" }, children: (0, a.jsx)("input", { type: "text", autoFocus: true, value: forwardSearch, onChange: e => setForwardSearch(e.target.value), placeholder: "Cari nama personel, @callsign, atau Satker...", className: "cas-notif-search", style: { paddingLeft: "0.85rem" } }) }),
+            (0, a.jsx)("div", {
+              style: { flex: 1, overflowY: "auto", padding: "0.5rem", display: "flex", flexDirection: "column", gap: "0.25rem" },
+              children: (() => {
+                const seen = new Set([-1]);
+                const list = [{ id: -1, is_ai: true, role_bdb: "ai_taktis", name: "@cosersebot", handle: "@cosersebot", satker: "Robinopsnal Bareskrim Polri", photo_url: COSERSEBOT_BENDER_AVATAR }];
+                convs.forEach(c => { const pid = Number(c.partner_id); if (!seen.has(pid)) { seen.add(pid); const cs = formatChatCallsign(c); list.push({ id: pid, is_ai: Boolean(c.is_ai || pid === -1), role_bdb: c.role_bdb || "operator", name: cs, handle: cs, satker: formatCasUserSatker(c), photo_url: c.photo_url }); } });
+                forwardUsers.forEach(u => { const uid = Number(u.id); if (!seen.has(uid)) { seen.add(uid); const cs = formatChatCallsign(u); list.push({ id: uid, is_ai: false, role_bdb: u.role_bdb || "operator", name: cs, handle: cs, satker: formatCasUserSatker(u), photo_url: u.photo_url }); } });
+                const q = forwardSearch.trim().toLowerCase();
+                return (q ? list.filter(it => it.handle.toLowerCase().includes(q) || it.satker.toLowerCase().includes(q)) : list).map(it => (0, a.jsxs)("div", {
+                  key: "fwd_to_" + it.id,
+                  style: { display: "flex", alignItems: "center", gap: "0.7rem", padding: "0.52rem 0.68rem", borderRadius: 10, border: "1px solid var(--cas-border)" },
+                  children: [
+                    (0, a.jsx)("img", { src: it.is_ai || Number(it.id) === -1 ? COSERSEBOT_BENDER_AVATAR : it.photo_url || "/images/default-avatar-polki.png", alt: it.handle, onError: ev => { ev.currentTarget.onerror = null; ev.currentTarget.src = "/images/default-avatar-polki.png"; }, style: { width: 34, height: 34, borderRadius: "50%", objectFit: "cover", flexShrink: 0 } }),
+                    (0, a.jsxs)("div", { style: { minWidth: 0, flex: 1 }, children: [
+                      (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: "0.3rem" }, children: [(0, a.jsx)("span", { style: { fontWeight: 800, fontSize: "0.81rem", color: "var(--cas-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: it.handle }), renderCasMetaBadge(it, 13)] }),
+                      (0, a.jsx)("div", { style: { fontSize: "0.7rem", color: "var(--cas-text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: it.satker })
                     ]}),
-                    (0,a.jsx)("div",{
-                      style:{fontSize:"0.73rem",color:"var(--cas-text-muted)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},
-                      children:[formatCasUserSatker(activePartner,"Robinopsnal Bareskrim Polri"),activePartnerPresence?.tooltip||activePartnerPresence?.label].filter(Boolean).join(" • ")
-                    })
-                  ]})
-                ]}),
-                (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.35rem",flexWrap:"nowrap",flexShrink:0},children:[
-                  (0,a.jsx)("button",{
-                    type:"button",
-                    onClick:()=>setThreadSearchOpen(v=>!v),
-                    title:"Cari di Obrolan",
-                    style:{width:32,height:32,padding:0,borderRadius:8,border:threadSearchOpen?"1px solid #b91c1c":"1px solid var(--cas-border)",background:threadSearchOpen?"rgba(185, 28, 28,0.1)":"var(--cas-surface-subtle)",color:threadSearchOpen?"#b91c1c":"var(--cas-text-secondary)",display:"inline-flex",alignItems:"center",justifyContent:"center",cursor:"pointer"},
-                    children:(0,a.jsxs)("svg",{width:15,height:15,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("circle",{cx:"11",cy:"11",r:"8"}),(0,a.jsx)("line",{x1:"21",y1:"21",x2:"16.65",y2:"16.65"})]})
-                  }),
-                  selectedId>0&&(0,a.jsx)("button",{
-                    type:"button",
-                    onClick:()=>casNav(router,`/cms/sharese-koneksi?profileId=${selectedId}`),
-                    title:"Lihat Profil Personel",
-                    style:{width:32,height:32,padding:0,borderRadius:8,border:"1px solid var(--cas-border)",background:"var(--cas-surface-subtle)",color:"var(--cas-text-secondary)",display:"inline-flex",alignItems:"center",justifyContent:"center",cursor:"pointer"},
-                    children:(0,a.jsxs)("svg",{width:15,height:15,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("path",{d:"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"}),(0,a.jsx)("circle",{cx:"12",cy:"7",r:"4"})]})
-                  }),
-                  (0,a.jsx)("button",{
-                    type:"button",
-                    onClick:()=>setInfoDrawerOpen(v=>!v),
-                    title:"Info Percakapan",
-                    style:{width:32,height:32,padding:0,borderRadius:8,border:infoDrawerOpen?"1px solid #b91c1c":"1px solid var(--cas-border)",background:infoDrawerOpen?"rgba(185, 28, 28,0.1)":"var(--cas-surface-subtle)",color:infoDrawerOpen?"#b91c1c":"var(--cas-text-secondary)",display:"inline-flex",alignItems:"center",justifyContent:"center",cursor:"pointer"},
-                    children:(0,a.jsxs)("svg",{width:15,height:15,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("circle",{cx:"12",cy:"12",r:"10"}),(0,a.jsx)("line",{x1:"12",y1:"16",x2:"12",y2:"12"}),(0,a.jsx)("line",{x1:"12",y1:"8",x2:"12.01",y2:"8"})]})
-                  })
-                ]})
-              ]
-            }),
-
-            threadSearchOpen&&(0,a.jsxs)("div",{
-              style:{padding:"0.5rem 1rem",background:"var(--cas-surface-subtle)",borderBottom:"1px solid var(--cas-border)",display:"flex",alignItems:"center",gap:"0.5rem"},
-              children:[
-                (0,a.jsx)("input",{
-                  type:"text",
-                  autoFocus:!0,
-                  value:threadSearchQ,
-                  onChange:e=>setThreadSearchQ(e.target.value),
-                  placeholder:"Ketik kata kunci untuk mencari pesan dalam percakapan ini...",
-                  style:{flex:1,padding:"0.4rem 0.8rem",borderRadius:10,border:"1px solid var(--cas-border-strong)",background:"var(--cas-card-bg)",color:"var(--cas-text-primary)",fontSize:"0.78rem",outline:"none"}
-                }),
-                threadSearchQ&&(0,a.jsx)("span",{style:{fontSize:"0.72rem",color:"var(--cas-text-muted)",fontWeight:600},children:`${displayedMessages.length} hasil`}),
-                (0,a.jsx)("button",{type:"button",onClick:()=>{setThreadSearchQ("");setThreadSearchOpen(!1);},style:{background:"none",border:"none",color:"var(--cas-text-muted)",cursor:"pointer",fontWeight:700},children:"✕"})
-              ]
-            }),
-
-            pinnedThreadMsg&&(0,a.jsxs)("div",{
-              style:{padding:"0.45rem 1.1rem",background:"rgba(185, 28, 28,0.06)",borderBottom:"1px solid rgba(185, 28, 28, 0.28)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.6rem",fontSize:"0.75rem"},
-              children:[
-                (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.45rem",minWidth:0,flex:1},children:[
-                  (0,a.jsxs)("svg",{width:13,height:13,viewBox:"0 0 24 24",fill:"none",stroke:"#b91c1c",strokeWidth:2.3,strokeLinecap:"round",strokeLinejoin:"round",style:{flexShrink:0},children:[(0,a.jsx)("line",{x1:"12",y1:"17",x2:"12",y2:"22"}),(0,a.jsx)("path",{d:"M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"})]}),
-                  (0,a.jsx)("span",{style:{color:"var(--cas-text-secondary)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},children:formatCleanChatText(pinnedThreadMsg.content)})
-                ]}),
-                (0,a.jsx)("button",{
-                  type:"button",
-                  onClick:()=>handleTogglePinMessage(pinnedThreadMsg),
-                  title:"Lepas Sematan",
-                  style:{padding:"0.18rem 0.5rem",borderRadius:7,border:"1px solid rgba(185, 28, 28, 0.28)",background:"var(--cas-card-bg)",color:"#b91c1c",fontSize:"0.68rem",fontWeight:700,cursor:"pointer",flexShrink:0},
-                  children:"Lepas"
-                })
-              ]
-            }),
-
-            (0,a.jsxs)("div",{style:{flex:1,display:"flex",minHeight:0,overflow:"hidden"},children:[
-              (0,a.jsxs)("div",{
-                ref:msgScrollRef,
-                onScroll:e=>{
-                  const el=e.currentTarget;
-                  isNearBottomRef.current=(el.scrollHeight-el.scrollTop-el.clientHeight)<140;
-                },
-                style:{
-                  flex:1,
-                  overflowY:"auto",
-                  padding:"0.9rem 1.2rem",
-                  display:"flex",
-                  flexDirection:"column",
-                  gap:"0.6rem",
-                  background:"var(--cas-surface-subtle)"
-                },
-                children:[
-                  (0,a.jsxs)("div",{
-                    style:{marginTop:"auto",display:"flex",flexDirection:"column",gap:"0.6rem"},
-                    children:[
-                  loadingThread&&messages.length===0?(0,a.jsx)("div",{style:{textAlign:"center",color:"var(--cas-text-muted)",padding:"2.5rem",fontSize:"0.84rem"},children:"Memuat riwayat percakapan…"}):displayedMessages.length===0?(0,a.jsx)("div",{style:{textAlign:"center",color:"var(--cas-text-muted)",padding:"2.5rem",fontSize:"0.84rem"},children:"Belum ada pesan yang cocok."}):displayedMessages.map((m,idx)=>{
-                    const isMine=Boolean(m.is_mine);
-                    const prevMsg=idx>0?displayedMessages[idx-1]:null;
-                    const curDateLabel=formatDateDividerLabel(m.created_at);
-                    const prevDateLabel=prevMsg?formatDateDividerLabel(prevMsg.created_at):null;
-                    const showDateDivider=curDateLabel!==prevDateLabel;
-                    const msgReactions={...(m.reactions||{}),...(localReactions[m.id]||{})};
-                    const reactionEntries=Object.entries(msgReactions).filter(([,cnt])=>Number(cnt)>0);
-                    const timeStr=m.created_at?new Date(m.created_at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"";
-                    const isHovered=hoveredMsgId===m.id;
-
-                    return(0,a.jsxs)(a.Fragment,{children:[
-                      showDateDivider&&(0,a.jsx)("div",{
-                        style:{display:"flex",justifyContent:"center",margin:"0.45rem 0"},
-                        children:(0,a.jsx)("span",{
-                          style:{
-                            padding:"0.25rem 0.75rem",
-                            borderRadius:999,
-                            fontSize:"0.72rem",
-                            fontWeight:600,
-                            background:"var(--cas-card-bg)",
-                            color:"var(--cas-text-secondary)",
-                            border:"1px solid var(--cas-border)",
-                            boxShadow:"0 1px 2px rgba(0,0,0,0.03)"
-                          },
-                          children:curDateLabel
-                        })
-                      }),
-                      (0,a.jsxs)("div",{
-                        onMouseEnter:()=>setHoveredMsgId(m.id),
-                        onMouseLeave:()=>setHoveredMsgId(prev=>prev===m.id?null:prev),
-                        style:{
-                          display:"flex",
-                          flexDirection:"column",
-                          alignItems:isMine?"flex-end":"flex-start",
-                          position:"relative"
-                        },
-                        children:[
-                          (0,a.jsxs)("div",{
-                            style:{
-                              display:"flex",
-                              alignItems:"flex-end",
-                              justifyContent:"flex-start",
-                              gap:"0.5rem",
-                              width:"100%",
-                              maxWidth:"100%",
-                              flexDirection:isMine?"row-reverse":"row"
-                            },
-                            children:[
-                              !isMine&&(0,a.jsx)("img",{
-                                src:m.is_ai||Number(m.sender_id)===-1||activePartner.is_ai||Number(activePartner.id)===-1?COSERSEBOT_BENDER_AVATAR:m.sender_photo||activePartner.photo_url||"/images/default-avatar-polki.png",
-                                alt:m.sender_name||activePartner.name,
-                                onError:ev=>{ev.currentTarget.onerror=null;ev.currentTarget.src="/images/default-avatar-polki.png";},
-                                style:{width:28,height:28,borderRadius:"50%",objectFit:"cover",flexShrink:0,marginBottom:"2px"}
-                              }),
-                              (0,a.jsxs)("div",{
-                                style:{
-                                  minWidth:"108px",
-                                  width:"fit-content",
-                                  maxWidth:"min(72%, 560px)",
-                                  padding:"0.65rem 0.9rem",
-                                  borderRadius:isMine?"18px 18px 4px 18px":"18px 18px 18px 4px",
-                                  background:isMine?"#b91c1c":"var(--cas-card-bg)",
-                                  border:isMine?"none":"1px solid var(--cas-border)",
-                                  color:isMine?"#ffffff":"var(--cas-text-primary)",
-                                  fontSize:"0.84rem",
-                                  lineHeight:1.5,
-                                  whiteSpace:"pre-wrap",
-                                  wordBreak:"normal",
-                                  overflowWrap:"break-word",
-                                  boxShadow:isMine?"0 2px 6px rgba(185, 28, 28, 0.28)":"0 1px 2px rgba(0,0,0,0.04)",
-                                  position:"relative"
-                                },
-                                children:[
-                                  !isMine&&(Number(selectedId)===0)&&(0,a.jsx)("div",{
-                                    style:{fontSize:"0.72rem",fontWeight:700,color:"#b91c1c",marginBottom:"0.2rem"},
-                                    children:`${m.sender_name||activePartner.name} (${m.sender_handle||activePartner.handle||"@personel"})`
-                                  }),
-                                  m.reply_to&&(0,a.jsxs)("div",{
-                                    style:{
-                                      borderLeft:isMine?"3px solid #93c5fd":"3px solid #b91c1c",
-                                      background:isMine?"rgba(255,255,255,0.14)":"var(--cas-surface-subtle)",
-                                      padding:"0.3rem 0.55rem",
-                                      borderRadius:8,
-                                      marginBottom:"0.4rem",
-                                      fontSize:"0.74rem"
-                                    },
-                                    children:[
-                                      (0,a.jsx)("div",{style:{fontWeight:700,color:isMine?"rgba(202, 138, 4, 0.12)":"#b91c1c"},children:m.reply_to.sender_name||"Pesan Sebelumnya"}),
-                                      (0,a.jsx)("div",{style:{opacity:0.9,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},children:m.reply_to.content})
-                                    ]
-                                  }),
-                                  m.attachment_url&&(0,a.jsx)("div",{
-                                    style:{marginBottom:"0.4rem"},
-                                    children:String(m.attachment_url).startsWith("data:image")||/\.(png|jpe?g|gif|webp)$/i.test(String(m.attachment_url))
-                                      ?(0,a.jsx)("img",{src:m.attachment_url,alt:"Lampiran",style:{maxWidth:"100%",maxHeight:220,borderRadius:10,display:"block"}})
-                                      :(0,a.jsx)("a",{href:m.attachment_url,target:"_blank",rel:"noreferrer",style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",padding:"0.35rem 0.65rem",borderRadius:8,background:isMine?"rgba(255,255,255,0.16)":"var(--cas-surface-subtle)",color:isMine?"#fff":"#b91c1c",fontSize:"0.76rem",fontWeight:700,textDecoration:"none"},children:"📎 Buka Dokumen Lampiran"})
-                                  }),
-                                  (0,a.jsx)("div",{style:{wordBreak:"normal",overflowWrap:"break-word"},children:renderFormattedChatText(m.content,isMine)}),
-                                  renderCoserseHandoverCard(m.content, url => casNav(router, url)),
-                                  (0,a.jsxs)("div",{
-                                    style:{
-                                      display:"flex",
-                                      alignItems:"center",
-                                      justifyContent:"flex-end",
-                                      gap:"0.28rem",
-                                      marginTop:"0.22rem",
-                                      fontSize:"0.68rem",
-                                      color:isMine?"rgba(255,255,255,0.78)":"var(--cas-text-muted)",
-                                      whiteSpace:"nowrap",
-                                      flexShrink:0
-                                    },
-                                    children:[
-                                      m.is_pinned&&(0,a.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",gap:"2px",fontWeight:700,color:isMine?"#fde047":"#b91c1c"},children:[(0,a.jsxs)("svg",{width:11,height:11,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.3,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("line",{x1:"12",y1:"17",x2:"12",y2:"22"}),(0,a.jsx)("path",{d:"M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"})]}),"Disematkan"]}),
-                                      m.is_edited&&(0,a.jsx)("span",{style:{fontStyle:"italic",opacity:0.92},children:"(diedit)"}),
-                                      (0,a.jsx)("span",{children:timeStr}),
-                                      isMine&&renderCasDoubleCheckSvg("#93c5fd",14)
-                                    ]
-                                  })
-                                ]
-                              }),
-                              isHovered&&(0,a.jsx)("div",{
-                                style:{
-                                  display:"inline-flex",
-                                  alignItems:"center",
-                                  gap:"0.15rem",
-                                  padding:"0.2rem 0.4rem",
-                                  borderRadius:999,
-                                  background:"var(--cas-card-bg)",
-                                  border:"1px solid var(--cas-border-strong)",
-                                  boxShadow:"0 4px 12px rgba(0,0,0,0.08)",
-                                  flexShrink:0
-                                },
-                                children:["👍","❤️","🙏","🔥","✅"].map(em=>(0,a.jsx)("button",{
-                                  key:em,
-                                  type:"button",
-                                  onClick:()=>toggleBubbleReaction(m.id,em),
-                                  title:`Beri reaksi ${em}`,
-                                  style:{background:"none",border:"none",cursor:"pointer",fontSize:"0.8rem",padding:"0.1rem 0.2rem"},
-                                  children:em
-                                }))
-                              })
-                            ]
-                          }),
-                          (0,a.jsxs)("div",{
-                            style:{
-                              display:"flex",
-                              alignItems:"center",
-                              gap:"0.22rem",
-                              marginTop:"0.22rem",
-                              marginLeft:isMine?0:"2.2rem",
-                              flexWrap:"wrap"
-                            },
-                            children:[
-                              (0,a.jsx)("button",{
-                                type:"button",
-                                onClick:()=>toggleBubbleReaction(m.id,"👍"),
-                                title:"Beri reaksi Suka",
-                                style:fullActionPillStyle("var(--cas-text-secondary)"),
-                                children:(0,a.jsxs)("svg",{width:12,height:12,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("path",{d:"M7 10v12"}),(0,a.jsx)("path",{d:"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"})]})
-                              }),
-                              (0,a.jsx)("button",{
-                                type:"button",
-                                onClick:()=>{
-                                  setReplyToMessage({
-                                    id:m.id,
-                                    sender_name:isMine?"Anda":(m.sender_name||activePartner.name),
-                                    content:m.content
-                                  });
-                                  setEditingMessage(null);
-                                  msgInputRef.current?.focus();
-                                },
-                                title:"Balas pesan ini",
-                                style:fullActionPillStyle("#b91c1c"),
-                                children:(0,a.jsxs)("svg",{width:12,height:12,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("polyline",{points:"9 17 4 12 9 7"}),(0,a.jsx)("path",{d:"M20 18v-2a4 4 0 0 0-4-4H4"})]})
-                              }),
-                              (0,a.jsx)("button",{
-                                type:"button",
-                                onClick:()=>{setForwardingMessage(m);setForwardSearch("");},
-                                title:"Teruskan pesan ke rekan",
-                                style:fullActionPillStyle("#b45309"),
-                                children:(0,a.jsxs)("svg",{width:12,height:12,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("polyline",{points:"15 17 20 12 15 7"}),(0,a.jsx)("path",{d:"M4 18v-2a4 4 0 0 1 4-4h12"})]})
-                              }),
-                              (0,a.jsx)("button",{
-                                type:"button",
-                                onClick:()=>handleTogglePinMessage(m),
-                                title:m.is_pinned?"Lepas sematan pesan":"Sematkan pesan ini",
-                                style:fullActionPillStyle(m.is_pinned?"#d97706":"var(--cas-text-secondary)"),
-                                children:(0,a.jsxs)("svg",{width:12,height:12,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("line",{x1:"12",y1:"17",x2:"12",y2:"22"}),(0,a.jsx)("path",{d:"M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"})]})
-                              }),
-                              (0,a.jsx)("button",{
-                                type:"button",
-                                onClick:()=>handleCopyMessage(m.content),
-                                title:"Salin teks pesan",
-                                style:fullActionPillStyle("var(--cas-text-secondary)"),
-                                children:(0,a.jsxs)("svg",{width:12,height:12,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("rect",{x:"9",y:"9",width:"13",height:"13",rx:"2",ry:"2"}),(0,a.jsx)("path",{d:"M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"})]})
-                              }),
-                              isMine&&(0,a.jsx)("button",{
-                                type:"button",
-                                onClick:()=>{
-                                  setEditingMessage(m);
-                                  setMsgText(m.content||"");
-                                  setReplyToMessage(null);
-                                  msgInputRef.current?.focus();
-                                },
-                                title:"Edit pesan Anda",
-                                style:fullActionPillStyle("#d97706"),
-                                children:(0,a.jsxs)("svg",{width:12,height:12,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("path",{d:"M12 20h9"}),(0,a.jsx)("path",{d:"M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"})]})
-                              }),
-                              (isMine||selectedId===-1||m.is_ai||Number(m.sender_id)===-1)&&(0,a.jsx)("button",{
-                                type:"button",
-                                onClick:()=>setDeletingMessage(m),
-                                title:"Hapus pesan ini",
-                                style:fullActionPillStyle("#ef4444"),
-                                children:(0,a.jsxs)("svg",{width:12,height:12,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("polyline",{points:"3 6 5 6 21 6"}),(0,a.jsx)("path",{d:"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"})]})
-                              })
-                            ]
-                          }),
-                          reactionEntries.length>0&&(0,a.jsx)("div",{
-                            style:{
-                              display:"flex",
-                              gap:"0.25rem",
-                              marginTop:"0.2rem",
-                              marginLeft:isMine?0:"2.2rem"
-                            },
-                            children:reactionEntries.map(([em,cnt])=>(0,a.jsx)("span",{
-                              key:em,
-                              onClick:()=>toggleBubbleReaction(m.id,em),
-                              style:{
-                                fontSize:"0.7rem",
-                                padding:"0.08rem 0.42rem",
-                                borderRadius:999,
-                                background:"var(--cas-card-bg)",
-                                border:"1px solid var(--cas-border-strong)",
-                                cursor:"pointer",
-                                boxShadow:"0 1px 3px rgba(0,0,0,0.06)"
-                              },
-                              children:`${em} ${cnt}`
-                            }))
-                          })
-                        ]
-                      })
-                    ]},m.id||idx);
-                  }),
-                  (0,a.jsx)("div",{ref:endRef})
-                    ]
-                  })
-                ]
-              }),
-
-              infoDrawerOpen&&(0,a.jsxs)("div",{
-                style:{
-                  width:260,
-                  borderLeft:"1px solid var(--cas-border)",
-                  background:"var(--cas-card-bg)",
-                  padding:"1rem",
-                  overflowY:"auto",
-                  display:"flex",
-                  flexDirection:"column",
-                  gap:"0.85rem"
-                },
-                children:[
-                  (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between"},children:[
-                    (0,a.jsx)("span",{style:{fontWeight:800,fontSize:"0.85rem",color:"var(--cas-text-primary)"},children:"Info Percakapan"}),
-                    (0,a.jsx)("button",{type:"button",onClick:()=>setInfoDrawerOpen(!1),style:{background:"none",border:"none",cursor:"pointer",color:"var(--cas-text-muted)",fontWeight:700},children:"✕"})
-                  ]}),
-                  (0,a.jsxs)("div",{style:{textAlign:"center",padding:"0.5rem 0"},children:[
-                    (0,a.jsx)("div",{style:{display:"inline-flex",justifyContent:"center",margin:"0 auto 0.5rem"},children:renderCasPresenceAvatar({
-                      src:activePartner.is_ai||Number(activePartner.id)===-1?COSERSEBOT_BENDER_AVATAR:activePartner.photo_url||"/images/default-avatar-polki.png",
-                      alt:formatChatCallsign(activePartner),
-                      size:68,
-                      dotSize:14,
-                      presence:activePartnerPresence,
-                      imgBorder:"2px solid #b91c1c"
-                    })}),
-                    (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"center",gap:"0.32rem",flexWrap:"wrap",fontWeight:800,fontSize:"0.92rem",color:"var(--cas-text-primary)"},children:[
-                      (0,a.jsx)("span",{children:formatChatCallsign(activePartner)}),
-                      renderCasMetaBadge(activePartner,15)
-                    ]}),
-                    (0,a.jsx)("div",{style:{marginTop:"0.32rem",display:"flex",justifyContent:"center"},children:renderCasPresencePill(activePartnerPresence,{compact:!1})}),
-                    (0,a.jsx)("div",{style:{fontSize:"0.73rem",color:"var(--cas-text-muted)",marginTop:"0.3rem"},children:formatCasUserSatker(activePartner,"Robinopsnal Bareskrim Polri")})
-                  ]}),
-                  (0,a.jsxs)("div",{style:{padding:"0.65rem",borderRadius:10,background:"var(--cas-surface-subtle)",border:"1px solid var(--cas-border)",fontSize:"0.74rem",color:"var(--cas-text-secondary)",lineHeight:1.45},children:[
-                    (0,a.jsx)("div",{style:{fontWeight:700,color:"var(--cas-text-primary)",marginBottom:"0.2rem"},children:"🔒 Keamanan Obrolan"}),
-                    "Pesan dalam percakapan ini tersimpan aman pada jaringan internal Big Data Binops Polri."
-                  ]}),
-                  selectedId>0&&(0,a.jsx)("button",{
-                    type:"button",
-                    onClick:()=>casNav(router,`/cms/sharese-koneksi?profileId=${selectedId}`),
-                    style:{width:"100%",padding:"0.5rem",borderRadius:10,border:"1px solid #b91c1c",background:"rgba(185, 28, 28,0.1)",color:"#b91c1c",fontWeight:700,fontSize:"0.76rem",cursor:"pointer"},
-                    children:"👤 Buka Profil Lengkap"
-                  })
-                ]
-              })
-            ]}),
-
-            editingMessage&&(0,a.jsxs)("div",{
-              style:{
-                padding:"0.5rem 1.1rem",
-                background:"rgba(245,158,11,0.12)",
-                borderTop:"1px solid rgba(245,158,11,0.35)",
-                borderLeft:"3px solid #f59e0b",
-                display:"flex",
-                alignItems:"center",
-                justifyContent:"space-between",
-                gap:"0.75rem"
-              },
-              children:[
-                (0,a.jsxs)("div",{style:{minWidth:0,flex:1},children:[
-                  (0,a.jsx)("div",{style:{fontSize:"0.74rem",fontWeight:800,color:"#d97706"},children:"✏️ Mengedit pesan Anda:"}),
-                  (0,a.jsx)("div",{style:{fontSize:"0.76rem",color:"var(--cas-text-secondary)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},children:`«${editingMessage.content}»`})
-                ]}),
-                (0,a.jsx)("button",{
-                  type:"button",
-                  onClick:()=>{setEditingMessage(null);setMsgText("");},
-                  style:{background:"rgba(245,158,11,0.16)",border:"1px solid rgba(245,158,11,0.4)",borderRadius:8,padding:"0.22rem 0.65rem",color:"#d97706",cursor:"pointer",fontSize:"0.74rem",fontWeight:800},
-                  children:"Batal Edit"
-                })
-              ]
-            }),
-
-            replyToMessage&&(0,a.jsxs)("div",{
-              style:{
-                padding:"0.5rem 1.1rem",
-                background:"var(--cas-surface-subtle)",
-                borderTop:"1px solid var(--cas-border)",
-                borderLeft:"3px solid #b91c1c",
-                display:"flex",
-                alignItems:"center",
-                justifyContent:"space-between",
-                gap:"0.75rem"
-              },
-              children:[
-                (0,a.jsxs)("div",{style:{minWidth:0,flex:1},children:[
-                  (0,a.jsx)("div",{style:{fontSize:"0.74rem",fontWeight:800,color:"#b91c1c"},children:`↩️ Membalas ${replyToMessage.sender_name}`}),
-                  (0,a.jsx)("div",{style:{fontSize:"0.76rem",color:"var(--cas-text-secondary)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},children:replyToMessage.content})
-                ]}),
-                (0,a.jsx)("button",{
-                  type:"button",
-                  onClick:()=>setReplyToMessage(null),
-                  style:{background:"none",border:"none",color:"var(--cas-text-muted)",cursor:"pointer",fontSize:"1rem",fontWeight:800},
-                  children:"×"
-                })
-              ]
-            }),
-
-            attachedFile&&(0,a.jsxs)("div",{
-              style:{
-                padding:"0.45rem 1.1rem",
-                background:"var(--cas-surface-subtle)",
-                borderTop:"1px solid var(--cas-border)",
-                display:"flex",
-                alignItems:"center",
-                justifyContent:"space-between",
-                gap:"0.75rem",
-                fontSize:"0.76rem"
-              },
-              children:[
-                (0,a.jsxs)("span",{style:{color:"#b91c1c",fontWeight:700},children:["📎 Lampiran siap dikirim: ",attachedFile.name]}),
-                (0,a.jsx)("button",{type:"button",onClick:()=>setAttachedFile(null),style:{background:"none",border:"none",color:"#ef4444",cursor:"pointer",fontWeight:800},children:"× Hapus"})
-              ]
-            }),
-
-            showEmojiPicker&&(0,a.jsx)("div",{
-              style:{
-                padding:"0.5rem 1rem",
-                background:"var(--cas-card-bg)",
-                borderTop:"1px solid var(--cas-border)",
-                display:"flex",
-                gap:"0.4rem",
-                flexWrap:"wrap"
-              },
-              children:emojiList.map(em=>(0,a.jsx)("button",{
-                key:em,
-                type:"button",
-                onClick:()=>{
-                  setMsgText(prev=>prev+em);
-                  msgInputRef.current?.focus();
-                },
-                style:{background:"var(--cas-surface-subtle)",border:"1px solid var(--cas-border)",borderRadius:8,padding:"0.25rem 0.45rem",fontSize:"1rem",cursor:"pointer"},
-                children:em
-              }))
-            }),
-
-            (0,a.jsxs)("form",{
-              onSubmit:ev=>{ev.preventDefault();sendMessage();},
-              style:{
-                padding:"0.65rem 1rem",
-                borderTop:"1px solid var(--cas-border)",
-                background:"var(--cas-card-bg)",
-                display:"flex",
-                alignItems:"center",
-                gap:"0.55rem"
-              },
-              children:[
-                (0,a.jsx)("input",{
-                  ref:fileInputRef,
-                  type:"file",
-                  accept:"image/*,.pdf,.doc,.docx,.xls,.xlsx",
-                  onChange:handleFileChange,
-                  style:{display:"none"}
-                }),
-                (0,a.jsxs)("div",{
-                  style:{
-                    flex:1,
-                    borderRadius:10,
-                    background:"var(--cas-surface-subtle)",
-                    border:"1px solid var(--cas-border-strong)",
-                    padding:"0.35rem 0.5rem 0.35rem 0.7rem",
-                    display:"flex",
-                    alignItems:"flex-end",
-                    gap:"0.4rem"
-                  },
-                  children:[
-                    (0,a.jsx)("button",{
-                      type:"button",
-                      onClick:()=>setShowEmojiPicker(v=>!v),
-                      title:"Sisipkan Emoji",
-                      style:{background:"none",border:"none",cursor:"pointer",padding:"0.2rem",marginBottom:"0.15rem",display:"inline-flex",alignItems:"center",justifyContent:"center",color:"var(--cas-text-muted)"},
-                      children:(0,a.jsxs)("svg",{width:17,height:17,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.1,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("circle",{cx:"12",cy:"12",r:"10"}),(0,a.jsx)("path",{d:"M8 14s1.5 2 4 2 4-2 4-2"}),(0,a.jsx)("line",{x1:"9",y1:"9",x2:"9.01",y2:"9"}),(0,a.jsx)("line",{x1:"15",y1:"9",x2:"15.01",y2:"9"})]})
-                    }),
-                    (0,a.jsx)("button",{
-                      type:"button",
-                      onClick:()=>fileInputRef.current?.click(),
-                      title:"Lampirkan Dokumen atau Gambar",
-                      style:{background:"none",border:"none",cursor:"pointer",padding:"0.2rem",marginBottom:"0.15rem",display:"inline-flex",alignItems:"center",justifyContent:"center",color:"var(--cas-text-muted)"},
-                      children:(0,a.jsx)("svg",{width:16,height:16,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.1,strokeLinecap:"round",strokeLinejoin:"round",children:(0,a.jsx)("path",{d:"m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"})})
-                    }),
-                    (0,a.jsx)("textarea",{
-                      ref:msgInputRef,
-                      rows:1,
-                      value:msgText,
-                      onChange:e=>{
-                        setMsgText(e.target.value);
-                        try{
-                          e.target.style.height="auto";
-                          e.target.style.height=Math.min(e.target.scrollHeight,132)+"px";
-                        }catch{}
-                      },
-                      onKeyDown:e=>{
-                        if("Enter"===e.key&&!e.shiftKey){
-                          e.preventDefault();
-                          sendMessage();
-                          try{e.target.style.height="auto";}catch{}
-                        }
-                      },
-                      placeholder:"Tulis pesan... (Enter kirim, Shift+Enter baris baru)",
-                      style:{
-                        flex:1,
-                        border:"none",
-                        background:"transparent",
-                        color:"var(--cas-text-primary)",
-                        fontSize:"0.85rem",
-                        lineHeight:1.45,
-                        outline:"none",
-                        padding:"0.25rem 0",
-                        resize:"none",
-                        maxHeight:132,
-                        overflowY:"auto",
-                        fontFamily:"inherit"
-                      }
-                    })
+                    (0, a.jsx)("button", { type: "button", onClick: () => handleForwardMessageTo(it), className: "cas-notif-act-primary", style: { height: 30 }, children: "Teruskan" })
                   ]
-                }),
-                (0,a.jsx)("button",{
-                  type:"submit",
-                  disabled:sending||(!msgText.trim()&&!attachedFile),
-                  title:"Kirim Pesan",
-                  style:{
-                    width:40,
-                    height:40,
-                    borderRadius:"50%",
-                    border:"none",
-                    background:(msgText.trim()||attachedFile)?"#b91c1c":"var(--cas-border-strong)",
-                    color:"#ffffff",
-                    display:"flex",
-                    alignItems:"center",
-                    justifyContent:"center",
-                    cursor:(msgText.trim()||attachedFile)?"pointer":"default",
-                    flexShrink:0,
-                    transform:(msgText.trim()||attachedFile)?"scale(1)":"scale(0.95)",
-                    transition:"all 0.15s ease",
-                    boxShadow:(msgText.trim()||attachedFile)?"0 4px 12px rgba(185, 28, 28, 0.28)":"none"
-                  },
-                  children:(0,a.jsx)("svg",{
-                    width:18,
-                    height:18,
-                    viewBox:"0 0 24 24",
-                    fill:"none",
-                    stroke:"currentColor",
-                    strokeWidth:2.2,
-                    strokeLinecap:"round",
-                    strokeLinejoin:"round",
-                    children:[
-                      (0,a.jsx)("line",{x1:"22",y1:"2",x2:"11",y2:"13"}),
-                      (0,a.jsx)("polygon",{points:"22 2 15 22 11 13 2 9 22 2"})
-                    ]
-                  })
-                })
-              ]
+                }));
+              })()
             })
           ]
         })
-      ]
-    })
-  ]});
+      }),
+
+      /* DELETE CONFIRM MODAL */
+      deletingMessage && (0, a.jsx)("div", {
+        onClick: () => setDeletingMessage(null),
+        style: { position: "fixed", inset: 0, zIndex: 99997, background: "rgba(10,10,12,0.68)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" },
+        children: (0, a.jsxs)("div", {
+          onClick: e => e.stopPropagation(),
+          style: { width: "100%", maxWidth: "400px", background: "var(--cas-card-bg)", border: "1.5px solid rgba(220,38,38,0.4)", borderRadius: 14, padding: "1.3rem", boxShadow: "0 24px 64px rgba(0,0,0,0.45)", textAlign: "center", display: "flex", flexDirection: "column", gap: "0.75rem" },
+          children: [
+            (0, a.jsx)("div", { style: { fontWeight: 800, fontSize: "1.02rem", color: "var(--cas-text-primary)" }, children: "Hapus Pesan?" }),
+            (0, a.jsx)("div", { style: { fontSize: "0.81rem", color: "var(--cas-text-secondary)", lineHeight: 1.5 }, children: "Pesan ini akan dihapus secara permanen dari percakapan." }),
+            (0, a.jsx)("div", { style: { padding: "0.48rem 0.72rem", borderRadius: 9, background: "var(--cas-surface-subtle)", border: "1px solid var(--cas-border)", fontSize: "0.75rem", color: "var(--cas-text-muted)", fontStyle: "italic", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: `“${String(deletingMessage.content || "").slice(0, 90)}”` }),
+            (0, a.jsxs)("div", { style: { display: "flex", gap: "0.55rem", marginTop: "0.25rem" }, children: [
+              (0, a.jsx)("button", { type: "button", onClick: () => setDeletingMessage(null), className: "cas-notif-btn", style: { flex: 1 }, children: "Batal" }),
+              (0, a.jsx)("button", { type: "button", onClick: handleConfirmDeleteMessage, className: "cas-notif-btn is-primary", style: { flex: 1 }, children: "Ya, Hapus" })
+            ]})
+          ]
+        })
+      }),
+
+      /* NEW CONVERSATION MODAL */
+      newMsgModalOpen && (0, a.jsx)("div", {
+        onClick: () => setNewMsgModalOpen(false),
+        style: { position: "fixed", inset: 0, zIndex: 9998, background: "rgba(10,10,12,0.58)", backdropFilter: "blur(5px)", display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" },
+        children: (0, a.jsxs)("div", {
+          onClick: e => e.stopPropagation(),
+          style: { width: "100%", maxWidth: "460px", background: "var(--cas-card-bg)", border: "1px solid var(--cas-border-strong)", borderRadius: 14, boxShadow: "0 24px 60px rgba(0,0,0,0.38)", overflow: "hidden", display: "flex", flexDirection: "column", maxHeight: "80vh" },
+          children: [
+            (0, a.jsxs)("div", {
+              style: { padding: "0.95rem 1.15rem", borderBottom: "1px solid var(--cas-border)", display: "flex", alignItems: "center", justifyContent: "space-between" },
+              children: [
+                (0, a.jsxs)("div", { children: [
+                  (0, a.jsx)("div", { style: { fontWeight: 800, fontSize: "0.96rem", color: "var(--cas-text-primary)" }, children: "Mulai Obrolan Baru" }),
+                  (0, a.jsx)("div", { style: { fontSize: "0.73rem", color: "var(--cas-text-muted)" }, children: "Pilih rekan personel untuk koordinasi langsung" })
+                ]}),
+                (0, a.jsx)("button", { type: "button", className: "cas-notif-act-icon", onClick: () => setNewMsgModalOpen(false), children: "✕" })
+              ]
+            }),
+            (0, a.jsx)("div", { style: { padding: "0.7rem 1.1rem", borderBottom: "1px solid var(--cas-border)" }, children: (0, a.jsx)("input", { type: "text", autoFocus: true, value: newMsgSearch, onChange: e => setNewMsgSearch(e.target.value), placeholder: "Cari nama personel, @username, atau Satker...", className: "cas-notif-search", style: { paddingLeft: "0.85rem" } }) }),
+            (0, a.jsx)("div", {
+              style: { flex: 1, overflowY: "auto", padding: "0.5rem" },
+              children: newMsgUsers.length === 0 ? (0, a.jsx)("div", { style: { padding: "2rem", textAlign: "center", color: "var(--cas-text-muted)", fontSize: "0.8rem" }, children: "Memuat daftar personel..." }) : newMsgUsers.map(u => {
+                const cs = formatChatCallsign(u);
+                const matchedC = convs.find(c => Number(c.partner_id) === Number(u.id));
+                const enrichedU = matchedC ? { ...matchedC, ...u, last_active_at: matchedC.last_active_at || u.last_login_at } : u;
+                const uPresence = getCasUserPresence(enrichedU, selfIdNum);
+                return (0, a.jsxs)("div", {
+                  key: "newdm_" + u.id,
+                  className: "cas-chat-conv-row",
+                  onClick: () => {
+                    setSelectedId(Number(u.id));
+                    setPartner({ ...enrichedU, id: u.id, role_bdb: u.role_bdb || "operator", name: cs, handle: cs, satker: formatCasUserSatker(u), photo_url: u.photo_url, _localSelected: true });
+                    setNewMsgModalOpen(false);
+                    setMobileShowThread(true);
+                  },
+                  children: [
+                    renderCasPresenceAvatar({ src: u.photo_url || "/images/default-avatar-polki.png", alt: cs, size: 40, dotSize: 10, presence: uPresence }),
+                    (0, a.jsxs)("div", { style: { minWidth: 0, flex: 1 }, children: [
+                      (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: "0.3rem", flexWrap: "wrap" }, children: [(0, a.jsx)("span", { style: { fontWeight: 800, fontSize: "0.83rem", color: "var(--cas-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: cs }), renderCasMetaBadge(u, 13), renderCasPresencePill(uPresence, { compact: true })] }),
+                      (0, a.jsx)("div", { style: { fontSize: "0.71rem", color: "var(--cas-text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: formatCasUserSatker(u) })
+                    ]}),
+                    (0, a.jsx)("span", { className: "cas-notif-act-primary", style: { height: 28, fontSize: "0.7rem" }, children: "Chat →" })
+                  ]
+                });
+              })
+            })
+          ]
+        })
+      }),
+
+      /* MAIN SPLIT-PANE OBROLAN SHELL */
+      (0, a.jsxs)("div", {
+        className: "cas-chat-shell",
+        children: [
+          /* LEFT SIDEBAR: CONVERSATIONS & CONTACTS */
+          (!isMobileView || !mobileShowThread) && (0, a.jsxs)("div", {
+            style: { borderRight: isMobileView ? "none" : "1px solid var(--cas-border)", display: "flex", flexDirection: "column", background: "var(--cas-card-bg)", minWidth: 0, height: "100%", overflow: "hidden" },
+            children: [
+              (0, a.jsxs)("div", {
+                style: { padding: "0.85rem 0.9rem 0.65rem", borderBottom: "1px solid var(--cas-border)", display: "flex", flexDirection: "column", gap: "0.55rem" },
+                children: [
+                  (0, a.jsxs)("div", {
+                    style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.45rem" },
+                    children: [
+                      (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: "0.45rem" }, children: [
+                        (0, a.jsx)("h2", { style: { margin: 0, fontSize: "1.08rem", fontWeight: 800, color: "var(--cas-text-primary)", letterSpacing: "-0.01em" }, children: sidebarMode === "contacts" ? "Kontak" : "Obrolan" }),
+                        unreadChatCount > 0 && (0, a.jsx)("span", { className: "cas-nav-beacon is-notif", style: { marginLeft: 0 }, children: unreadChatCount > 9 ? "9+" : unreadChatCount })
+                      ]}),
+                      (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: "0.32rem" }, children: [
+                        unreadChatCount > 0 && (0, a.jsx)("button", {
+                          type: "button",
+                          title: "Tandai semua obrolan dibaca",
+                          onClick: async () => {
+                            await hub.markAllChatsRead();
+                            if (window.casShowCenterAlert) window.casShowCenterAlert("Semua obrolan ditandai dibaca", "success");
+                          },
+                          className: "cas-notif-act-icon",
+                          style: { width: 32, height: 32, border: "1px solid var(--cas-border)" },
+                          children: (0, a.jsxs)("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.3, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("path", { d: "M18 6 7 17l-5-5" }), (0, a.jsx)("path", { d: "m22 10-7.5 7.5L13 16" })] })
+                        }),
+                        (0, a.jsxs)("button", {
+                          type: "button",
+                          onClick: () => setNewMsgModalOpen(true),
+                          className: "cas-notif-act-primary",
+                          style: { height: 32, padding: "0 0.68rem" },
+                          children: [
+                            (0, a.jsxs)("svg", { width: 13, height: 13, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.3, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("path", { d: "M12 20h9" }), (0, a.jsx)("path", { d: "M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" })] }),
+                            "Baru"
+                          ]
+                        })
+                      ]})
+                    ]
+                  }),
+
+                  /* SEGMENTED MODE SWITCHER */
+                  (0, a.jsx)("div", {
+                    style: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "0.28rem", padding: "0.2rem", borderRadius: 9, background: "var(--cas-surface-subtle)", border: "1px solid var(--cas-border)" },
+                    children: [{ id: "chats", label: "Obrolan Aktif" }, { id: "contacts", label: "Direktori Kontak" }].map(tab => (0, a.jsx)("button", {
+                      key: tab.id,
+                      type: "button",
+                      onClick: () => { setSidebarMode(tab.id); setSearchQ(""); },
+                      style: { height: 30, borderRadius: 7, border: "none", background: sidebarMode === tab.id ? "#b91c1c" : "transparent", color: sidebarMode === tab.id ? "#ffffff" : "var(--cas-text-secondary)", fontSize: "0.73rem", fontWeight: 800, cursor: "pointer", transition: "all 0.14s ease" },
+                      children: tab.label
+                    }))
+                  }),
+
+                  /* SEARCH INPUT */
+                  (0, a.jsxs)("div", {
+                    style: { position: "relative", display: "flex", alignItems: "center" },
+                    children: [
+                      (0, a.jsxs)("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "var(--cas-text-muted)", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", style: { position: "absolute", left: "0.72rem", pointerEvents: "none" }, children: [(0, a.jsx)("circle", { cx: "11", cy: "11", r: "8" }), (0, a.jsx)("line", { x1: "21", y1: "21", x2: "16.65", y2: "16.65" })] }),
+                      (0, a.jsx)("input", { type: "text", value: searchQ, onChange: e => setSearchQ(e.target.value), placeholder: sidebarMode === "contacts" ? "Cari kontak @callsign atau Satker..." : "Cari obrolan atau pesan...", className: "cas-notif-search", style: { height: 36 } }),
+                      searchQ && (0, a.jsx)("button", { type: "button", onClick: () => setSearchQ(""), style: { position: "absolute", right: "0.45rem", background: "none", border: "none", color: "var(--cas-text-muted)", cursor: "pointer", fontWeight: 800 }, children: "×" })
+                    ]
+                  }),
+
+                  /* FILTER PILLS */
+                  sidebarMode === "chats" && (0, a.jsx)("div", {
+                    style: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "0.26rem" },
+                    children: [
+                      { id: "all", label: "Semua" },
+                      { id: "unread", label: unreadConvCount > 0 ? `Belum (${unreadConvCount})` : "Belum Dibaca" },
+                      { id: "satker", label: "Satker" }
+                    ].map(pill => (0, a.jsx)("button", {
+                      key: pill.id,
+                      type: "button",
+                      onClick: () => setConvFilter(pill.id),
+                      style: { height: 28, borderRadius: 7, border: convFilter === pill.id ? "1px solid #b91c1c" : "1px solid var(--cas-border)", background: convFilter === pill.id ? "rgba(185, 28, 28, 0.12)" : "transparent", color: convFilter === pill.id ? "#b91c1c" : "var(--cas-text-secondary)", fontSize: "0.7rem", fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" },
+                      children: pill.label
+                    }))
+                  })
+                ]
+              }),
+
+              /* CONVERSATION / CONTACT LIST */
+              (0, a.jsx)("div", {
+                style: { flex: 1, overflowY: "auto", padding: "0.42rem", display: "flex", flexDirection: "column", gap: "0.18rem" },
+                children: sidebarMode === "contacts" ? (
+                  loadingDir ? [0, 1, 2, 3].map(sk => (0, a.jsxs)("div", { key: sk, style: { display: "flex", alignItems: "center", gap: "0.65rem", padding: "0.55rem 0.65rem" }, children: [(0, a.jsx)("div", { className: "cas-w18-skel-bar", style: { width: 40, height: 40, borderRadius: "50%" } }), (0, a.jsxs)("div", { style: { flex: 1, display: "grid", gap: "0.35rem" }, children: [(0, a.jsx)("div", { className: "cas-w18-skel-bar", style: { width: "60%", height: 12 } }), (0, a.jsx)("div", { className: "cas-w18-skel-bar", style: { width: "42%", height: 10 } })] })] })) :
+                  dirResults.length === 0 ? (0, a.jsx)("div", { style: { padding: "2rem 1rem", textAlign: "center", color: "var(--cas-text-muted)", fontSize: "0.8rem" }, children: "Tidak ada kontak ditemukan." }) :
+                  dirResults.map(u => {
+                    const uid = Number(u.id);
+                    const cs = formatChatCallsign(u);
+                    const uSat = formatCasUserSatker(u);
+                    const alreadyChatted = activePartnerIdSet.has(uid);
+                    const matchedC = convs.find(c => Number(c.partner_id) === uid);
+                    const enrichedU = matchedC ? { ...matchedC, ...u, last_active_at: matchedC.last_active_at || u.last_login_at } : u;
+                    const uPresence = getCasUserPresence(enrichedU, selfIdNum);
+                    return (0, a.jsxs)("div", {
+                      key: "contact_dir_" + uid,
+                      className: "cas-chat-conv-row",
+                      onClick: () => {
+                        setSelectedId(uid);
+                        setPartner({ ...enrichedU, id: uid, role_bdb: u.role_bdb || "operator", name: cs, handle: cs, satker: uSat, photo_url: u.photo_url, _localSelected: true });
+                        setSidebarMode("chats");
+                        setSearchQ("");
+                        setMobileShowThread(true);
+                      },
+                      children: [
+                        renderCasPresenceAvatar({ src: u.photo_url || "/images/default-avatar-polki.png", alt: cs, size: 40, dotSize: 10, presence: uPresence }),
+                        (0, a.jsxs)("div", { style: { minWidth: 0, flex: 1 }, children: [
+                          (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: "0.28rem" }, children: [(0, a.jsx)("span", { style: { fontSize: "0.82rem", fontWeight: 800, color: "var(--cas-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: cs }), renderCasMetaBadge(u, 13)] }),
+                          (0, a.jsx)("div", { style: { fontSize: "0.7rem", color: "var(--cas-text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: uSat })
+                        ]}),
+                        (0, a.jsx)("span", { style: { fontSize: "0.68rem", fontWeight: 800, color: alreadyChatted ? "#b91c1c" : "#15803d", flexShrink: 0 }, children: alreadyChatted ? "Buka" : "+ Chat" })
+                      ]
+                    });
+                  })
+                ) : loadingConvs && convs.length === 0 ? [0, 1, 2, 3].map(sk => (0, a.jsxs)("div", { key: sk, style: { display: "flex", alignItems: "center", gap: "0.65rem", padding: "0.6rem 0.65rem" }, children: [(0, a.jsx)("div", { className: "cas-w18-skel-bar", style: { width: 42, height: 42, borderRadius: "50%" } }), (0, a.jsxs)("div", { style: { flex: 1, display: "grid", gap: "0.35rem" }, children: [(0, a.jsx)("div", { className: "cas-w18-skel-bar", style: { width: "55%", height: 12 } }), (0, a.jsx)("div", { className: "cas-w18-skel-bar", style: { width: "78%", height: 10 } })] })] })) :
+                filteredConvs.length === 0 ? (0, a.jsxs)("div", {
+                  style: { padding: "2.2rem 1rem", textAlign: "center", color: "var(--cas-text-muted)", fontSize: "0.8rem", display: "flex", flexDirection: "column", alignItems: "center", gap: "0.65rem" },
+                  children: [
+                    (0, a.jsx)("span", { children: convFilter === "unread" ? "Tidak ada pesan belum dibaca." : "Belum ada percakapan cocok." }),
+                    (0, a.jsx)("button", { type: "button", onClick: () => { if (convFilter !== "all") setConvFilter("all"); else setSidebarMode("contacts"); }, className: "cas-notif-act-ghost", children: convFilter !== "all" ? "Tampilkan Semua Obrolan" : "Cari Kontak Personel →" })
+                  ]
+                }) : filteredConvs.map(c => {
+                  const isSel = Number(c.partner_id) === Number(selectedId);
+                  const hasUnread = Number(c.unread_count || 0) > 0;
+                  const cPresence = getCasUserPresence(c, selfIdNum);
+                  return (0, a.jsxs)("div", {
+                    key: "conv_" + c.partner_id,
+                    className: `cas-chat-conv-row${isSel ? " is-active" : hasUnread ? " is-unread" : ""}`,
+                    onClick: () => {
+                      setSelectedId(Number(c.partner_id));
+                      setMobileShowThread(true);
+                    },
+                    children: [
+                      renderCasPresenceAvatar({ src: c.is_ai || Number(c.partner_id) === -1 ? COSERSEBOT_BENDER_AVATAR : c.photo_url || "/images/default-avatar-polki.png", alt: c.name, size: 42, dotSize: 10, presence: cPresence, imgBorder: c.is_ai ? "1.5px solid #b91c1c" : "1px solid var(--cas-border)" }),
+                      (0, a.jsxs)("div", { style: { minWidth: 0, flex: 1 }, children: [
+                        (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.35rem" }, children: [
+                          (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: "0.28rem", minWidth: 0, flex: 1 }, children: [
+                            (0, a.jsx)("span", { style: { fontWeight: hasUnread || isSel ? 800 : 700, fontSize: "0.84rem", color: "var(--cas-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: formatChatCallsign(c) }),
+                            renderCasMetaBadge(c, 13)
+                          ]}),
+                          (0, a.jsx)("span", { style: { fontSize: "0.68rem", color: hasUnread ? "#b91c1c" : "var(--cas-text-muted)", fontWeight: hasUnread ? 700 : 500, flexShrink: 0 }, children: formatConvTimeShort(c.last_time) })
+                        ]}),
+                        (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.4rem", marginTop: "0.18rem" }, children: [
+                          (0, a.jsxs)("div", { style: { fontSize: "0.75rem", color: hasUnread ? "var(--cas-text-primary)" : "var(--cas-text-muted)", fontWeight: hasUnread ? 700 : 400, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flex: 1, display: "flex", alignItems: "center", gap: "0.24rem" }, children: [
+                            c.last_is_mine && (c.last_is_read ? renderCasDoubleCheckSvg("#ca8a04", 13) : renderCasSingleCheckSvg("var(--cas-text-muted, #64748b)", 12)),
+                            (0, a.jsx)("span", { style: { overflow: "hidden", textOverflow: "ellipsis" }, children: formatCleanChatText(c.last_message || "Mulai percakapan...") })
+                          ]}),
+                          hasUnread && (0, a.jsx)("span", { className: "cas-nav-beacon is-notif", style: { marginLeft: 0 }, children: c.unread_count > 9 ? (0, a.jsxs)("span", { className: "cas-n9", children: ["9", (0, a.jsx)("sup", { className: "cas-n9-plus", children: "+" })] }) : c.unread_count })
+                        ]})
+                      ]})
+                    ]
+                  });
+                })
+              })
+            ]
+          }),
+
+          /* RIGHT PANE: ACTIVE THREAD */
+          (!isMobileView || mobileShowThread) && (0, a.jsxs)("div", {
+            style: { display: "flex", flexDirection: "column", minWidth: 0, height: "100%", overflow: "hidden", background: "var(--cas-card-bg)", position: "relative" },
+            children: [
+              /* THREAD HEADER */
+              (0, a.jsxs)("div", {
+                style: { padding: "0.7rem 1.05rem", borderBottom: "1px solid var(--cas-border)", background: "var(--cas-card-bg)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", zIndex: 2 },
+                children: [
+                  (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: "0.6rem", minWidth: 0, flex: 1 }, children: [
+                    isMobileView && (0, a.jsx)("button", { type: "button", onClick: () => setMobileShowThread(false), className: "cas-notif-act-ghost", style: { height: 32, padding: "0 0.6rem" }, children: "←" }),
+                    renderCasPresenceAvatar({ src: activePartner.is_ai || Number(activePartner.id) === -1 ? COSERSEBOT_BENDER_AVATAR : activePartner.photo_url || "/images/default-avatar-polki.png", alt: activePartner.name, size: 40, dotSize: 10, presence: activePartnerPresence, imgBorder: "1.5px solid var(--cas-border-strong)" }),
+                    (0, a.jsxs)("div", { style: { minWidth: 0, flex: 1 }, children: [
+                      (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap" }, children: [
+                        (0, a.jsx)("span", { style: { fontWeight: 800, fontSize: "0.93rem", color: "var(--cas-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: formatChatCallsign(activePartner) }),
+                        renderCasMetaBadge(activePartner, 14),
+                        renderCasPresencePill(activePartnerPresence, { compact: true })
+                      ]}),
+                      (0, a.jsx)("div", { style: { fontSize: "0.72rem", color: "var(--cas-text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: [formatCasUserSatker(activePartner, "Robinopsnal Bareskrim Polri"), activePartnerPresence?.detail].filter(Boolean).join(" · ") })
+                    ]})
+                  ]}),
+                  (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: "0.35rem", flexShrink: 0 }, children: [
+                    (0, a.jsx)("button", { type: "button", onClick: () => setThreadSearchOpen(v => !v), title: "Cari pesan di obrolan ini", className: "cas-notif-act-icon", style: { width: 34, height: 34, border: threadSearchOpen ? "1px solid #b91c1c" : "1px solid var(--cas-border)", color: threadSearchOpen ? "#b91c1c" : void 0 }, children: (0, a.jsxs)("svg", { width: 15, height: 15, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("circle", { cx: "11", cy: "11", r: "8" }), (0, a.jsx)("line", { x1: "21", y1: "21", x2: "16.65", y2: "16.65" })] }) }),
+                    selectedId > 0 && (0, a.jsx)("button", { type: "button", onClick: () => casNav(router, `/cms/sharese-koneksi?profileId=${selectedId}`), title: "Lihat Profil Personel", className: "cas-notif-act-icon", style: { width: 34, height: 34, border: "1px solid var(--cas-border)" }, children: (0, a.jsxs)("svg", { width: 15, height: 15, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("path", { d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" }), (0, a.jsx)("circle", { cx: "12", cy: "7", r: "4" })] }) }),
+                    (0, a.jsx)("button", { type: "button", onClick: () => setInfoDrawerOpen(v => !v), title: "Info Percakapan", className: "cas-notif-act-icon", style: { width: 34, height: 34, border: infoDrawerOpen ? "1px solid #b91c1c" : "1px solid var(--cas-border)", color: infoDrawerOpen ? "#b91c1c" : void 0 }, children: (0, a.jsxs)("svg", { width: 15, height: 15, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("circle", { cx: "12", cy: "12", r: "10" }), (0, a.jsx)("line", { x1: "12", y1: "16", x2: "12", y2: "12" }), (0, a.jsx)("line", { x1: "12", y1: "8", x2: "12.01", y2: "8" })] }) })
+                  ]})
+                ]
+              }),
+
+              threadSearchOpen && (0, a.jsxs)("div", {
+                style: { padding: "0.48rem 1rem", background: "var(--cas-surface-subtle)", borderBottom: "1px solid var(--cas-border)", display: "flex", alignItems: "center", gap: "0.5rem" },
+                children: [
+                  (0, a.jsx)("input", { type: "text", autoFocus: true, value: threadSearchQ, onChange: e => setThreadSearchQ(e.target.value), placeholder: "Cari kata kunci dalam percakapan ini...", className: "cas-notif-search", style: { height: 34, paddingLeft: "0.8rem" } }),
+                  threadSearchQ && (0, a.jsx)("span", { style: { fontSize: "0.72rem", color: "var(--cas-text-muted)", fontWeight: 700, whiteSpace: "nowrap" }, children: `${displayedMessages.length} hasil` }),
+                  (0, a.jsx)("button", { type: "button", onClick: () => { setThreadSearchQ(""); setThreadSearchOpen(false); }, className: "cas-notif-act-icon", style: { width: 28, height: 28 }, children: "✕" })
+                ]
+              }),
+
+              pinnedThreadMsg && (0, a.jsxs)("div", {
+                style: { padding: "0.42rem 1.05rem", background: "rgba(185, 28, 28, 0.06)", borderBottom: "1px solid rgba(185, 28, 28, 0.22)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.6rem", fontSize: "0.75rem" },
+                children: [
+                  (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: "0.45rem", minWidth: 0, flex: 1 }, children: [
+                    (0, a.jsx)("span", { style: { fontWeight: 800, color: "#b91c1c", flexShrink: 0 }, children: "Disematkan:" }),
+                    (0, a.jsx)("span", { style: { color: "var(--cas-text-secondary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: formatCleanChatText(pinnedThreadMsg.content) })
+                  ]}),
+                  (0, a.jsx)("button", { type: "button", onClick: () => handleTogglePinMessage(pinnedThreadMsg), className: "cas-notif-act-ghost", style: { height: 26, fontSize: "0.68rem" }, children: "Lepas" })
+                ]
+              }),
+
+              /* MESSAGE CANVAS + OPTIONAL INFO DRAWER */
+              (0, a.jsxs)("div", {
+                style: { flex: 1, display: "flex", minHeight: 0, overflow: "hidden", position: "relative" },
+                children: [
+                  (0, a.jsxs)("div", {
+                    ref: msgScrollRef,
+                    onScroll: e => {
+                      const el = e.currentTarget;
+                      const dist = el.scrollHeight - el.scrollTop - el.clientHeight;
+                      isNearBottomRef.current = dist < 150;
+                      setShowScrollDown(dist > 240);
+                    },
+                    style: { flex: 1, overflowY: "auto", padding: "0.95rem 1.15rem", display: "flex", flexDirection: "column", gap: "0.55rem", background: "var(--cas-surface-subtle)" },
+                    children: [
+                      (0, a.jsxs)("div", {
+                        style: { marginTop: "auto", display: "flex", flexDirection: "column", gap: "0.55rem" },
+                        children: [
+                          loadingThread && messages.length === 0 ? (0, a.jsx)("div", { style: { display: "grid", gap: "0.75rem", padding: "1.2rem 0" }, children: [0, 1, 2, 3].map(k => (0, a.jsx)("div", { key: k, className: "cas-w18-skel-bar", style: { width: k % 2 ? "44%" : "52%", height: 46, borderRadius: 14, justifySelf: k % 2 ? "end" : "start" } })) }) :
+                          displayedMessages.length === 0 ? (0, a.jsx)("div", { style: { textAlign: "center", color: "var(--cas-text-muted)", padding: "2.5rem 1rem", fontSize: "0.84rem" }, children: threadSearchQ ? `Tidak ada pesan yang memuat "${threadSearchQ}".` : "Mulai percakapan dengan mengirim pesan di bawah." }) :
+                          displayedMessages.map((m, idx) => {
+                            const isMine = Boolean(m.is_mine);
+                            const prevMsg = idx > 0 ? displayedMessages[idx - 1] : null;
+                            const curDateLabel = formatDateDividerLabel(m.created_at);
+                            const prevDateLabel = prevMsg ? formatDateDividerLabel(prevMsg.created_at) : null;
+                            const showDateDivider = curDateLabel !== prevDateLabel;
+                            const reactionEntries = Object.entries(m.reactions || {}).filter(([, cnt]) => Number(cnt) > 0);
+                            const timeStr = m.created_at ? new Date(m.created_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "";
+                            const isHovered = hoveredMsgId === m.id;
+                            const isTouched = touchedMsgId === m.id;
+
+                            return (0, a.jsxs)(a.Fragment, {
+                              children: [
+                                showDateDivider && (0, a.jsx)("div", {
+                                  style: { display: "flex", justifyContent: "center", margin: "0.5rem 0" },
+                                  children: (0, a.jsx)("span", { style: { padding: "0.22rem 0.72rem", borderRadius: 999, fontSize: "0.7rem", fontWeight: 700, background: "var(--cas-card-bg)", color: "var(--cas-text-muted)", border: "1px solid var(--cas-border)" }, children: curDateLabel })
+                                }),
+                                (0, a.jsxs)("div", {
+                                  className: `cas-msg-row${isTouched ? " is-touched" : ""}`,
+                                  onMouseEnter: () => setHoveredMsgId(m.id),
+                                  onMouseLeave: () => setHoveredMsgId(prev => prev === m.id ? null : prev),
+                                  onClick: () => setTouchedMsgId(prev => prev === m.id ? null : m.id),
+                                  style: { alignItems: isMine ? "flex-end" : "flex-start" },
+                                  children: [
+                                    (0, a.jsxs)("div", {
+                                      style: { display: "flex", alignItems: "flex-end", gap: "0.5rem", width: "100%", flexDirection: isMine ? "row-reverse" : "row" },
+                                      children: [
+                                        !isMine && (0, a.jsx)("img", { src: m.is_ai || Number(m.sender_id) === -1 || activePartner.is_ai || Number(activePartner.id) === -1 ? COSERSEBOT_BENDER_AVATAR : m.sender_photo || activePartner.photo_url || "/images/default-avatar-polki.png", alt: m.sender_name || activePartner.name, onError: ev => { ev.currentTarget.onerror = null; ev.currentTarget.src = "/images/default-avatar-polki.png"; }, style: { width: 28, height: 28, borderRadius: "50%", objectFit: "cover", flexShrink: 0, marginBottom: 2 } }),
+                                        (0, a.jsxs)("div", {
+                                          className: isMine ? "cas-chat-bubble-mine" : "cas-chat-bubble-peer",
+                                          style: { minWidth: "104px", width: "fit-content", maxWidth: "min(74%, 560px)", padding: "0.62rem 0.88rem", fontSize: "0.84rem", lineHeight: 1.5, whiteSpace: "pre-wrap", wordBreak: "normal", overflowWrap: "break-word", position: "relative" },
+                                          children: [
+                                            m.reply_to && (0, a.jsxs)("div", {
+                                              style: { borderLeft: isMine ? "3px solid #fde047" : "3px solid #b91c1c", background: isMine ? "rgba(255,255,255,0.14)" : "var(--cas-surface-subtle)", padding: "0.28rem 0.55rem", borderRadius: 7, marginBottom: "0.38rem", fontSize: "0.73rem" },
+                                              children: [
+                                                (0, a.jsx)("div", { style: { fontWeight: 800, color: isMine ? "#fde047" : "#b91c1c" }, children: m.reply_to.sender_name || "Pesan Sebelumnya" }),
+                                                (0, a.jsx)("div", { style: { opacity: 0.92, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: m.reply_to.content })
+                                              ]
+                                            }),
+                                            m.attachment_url && (0, a.jsx)("div", {
+                                              style: { marginBottom: "0.38rem" },
+                                              onClick: e => e.stopPropagation(),
+                                              children: String(m.attachment_url).startsWith("data:image") || /\.(png|jpe?g|gif|webp)$/i.test(String(m.attachment_url))
+                                                ? (0, a.jsx)("img", { src: m.attachment_url, alt: m.attachment_name || "Lampiran", onClick: () => setLightboxImg({ url: m.attachment_url, name: m.attachment_name }), title: "Klik untuk memperbesar gambar", style: { maxWidth: "100%", maxHeight: 230, borderRadius: 9, display: "block", cursor: "zoom-in" } })
+                                                : (0, a.jsx)("a", { href: m.attachment_url, target: "_blank", rel: "noreferrer", download: m.attachment_name || true, style: { display: "inline-flex", alignItems: "center", gap: "0.35rem", padding: "0.34rem 0.65rem", borderRadius: 8, background: isMine ? "rgba(255,255,255,0.16)" : "var(--cas-surface-subtle)", color: isMine ? "#fff" : "#b91c1c", fontSize: "0.76rem", fontWeight: 700, textDecoration: "none" }, children: `📎 ${m.attachment_name || "Buka Dokumen Lampiran"}` })
+                                            }),
+                                            (0, a.jsx)("div", { children: renderFormattedChatText(m.content, isMine) }),
+                                            renderCoserseHandoverCard(m.content, url => casNav(router, url)),
+                                            (0, a.jsxs)("div", {
+                                              style: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "0.28rem", marginTop: "0.24rem", fontSize: "0.67rem", color: isMine ? "rgba(255,255,255,0.8)" : "var(--cas-text-muted)", whiteSpace: "nowrap" },
+                                              children: [
+                                                m.is_pinned && (0, a.jsx)("span", { style: { fontWeight: 700, color: isMine ? "#fde047" : "#b91c1c" }, children: "📌 Disematkan" }),
+                                                m.is_edited && (0, a.jsx)("span", { style: { fontStyle: "italic" }, children: "(diedit)" }),
+                                                (0, a.jsx)("span", { children: timeStr }),
+                                                isMine && (m.is_read
+                                                  ? (0, a.jsx)("span", { title: "Dibaca", style: { display: "inline-flex" }, children: renderCasDoubleCheckSvg("#fde047", 14) })
+                                                  : (0, a.jsx)("span", { title: "Terkirim", style: { display: "inline-flex" }, children: renderCasSingleCheckSvg("rgba(255,255,255,0.72)", 13) }))
+                                              ]
+                                            })
+                                          ]
+                                        }),
+                                        isHovered && (0, a.jsx)("div", {
+                                          onClick: e => e.stopPropagation(),
+                                          style: { display: "inline-flex", alignItems: "center", gap: "0.12rem", padding: "0.18rem 0.36rem", borderRadius: 999, background: "var(--cas-card-bg)", border: "1px solid var(--cas-border-strong)", boxShadow: "0 4px 12px rgba(0,0,0,0.08)", flexShrink: 0 },
+                                          children: ["👍", "❤️", "🙏", "🔥", "✅"].map(em => (0, a.jsx)("button", { key: em, type: "button", onClick: () => toggleBubbleReaction(m.id, em), title: `Reaksi ${em}`, style: { background: "none", border: "none", cursor: "pointer", fontSize: "0.78rem", padding: "0.08rem 0.18rem" }, children: em }))
+                                        })
+                                      ]
+                                    }),
+
+                                    /* HOVER / TAP MICRO-TOOLBAR (Zero Noise Until Needed!) */
+                                    (0, a.jsxs)("div", {
+                                      className: "cas-msg-actions",
+                                      onClick: e => e.stopPropagation(),
+                                      style: { marginLeft: isMine ? 0 : "2.2rem" },
+                                      children: [
+                                        (0, a.jsx)("button", { type: "button", className: "cas-msg-act-btn", title: "Balas", onClick: () => { setReplyToMessage({ id: m.id, sender_name: isMine ? "Anda" : (m.sender_name || activePartner.name), content: m.content }); setEditingMessage(null); msgInputRef.current?.focus(); }, children: (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("polyline", { points: "9 17 4 12 9 7" }), (0, a.jsx)("path", { d: "M20 18v-2a4 4 0 0 0-4-4H4" })] }) }),
+                                        (0, a.jsx)("button", { type: "button", className: "cas-msg-act-btn", title: "Teruskan", onClick: () => { setForwardingMessage(m); setForwardSearch(""); }, children: (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("polyline", { points: "15 17 20 12 15 7" }), (0, a.jsx)("path", { d: "M4 18v-2a4 4 0 0 1 4-4h12" })] }) }),
+                                        (0, a.jsx)("button", { type: "button", className: "cas-msg-act-btn", title: m.is_pinned ? "Lepas sematan" : "Sematkan", onClick: () => handleTogglePinMessage(m), children: (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("line", { x1: "12", y1: "17", x2: "12", y2: "22" }), (0, a.jsx)("path", { d: "M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z" })] }) }),
+                                        (0, a.jsx)("button", { type: "button", className: "cas-msg-act-btn", title: "Salin", onClick: () => handleCopyMessage(m.content), children: (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("rect", { x: "9", y: "9", width: "13", height: "13", rx: "2", ry: "2" }), (0, a.jsx)("path", { d: "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" })] }) }),
+                                        isMine && (0, a.jsx)("button", { type: "button", className: "cas-msg-act-btn", title: "Edit pesan", onClick: () => { setEditingMessage(m); setMsgText(m.content || ""); setReplyToMessage(null); msgInputRef.current?.focus(); }, children: (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("path", { d: "M12 20h9" }), (0, a.jsx)("path", { d: "M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" })] }) }),
+                                        (isMine || selectedId === -1 || m.is_ai || Number(m.sender_id) === -1) && (0, a.jsx)("button", { type: "button", className: "cas-msg-act-btn", title: "Hapus pesan", onClick: () => setDeletingMessage(m), children: (0, a.jsxs)("svg", { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("polyline", { points: "3 6 5 6 21 6" }), (0, a.jsx)("path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" })] }) })
+                                      ]
+                                    }),
+
+                                    reactionEntries.length > 0 && (0, a.jsx)("div", {
+                                      onClick: e => e.stopPropagation(),
+                                      style: { display: "flex", gap: "0.24rem", marginTop: "0.18rem", marginLeft: isMine ? 0 : "2.2rem" },
+                                      children: reactionEntries.map(([em, cnt]) => (0, a.jsx)("button", { key: em, type: "button", onClick: () => toggleBubbleReaction(m.id, em), title: "Klik untuk lepas reaksi", style: { fontSize: "0.7rem", padding: "0.08rem 0.44rem", borderRadius: 999, background: "var(--cas-card-bg)", border: "1px solid var(--cas-border-strong)", color: "var(--cas-text-primary)", cursor: "pointer" }, children: `${em} ${cnt}` }))
+                                    })
+                                  ]
+                                })
+                              ]
+                            }, m.id || idx);
+                          }),
+                          (0, a.jsx)("div", { ref: endRef })
+                        ]
+                      })
+                    ]
+                  }),
+
+                  /* FLOATING SCROLL TO BOTTOM BUTTON */
+                  showScrollDown && (0, a.jsx)("button", {
+                    type: "button",
+                    onClick: () => {
+                      if (msgScrollRef.current) msgScrollRef.current.scrollTo({ top: msgScrollRef.current.scrollHeight, behavior: "smooth" });
+                    },
+                    style: { position: "absolute", bottom: "14px", right: infoDrawerOpen ? "276px" : "18px", padding: "0.34rem 0.72rem", borderRadius: 999, background: "#121316", color: "#ffffff", border: "1px solid rgba(255,255,255,0.2)", fontSize: "0.72rem", fontWeight: 700, cursor: "pointer", boxShadow: "0 8px 20px rgba(0,0,0,0.28)", zIndex: 5 },
+                    children: "↓ Pesan terbaru"
+                  }),
+
+                  /* INFO DRAWER */
+                  infoDrawerOpen && (0, a.jsxs)("div", {
+                    style: { width: 258, borderLeft: "1px solid var(--cas-border)", background: "var(--cas-card-bg)", padding: "1rem", overflowY: "auto", display: "flex", flexDirection: "column", gap: "0.85rem", flexShrink: 0 },
+                    children: [
+                      (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between" }, children: [
+                        (0, a.jsx)("span", { style: { fontWeight: 800, fontSize: "0.84rem", color: "var(--cas-text-primary)" }, children: "Info Percakapan" }),
+                        (0, a.jsx)("button", { type: "button", onClick: () => setInfoDrawerOpen(false), className: "cas-notif-act-icon", style: { width: 26, height: 26 }, children: "✕" })
+                      ]}),
+                      (0, a.jsxs)("div", { style: { textAlign: "center", padding: "0.4rem 0" }, children: [
+                        (0, a.jsx)("div", { style: { display: "inline-flex", justifyContent: "center", marginBottom: "0.5rem" }, children: renderCasPresenceAvatar({ src: activePartner.is_ai || Number(activePartner.id) === -1 ? COSERSEBOT_BENDER_AVATAR : activePartner.photo_url || "/images/default-avatar-polki.png", alt: formatChatCallsign(activePartner), size: 64, dotSize: 13, presence: activePartnerPresence, imgBorder: "2px solid #b91c1c" }) }),
+                        (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "center", gap: "0.3rem", fontWeight: 800, fontSize: "0.9rem", color: "var(--cas-text-primary)" }, children: [(0, a.jsx)("span", { children: formatChatCallsign(activePartner) }), renderCasMetaBadge(activePartner, 14)] }),
+                        (0, a.jsx)("div", { style: { marginTop: "0.3rem", display: "flex", justifyContent: "center" }, children: renderCasPresencePill(activePartnerPresence, { compact: false }) }),
+                        (0, a.jsx)("div", { style: { fontSize: "0.72rem", color: "var(--cas-text-muted)", marginTop: "0.3rem" }, children: formatCasUserSatker(activePartner, "Robinopsnal Bareskrim Polri") })
+                      ]}),
+                      (0, a.jsxs)("div", { style: { padding: "0.68rem", borderRadius: 10, background: "var(--cas-surface-subtle)", border: "1px solid var(--cas-border)", fontSize: "0.73rem", color: "var(--cas-text-secondary)", lineHeight: 1.48 }, children: [
+                        (0, a.jsx)("div", { style: { fontWeight: 800, color: "var(--cas-text-primary)", marginBottom: "0.2rem" }, children: "Saluran Internal CAS" }),
+                        "Seluruh percakapan tersimpan aman pada infrastruktur Big Data Binops Bareskrim Polri."
+                      ]}),
+                      selectedId > 0 && (0, a.jsx)("button", { type: "button", onClick: () => casNav(router, `/cms/sharese-koneksi?profileId=${selectedId}`), className: "cas-notif-btn is-primary", style: { width: "100%" }, children: "Buka Profil Lengkap" })
+                    ]
+                  })
+                ]
+              }),
+
+              /* EDITING / REPLYING / ATTACHMENT BANNERS */
+              editingMessage && (0, a.jsxs)("div", {
+                style: { padding: "0.46rem 1.05rem", background: "rgba(217,119,6,0.12)", borderTop: "1px solid rgba(217,119,6,0.3)", borderLeft: "3px solid #d97706", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem" },
+                children: [
+                  (0, a.jsxs)("div", { style: { minWidth: 0, flex: 1 }, children: [
+                    (0, a.jsx)("div", { style: { fontSize: "0.73rem", fontWeight: 800, color: "#d97706" }, children: "Mengedit pesan:" }),
+                    (0, a.jsx)("div", { style: { fontSize: "0.75rem", color: "var(--cas-text-secondary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: `“${editingMessage.content}”` })
+                  ]}),
+                  (0, a.jsx)("button", { type: "button", onClick: () => { setEditingMessage(null); setMsgText(""); }, className: "cas-notif-act-ghost", style: { height: 26, fontSize: "0.7rem" }, children: "Batal" })
+                ]
+              }),
+
+              replyToMessage && (0, a.jsxs)("div", {
+                style: { padding: "0.46rem 1.05rem", background: "var(--cas-surface-subtle)", borderTop: "1px solid var(--cas-border)", borderLeft: "3px solid #b91c1c", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem" },
+                children: [
+                  (0, a.jsxs)("div", { style: { minWidth: 0, flex: 1 }, children: [
+                    (0, a.jsx)("div", { style: { fontSize: "0.73rem", fontWeight: 800, color: "#b91c1c" }, children: `Membalas ${replyToMessage.sender_name}` }),
+                    (0, a.jsx)("div", { style: { fontSize: "0.75rem", color: "var(--cas-text-secondary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: replyToMessage.content })
+                  ]}),
+                  (0, a.jsx)("button", { type: "button", onClick: () => setReplyToMessage(null), className: "cas-notif-act-icon", style: { width: 26, height: 26 }, children: "×" })
+                ]
+              }),
+
+              attachedFile && (0, a.jsxs)("div", {
+                style: { padding: "0.48rem 1.05rem", background: "var(--cas-surface-subtle)", borderTop: "1px solid var(--cas-border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", fontSize: "0.76rem" },
+                children: [
+                  (0, a.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: "0.55rem", minWidth: 0 }, children: [
+                    attachedFile.dataUrl && String(attachedFile.type || "").startsWith("image/") && (0, a.jsx)("img", { src: attachedFile.dataUrl, alt: attachedFile.name, style: { width: 34, height: 34, borderRadius: 6, objectFit: "cover", border: "1px solid var(--cas-border)" } }),
+                    (0, a.jsx)("span", { style: { color: "#b91c1c", fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: `📎 ${attachedFile.name} (${Math.max(1, Math.round(attachedFile.size / 1024))} KB)` })
+                  ]}),
+                  (0, a.jsx)("button", { type: "button", onClick: () => setAttachedFile(null), className: "cas-notif-act-ghost", style: { height: 26, fontSize: "0.7rem" }, children: "Hapus" })
+                ]
+              }),
+
+              /* QUICK REPLIES BAR (Toggleable or on fresh thread) */
+              showQuickReplies && (0, a.jsx)("div", {
+                style: { padding: "0.45rem 1rem", background: "var(--cas-card-bg)", borderTop: "1px solid var(--cas-border)", display: "flex", gap: "0.38rem", flexWrap: "wrap" },
+                children: smartQuickReplies.map((qr, i) => (0, a.jsx)("button", { key: i, type: "button", className: "cas-chat-quick-chip", onClick: () => sendMessage(qr.text), children: qr.label }))
+              }),
+
+              showEmojiPicker && (0, a.jsx)("div", {
+                style: { padding: "0.48rem 1rem", background: "var(--cas-card-bg)", borderTop: "1px solid var(--cas-border)", display: "flex", gap: "0.35rem", flexWrap: "wrap" },
+                children: emojiList.map(em => (0, a.jsx)("button", { key: em, type: "button", onClick: () => { setMsgText(prev => prev + em); msgInputRef.current?.focus(); }, style: { background: "var(--cas-surface-subtle)", border: "1px solid var(--cas-border)", borderRadius: 8, padding: "0.24rem 0.44rem", fontSize: "0.95rem", cursor: "pointer" }, children: em }))
+              }),
+
+              /* COMPOSER BAR */
+              (0, a.jsxs)("form", {
+                onSubmit: ev => { ev.preventDefault(); sendMessage(); },
+                style: { padding: "0.62rem 1rem", borderTop: "1px solid var(--cas-border)", background: "var(--cas-card-bg)", display: "flex", alignItems: "flex-end", gap: "0.52rem" },
+                children: [
+                  (0, a.jsx)("input", { ref: fileInputRef, type: "file", accept: "image/*,.pdf,.doc,.docx,.xls,.xlsx", onChange: handleFileChange, style: { display: "none" } }),
+                  (0, a.jsxs)("div", {
+                    style: { flex: 1, borderRadius: 10, background: "var(--cas-surface-subtle)", border: editingMessage ? "1.5px solid #d97706" : "1px solid var(--cas-border-strong)", padding: "0.34rem 0.52rem 0.34rem 0.65rem", display: "flex", alignItems: "flex-end", gap: "0.32rem" },
+                    children: [
+                      (0, a.jsx)("button", { type: "button", onClick: () => { setShowQuickReplies(v => !v); setShowEmojiPicker(false); }, title: "Balasan Cepat", style: { background: "none", border: "none", cursor: "pointer", padding: "0.22rem", marginBottom: "0.12rem", display: "inline-flex", color: showQuickReplies ? "#b91c1c" : "var(--cas-text-muted)" }, children: (0, a.jsx)("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.1, strokeLinecap: "round", strokeLinejoin: "round", children: (0, a.jsx)("polygon", { points: "13 2 3 14 12 14 11 22 21 10 12 10 13 2" }) }) }),
+                      (0, a.jsx)("button", { type: "button", onClick: () => { setShowEmojiPicker(v => !v); setShowQuickReplies(false); }, title: "Sisipkan Emoji", style: { background: "none", border: "none", cursor: "pointer", padding: "0.22rem", marginBottom: "0.12rem", display: "inline-flex", color: showEmojiPicker ? "#b91c1c" : "var(--cas-text-muted)" }, children: (0, a.jsxs)("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.1, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("circle", { cx: "12", cy: "12", r: "10" }), (0, a.jsx)("path", { d: "M8 14s1.5 2 4 2 4-2 4-2" }), (0, a.jsx)("line", { x1: "9", y1: "9", x2: "9.01", y2: "9" }), (0, a.jsx)("line", { x1: "15", y1: "9", x2: "15.01", y2: "9" })] }) }),
+                      (0, a.jsx)("button", { type: "button", onClick: () => fileInputRef.current?.click(), title: "Lampirkan Gambar / Dokumen (maks. 5 MB)", style: { background: "none", border: "none", cursor: "pointer", padding: "0.22rem", marginBottom: "0.12rem", display: "inline-flex", color: "var(--cas-text-muted)" }, children: (0, a.jsx)("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.1, strokeLinecap: "round", strokeLinejoin: "round", children: (0, a.jsx)("path", { d: "m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" }) }) }),
+                      (0, a.jsx)("textarea", {
+                        ref: msgInputRef,
+                        rows: 1,
+                        value: msgText,
+                        onChange: e => {
+                          setMsgText(e.target.value);
+                          try { e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 128) + "px"; } catch {}
+                        },
+                        onKeyDown: e => {
+                          if ("Enter" === e.key && !e.shiftKey) {
+                            e.preventDefault();
+                            sendMessage();
+                            try { e.target.style.height = "auto"; } catch {}
+                          }
+                        },
+                        placeholder: editingMessage ? "Edit pesan... (Enter simpan)" : "Tulis pesan... (Enter kirim, Shift+Enter baris baru)",
+                        style: { flex: 1, border: "none", background: "transparent", color: "var(--cas-text-primary)", fontSize: "0.84rem", lineHeight: 1.45, outline: "none", padding: "0.24rem 0", resize: "none", maxHeight: 128, overflowY: "auto", fontFamily: "inherit" }
+                      })
+                    ]
+                  }),
+                  (0, a.jsx)("button", {
+                    type: "submit",
+                    disabled: sending || (!msgText.trim() && !attachedFile),
+                    title: editingMessage ? "Simpan Perubahan" : "Kirim Pesan",
+                    style: { width: 38, height: 38, borderRadius: "50%", border: "none", background: editingMessage ? "#d97706" : (msgText.trim() || attachedFile) ? "#b91c1c" : "var(--cas-border-strong)", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", cursor: (msgText.trim() || attachedFile) ? "pointer" : "default", flexShrink: 0, transition: "all 0.14s ease" },
+                    children: (0, a.jsxs)("svg", { width: 17, height: 17, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("line", { x1: "22", y1: "2", x2: "11", y2: "13" }), (0, a.jsx)("polygon", { points: "22 2 15 22 11 13 2 9 22 2" })] })
+                  })
+                ]
+              })
+            ]
+          })
+        ]
+      })
+    ]
+  });
 }
+
 
 function CasKoneksiFullPage({user:curUser,searchStr}){
   const router=(0,r.useRouter)();
@@ -6082,356 +5952,460 @@ function CasKoneksiFullPage({user:curUser,searchStr}){
   ]});
 }
 
-function CasNotifikasiFullPage({user:curUser}){
-  const router=(0,r.useRouter)();
-  const[items,setItems]=(0,t.useState)([]);
-  const[unreadDinas,setUnreadDinas]=(0,t.useState)(0);
-  const[unreadSocial,setUnreadSocial]=(0,t.useState)(0);
-  const[filterCat,setFilterCat]=(0,t.useState)("all");
-  const[searchQ,setSearchQ]=(0,t.useState)("");
-  const[notifPage,setNotifPage]=(0,t.useState)(1);
-  const[loading,setLoading]=(0,t.useState)(!0);
-  const NOTIF_PAGE_SIZE=20;
+/* WAVE 18 PART 4: CasNotifikasiFullPage — Stitch × MotionFormat × Reserse Obsidian */
+function CasNotifikasiFullPage({ user: curUser }) {
+  const router = (0, r.useRouter)();
+  const { notifs, loadingNotifs, soundEnabled, hub } = useCasRealtimeHub(curUser);
+  const [filterCat, setFilterCat] = (0, t.useState)("all");
+  const [searchQ, setSearchQ] = (0, t.useState)("");
+  const [notifPage, setNotifPage] = (0, t.useState)(1);
+  const [busyConnId, setBusyConnId] = (0, t.useState)(null);
+  const [clearingRead, setClearingRead] = (0, t.useState)(false);
+  const NOTIF_PAGE_SIZE = 20;
 
-  const loadAll=(0,t.useCallback)(async()=>{
-    setLoading(!0);
-    try{
-      const res=await M.apiAuth.get("/bdb/jukrah/notifications");
-      const rawList=Array.isArray(res.data?.data)?res.data.data:[];
-      setItems(rawList);
-      setUnreadDinas(Number(res.data?.unread_dinas||0));
-      setUnreadSocial(Number(res.data?.unread_social||0));
-    }catch{setItems([]);}finally{setLoading(!1);}
-  },[]);
+  (0, t.useEffect)(() => {
+    hub.refresh({ force: true });
+  }, []);
+  (0, t.useEffect)(() => { setNotifPage(1); }, [filterCat, searchQ]);
 
-  (0,t.useEffect)(()=>{loadAll();},[loadAll]);
-  (0,t.useEffect)(()=>{setNotifPage(1);},[filterCat,searchQ]);
-
-  const humanizedItems=(0,t.useMemo)(()=>deduplicateAndHumanizeNotifications(items),[items]);
-  const totalUnreadCount=humanizedItems.filter(it=>!it.is_read).length;
-
-  const markAllRead=async()=>{
-    try{
-      const allSignals=[...items.map(x=>x.id),...humanizedItems.map(x=>x.notifSig)].filter(Boolean);
-      casMarkNotifIdsReadLocal(allSignals);
-      await M.apiAuth.post("/bdb/jukrah/notifications/read-all",{});
-      setItems(prev=>prev.map(it=>({...it,is_read:!0})));
-      setUnreadDinas(0);setUnreadSocial(0);
-      try{window.dispatchEvent(new Event("cas-notif-updated"))}catch{}
-      if(typeof window!=="undefined"&&window.casShowCenterAlert){
-        window.casShowCenterAlert("Semua notifikasi telah ditandai dibaca","success");
-      }
-    }catch{}
-  };
-
-  const handleDeleteNotif=async(ev,it)=>{
-    if(ev)ev.stopPropagation();
-    if(!it||!it.id)return;
-    const allIds=Array.isArray(it._allIds)&&it._allIds.length>0?it._allIds:[it.id];
-    const idStrSet=new Set(allIds.map(x=>String(x)));
-    try{
-      casMarkNotifIdsDeletedLocal([...allIds,it.notifSig].filter(Boolean));
-      setItems(prev=>prev.filter(x=>{
-        if(idStrSet.has(String(x.id)))return!1;
-        if(it.notifSig&&humanizeCasNotification(x).notifSig===it.notifSig)return!1;
-        return!0;
-      }));
-      await Promise.allSettled(allIds.map(nid=>M.apiAuth.post(`/bdb/jukrah/notifications/${nid}/delete`,{})));
-      try{window.dispatchEvent(new Event("cas-notif-updated"))}catch{}
-      if(typeof window!=="undefined"&&window.casShowCenterAlert){
-        window.casShowCenterAlert("Notifikasi berhasil dihapus","success");
-      }
-    }catch{
-      if(typeof window!=="undefined"&&window.casShowCenterAlert){
-        window.casShowCenterAlert("Gagal menghapus notifikasi","error");
-      }
+  const counts = (0, t.useMemo)(() => {
+    let unread = 0, obrolan = 0, sharese = 0, jukrah = 0, limpah = 0, read = 0;
+    for (const x of notifs) {
+      if (!x.is_read) unread++; else read++;
+      if (x.badgeLabel === "Obrolan") obrolan++;
+      else if (x.badgeLabel === "Limpah") limpah++;
+      else if (x.badgeLabel === "Jukrah") jukrah++;
+      else sharese++;
     }
-  };
+    return { all: notifs.length, unread, obrolan, sharese, jukrah, limpah, read };
+  }, [notifs]);
 
-  const handleClickItem=async(it)=>{
-    const allIds=Array.isArray(it._allIds)&&it._allIds.length>0?it._allIds:[it.id];
-    const idStrSet=new Set(allIds.map(x=>String(x)));
-    casMarkNotifIdsReadLocal([...allIds,it.notifSig].filter(Boolean));
-    setItems(prev=>prev.map(x=>idStrSet.has(String(x.id))||(it.notifSig&&humanizeCasNotification(x).notifSig===it.notifSig)?{...x,is_read:!0}:x));
-    if(!it.is_read){
-      try{
-        await Promise.allSettled(allIds.filter(nid=>nid!==undefined&&nid!==null&&!String(nid).startsWith("sig_")&&!String(nid).startsWith("msg_")).map(nid=>M.apiAuth.post(`/bdb/jukrah/notifications/${encodeURIComponent(String(nid))}/read`)));
-      }catch{}
-    }
-    try{window.dispatchEvent(new Event("cas-notif-updated"))}catch{}
-    casNav(router,it.link||"/cms/broadcaster");
-  };
+  const filtered = (0, t.useMemo)(() => {
+    const q = searchQ.trim().toLowerCase();
+    return notifs.filter(it => {
+      if (filterCat === "unread" && it.is_read) return false;
+      if (filterCat === "obrolan" && it.badgeLabel !== "Obrolan") return false;
+      if (filterCat === "sharese" && it.badgeLabel !== "Sharese") return false;
+      if (filterCat === "jukrah" && it.badgeLabel !== "Jukrah") return false;
+      if (filterCat === "limpah" && it.badgeLabel !== "Limpah") return false;
+      if (q) {
+        return String(it.actorHandle || "").toLowerCase().includes(q)
+          || String(it.actorName || "").toLowerCase().includes(q)
+          || String(it.actionText || "").toLowerCase().includes(q)
+          || String(it.snippetText || "").toLowerCase().includes(q)
+          || String(it.badgeLabel || "").toLowerCase().includes(q);
+      }
+      return true;
+    });
+  }, [notifs, filterCat, searchQ]);
 
-  const filtered=humanizedItems.filter(it=>{
-    if(filterCat==="unread"&&it.is_read)return!1;
-    if(filterCat==="komentar"&&it.badgeLabel!=="Sharese"&&it.filterGroup!=="komentar"&&it.filterGroup!=="social")return!1;
-    if(filterCat==="jukrah"&&it.badgeLabel!=="Jukrah")return!1;
-    if(filterCat==="limpah"&&it.badgeLabel!=="Limpah")return!1;
-    if(searchQ.trim()){
-      const q=searchQ.toLowerCase();
-      return String(it.actorHandle||"").toLowerCase().includes(q)||String(it.actionText||"").toLowerCase().includes(q)||String(it.snippetText||"").toLowerCase().includes(q)||String(it.message||"").toLowerCase().includes(q)||String(it.badgeLabel||"").toLowerCase().includes(q);
-    }
-    return!0;
-  });
+  const notifTotalPages = Math.max(1, Math.ceil(filtered.length / NOTIF_PAGE_SIZE));
+  const safeNotifPage = Math.min(Math.max(1, notifPage), notifTotalPages);
+  const notifStartIdx = (safeNotifPage - 1) * NOTIF_PAGE_SIZE;
+  const pagedFiltered = filtered.slice(notifStartIdx, notifStartIdx + NOTIF_PAGE_SIZE);
 
-  const notifTotalPages=Math.max(1,Math.ceil(filtered.length/NOTIF_PAGE_SIZE));
-  const safeNotifPage=Math.min(Math.max(1,notifPage),notifTotalPages);
-  const notifStartIdx=(safeNotifPage-1)*NOTIF_PAGE_SIZE;
-  const pagedFiltered=filtered.slice(notifStartIdx,notifStartIdx+NOTIF_PAGE_SIZE);
-
-  const bucketOrder=["Hari Ini","Kemarin","Minggu Ini / Sebelumnya"];
-  const groupedSections=bucketOrder.map(bucket=>({
+  const bucketOrder = ["Hari Ini", "Kemarin", "Minggu Ini / Sebelumnya"];
+  const groupedSections = bucketOrder.map(bucket => ({
     bucket,
-    list:pagedFiltered.filter(it=>it.timeBucket===bucket)
-  })).filter(sec=>sec.list.length>0);
+    list: pagedFiltered.filter(it => it.timeBucket === bucket)
+  })).filter(sec => sec.list.length > 0);
 
-  const isDarkTheme=typeof document!=="undefined"&&document.documentElement.dataset.theme==="dark";
+  const handleMarkAllRead = async () => {
+    if (counts.unread === 0) return;
+    await hub.markAllNotifsRead("all");
+    if (window.casShowCenterAlert) {
+      window.casShowCenterAlert("Semua notifikasi ditandai sudah dibaca", "success");
+    }
+  };
 
-  return(0,a.jsxs)("div",{style:{display:"grid",gap:"1rem",maxWidth:"960px",margin:"0 auto",width:"100%"},children:[
-    (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:"0.75rem",padding:"1rem 1.25rem",borderRadius:16,background:"var(--cas-card-bg)",border:"1px solid var(--cas-border)"},children:[
-      (0,a.jsxs)("div",{children:[
-        (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.55rem"},children:[
-          (0,a.jsx)("h1",{className:"cms-page-title",style:{margin:0,fontSize:"1.25rem"},children:"Notifikasi & Arsip Riwayat"}),
-          totalUnreadCount>0&&(0,a.jsx)("span",{style:{padding:"0.15rem 0.55rem",borderRadius:999,background:"#b91c1c",color:"#fff",fontSize:"0.72rem",fontWeight:800},children:`${totalUnreadCount} belum dibaca`})
-        ]}),
-        (0,a.jsx)("p",{className:"cms-page-sub",style:{margin:"0.2rem 0 0"},children:"Seluruh riwayat notifikasi Jukrah, Pelimpahan Perkara (DORS), interaksi Sharese, dan permintaan koneksi tersimpan di sini sebagai arsip."})
-      ]}),
-      (0,a.jsx)("button",{
-        type:"button",
-        onClick:markAllRead,
-        style:{
-          padding:"0.5rem 0.95rem",
-          borderRadius:10,
-          border:"1px solid rgba(185, 28, 28, 0.28)",
-          background:"rgba(185, 28, 28,0.1)",
-          color:"#b91c1c",
-          fontWeight:700,
-          fontSize:"0.78rem",
-          cursor:"pointer",
-          transition:"all 0.15s ease"
-        },
-        children:"Tandai dibaca semua"
-      })
-    ]}),
+  const handleClearRead = async () => {
+    if (counts.read === 0 || clearingRead) return;
+    setClearingRead(true);
+    try {
+      await hub.clearReadNotifs();
+      if (window.casShowCenterAlert) {
+        window.casShowCenterAlert("Arsip notifikasi yang sudah dibaca dibersihkan", "success");
+      }
+    } finally {
+      setClearingRead(false);
+    }
+  };
 
-    (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.75rem",flexWrap:"wrap",padding:"0.75rem 1rem",borderRadius:14,background:"var(--cas-card-bg)",border:"1px solid var(--cas-border)"},children:[
-      (0,a.jsx)("div",{style:{display:"flex",gap:"0.4rem",flexWrap:"wrap"},children:[
-        {id:"all",label:"Semua (Arsip)",count:humanizedItems.length},
-        {id:"unread",label:"Belum Dibaca",count:totalUnreadCount},
-        {id:"jukrah",label:"Jukrah",count:humanizedItems.filter(x=>x.badgeLabel==="Jukrah").length},
-        {id:"limpah",label:"Limpah",count:humanizedItems.filter(x=>x.badgeLabel==="Limpah").length},
-        {id:"komentar",label:"Sharese",count:humanizedItems.filter(x=>x.badgeLabel==="Sharese").length}
-      ].map(tb=>{
-        const isActive=filterCat===tb.id;
-        return(0,a.jsxs)("button",{
-          key:tb.id,
-          type:"button",
-          onClick:()=>setFilterCat(tb.id),
-          style:{
-            padding:"0.42rem 0.85rem",
-            borderRadius:8,
-            border:isActive?"1px solid #b91c1c":"1px solid var(--cas-border)",
-            background:isActive?"#b91c1c":"var(--cas-surface-subtle)",
-            color:isActive?"#ffffff":"var(--cas-text-primary)",
-            fontSize:"0.78rem",
-            fontWeight:700,
-            cursor:"pointer",
-            display:"inline-flex",
-            alignItems:"center",
-            gap:"0.4rem",
-            transition:"all 0.15s ease"
-          },
-          children:[
-            (0,a.jsx)("span",{children:tb.label}),
-            tb.count>0&&(0,a.jsx)("span",{
-              className:"tabular-nums",
-              style:{
-                padding:"0.05rem 0.42rem",
-                borderRadius:999,
-                fontSize:"0.68rem",
-                fontWeight:800,
-                background:isActive?"rgba(255,255,255,0.22)":"rgba(185, 28, 28, 0.12)",
-                color:isActive?"#ffffff":"#b91c1c"
-              },
-              children:tb.count
-            })
-          ]
-        });
-      })}),
-      (0,a.jsx)("input",{
-        type:"text",
-        value:searchQ,
-        onChange:e=>setSearchQ(e.target.value),
-        placeholder:"🔍 Cari @username, nomor LP, atau isi...",
-        style:{padding:"0.45rem 0.9rem",borderRadius:10,border:"1px solid var(--cas-border-strong)",background:"var(--cas-surface-subtle)",color:"var(--cas-text-primary)",fontSize:"0.8rem",minWidth:"230px",outline:"none"}
-      })
-    ]}),
+  const handleRowOpen = async (it) => {
+    if (!it.is_read) {
+      hub.markNotifRead(it);
+      if ((it.type === "message" || it.type === "dm") && it.sender_id) {
+        hub.markThreadRead(it.sender_id, true);
+      }
+    }
+    casNav(router, it.link || "/cms/sharese-feed");
+  };
 
-    loading?(0,a.jsx)("div",{style:{padding:"3rem",textAlign:"center",background:"var(--cas-card-bg)",borderRadius:16,border:"1px solid var(--cas-border)",color:"var(--cas-text-muted)"},children:"Memuat daftar notifikasi…"}):groupedSections.length===0?(0,a.jsxs)("div",{style:{padding:"3.5rem 1.5rem",textAlign:"center",background:"var(--cas-card-bg)",border:"1px solid var(--cas-border)",borderRadius:16,color:"var(--cas-text-muted)"},children:[
-      (0,a.jsx)("div",{style:{fontSize:"2rem",marginBottom:"0.5rem"},children:"🔔"}),
-      (0,a.jsx)("div",{style:{fontWeight:700,fontSize:"0.92rem",color:"var(--cas-text-primary)"},children:"Belum ada notifikasi pada kategori ini"}),
-      (0,a.jsx)("div",{style:{fontSize:"0.78rem",marginTop:"0.25rem"},children:"Interaksi terbaru dari rekan sejawat, pelimpahan perkara, dan Jukrah akan tampil di sini."})
-    ]}):(0,a.jsx)("div",{style:{display:"grid",gap:"1.15rem"},children:groupedSections.map(sec=>(0,a.jsxs)("div",{
-      key:sec.bucket,
-      style:{background:"var(--cas-card-bg)",border:"1px solid var(--cas-border)",borderRadius:16,overflow:"hidden",boxShadow:"0 4px 16px rgba(15,23,42,0.04)"},
-      children:[
-        (0,a.jsxs)("div",{
-          style:{padding:"0.65rem 1.15rem",borderBottom:"1px solid var(--cas-border)",background:"var(--cas-surface-subtle)",display:"flex",alignItems:"center",justifyContent:"space-between"},
-          children:[
-            (0,a.jsx)("span",{style:{fontWeight:800,fontSize:"0.8rem",color:"var(--cas-text-primary)"},children:sec.bucket}),
-            (0,a.jsx)("span",{style:{fontSize:"0.72rem",color:"var(--cas-text-muted)",fontWeight:600},children:`${sec.list.length} aktivitas`})
-          ]
-        }),
-        (0,a.jsx)("div",{style:{display:"grid"},children:sec.list.map((it,idx)=>{
-          const unreadBg=isDarkTheme?"rgba(202, 138, 4, 0.12)":"rgba(185, 28, 28, 0.06)";
-          return(0,a.jsxs)("div",{
-            key:it.id+"_"+idx,
-            onClick:()=>handleClickItem(it),
-            style:{
-              display:"flex",
-              alignItems:"center",
-              justifyContent:"space-between",
-              gap:"1rem",
-              padding:"0.9rem 1.15rem",
-              background:it.is_read?"var(--cas-card-bg)":unreadBg,
-              borderBottom:idx<sec.list.length-1?"1px solid var(--cas-border)":"none",
-              cursor:"pointer",
-              transition:"background 0.15s ease"
-            },
-            children:[
-              (0,a.jsxs)("div",{style:{display:"flex",gap:"0.9rem",alignItems:"flex-start",minWidth:0,flex:1},children:[
-                (0,a.jsx)("div",{style:{position:"relative",width:44,height:44,flexShrink:0},children:(0,a.jsx)("img",{
-                  src:it.avatarUrl||"/images/default-avatar-polki.png",
-                  alt:it.actorHandle,
-                  onError:ev=>{ev.currentTarget.onerror=null;ev.currentTarget.src="/images/default-avatar-polki.png";},
-                  style:{width:44,height:44,borderRadius:"50%",objectFit:"cover",border:"1.5px solid var(--cas-border-strong)",display:"block"}
-                })}),
-                (0,a.jsxs)("div",{style:{minWidth:0,flex:1,width:"100%"},children:[
-                  (0,a.jsxs)("div",{style:{fontSize:"0.86rem",lineHeight:1.5,color:"var(--cas-text-primary)",whiteSpace:"normal",wordBreak:"break-word",overflowWrap:"anywhere"},children:[
-                    (0,a.jsx)("span",{
-                      style:{
-                        display:"inline-block",
-                        padding:"0.08rem 0.45rem",
-                        borderRadius:999,
-                        fontSize:"0.66rem",
-                        fontWeight:800,
-                        background:it.badgeColor||"#b91c1c",
-                        color:"#fff",
-                        marginRight:"0.45rem",
-                        verticalAlign:"middle"
-                      },
-                      children:it.badgeLabel||"Sharese"
-                    }),
-                    it.type==="limpah"?(0,a.jsx)("span",{style:{fontWeight:700},children:it.actionText}):it.type==="jukrah"?(0,a.jsxs)(a.Fragment,{children:[
-                      (0,a.jsx)("span",{style:{fontWeight:800,color:"#b45309"},children:`${it.actorHandle}`}),
-                      " ",
-                      (0,a.jsx)("span",{style:{fontWeight:600},children:it.actionText||"menerbitkan Jukrah & Arahan Kedinasan"})
-                    ]}):(0,a.jsxs)(a.Fragment,{children:[
-                      (0,a.jsx)("span",{style:{fontWeight:800,color:"#b45309"},children:it.actorHandle}),
-                      " ",
-                      (0,a.jsx)("span",{children:it.actionText})
-                    ]}),
-                    it.snippetText&&(0,a.jsx)("div",{
-                      style:{
-                        marginTop:"0.35rem",
-                        padding:"0.45rem 0.75rem",
-                        borderRadius:8,
-                        background:"var(--cas-surface-subtle)",
-                        borderLeft:`3px solid ${it.badgeColor||"#b91c1c"}`,
-                        color:"var(--cas-text-secondary)",
-                        fontSize:"0.81rem",
-                        lineHeight:1.5,
-                        whiteSpace:"normal",
-                        wordBreak:"break-word",
-                        overflowWrap:"anywhere",
-                        width:"100%",
-                        boxSizing:"border-box"
-                      },
-                      children:`"${it.snippetText}"`
-                    })
-                  ]}),
-                  (0,a.jsx)("div",{
-                    style:{
-                      fontSize:"0.73rem",
-                      color:it.is_read?"var(--cas-text-muted)":"#b91c1c",
-                      fontWeight:it.is_read?500:700,
-                      marginTop:"0.3rem"
-                    },
-                    children:`${it.friendlyTime}${it.is_read?" · Sudah dibaca":""}`
-                  })
-                ]})
-              ]}),
-              (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.55rem",flexShrink:0},children:[
-                !it.is_read&&(0,a.jsx)("span",{
-                  title:"Belum dibaca",
-                  style:{width:8,height:8,borderRadius:"50%",background:"#b91c1c",display:"inline-block"}
-                }),
-                (0,a.jsx)("span",{
-                  style:{
-                    fontSize:"0.75rem",
-                    color:"#b91c1c",
-                    fontWeight:700,
-                    padding:"0.3rem 0.65rem",
-                    borderRadius:999,
-                    background:"rgba(185, 28, 28,0.08)"
-                  },
-                  children:it.type==="message"?"Balas 💬":it.type==="follow"?"Koneksi 🤝":"Lihat ➔"
-                }),
-                (0,a.jsxs)("button",{
-                  type:"button",
-                  title:"Hapus notifikasi ini",
-                  onClick:ev=>handleDeleteNotif(ev,it),
-                  style:{
-                    padding:"0.32rem 0.62rem",
-                    borderRadius:8,
-                    border:"1px solid rgba(239,68,68,0.25)",
-                    background:"rgba(239,68,68,0.06)",
-                    color:"#dc2626",
-                    fontSize:"0.72rem",
-                    fontWeight:600,
-                    cursor:"pointer",
-                    display:"inline-flex",
-                    alignItems:"center",
-                    gap:"0.32rem",
-                    transition:"all 0.15s ease"
-                  },
-                  children:[(0,a.jsx)("i",{className:"pi pi-trash",style:{fontSize:"0.7rem"}}),"Hapus"]
-                })
-              ]})
+  const handleQuickChatWidget = (ev, it) => {
+    ev.stopPropagation();
+    if (!it.is_read) hub.markNotifRead(it);
+    if (it.sender_id) {
+      hub.markThreadRead(it.sender_id, true);
+      try {
+        window.dispatchEvent(new CustomEvent("cas-open-tactical-chat", {
+          detail: {
+            id: Number(it.sender_id),
+            name: it.actorName || it.actorHandle,
+            callsign: it.actorHandle,
+            photo: it.avatarUrl
+          }
+        }));
+      } catch {}
+    }
+  };
+
+  const handleConnRespond = async (ev, it, accept) => {
+    ev.stopPropagation();
+    if (!it.sender_id || busyConnId) return;
+    setBusyConnId(it.id);
+    try {
+      await hub.respondConnection(it.sender_id, accept, it);
+    } finally {
+      setBusyConnId(null);
+    }
+  };
+
+  const handleDeleteRow = async (ev, it) => {
+    ev.stopPropagation();
+    await hub.deleteNotif(it);
+    if (window.casShowCenterAlert) {
+      window.casShowCenterAlert("Notifikasi dihapus", "success");
+    }
+  };
+
+  const badgeClassOf = (label) => {
+    if (label === "Obrolan") return "cas-tick-badge cas-tick-badge-obrolan";
+    if (label === "Limpah") return "cas-tick-badge cas-tick-badge-limpah";
+    if (label === "Jukrah") return "cas-tick-badge cas-tick-badge-jukrah";
+    return "cas-tick-badge cas-tick-badge-sharese";
+  };
+
+  return (0, a.jsxs)("div", {
+    className: "cas-notif-shell",
+    children: [
+      /* 1. EXECUTIVE HEADER */
+      (0, a.jsxs)("div", {
+        className: "cas-notif-head",
+        children: [
+          (0, a.jsxs)("div", {
+            style: { minWidth: 0, flex: "1 1 280px" },
+            children: [
+              (0, a.jsxs)("div", {
+                style: { display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" },
+                children: [
+                  (0, a.jsx)("h1", { className: "cms-page-title", style: { margin: 0, fontSize: "1.28rem" }, children: "Notifikasi" }),
+                  counts.unread > 0
+                    ? (0, a.jsxs)("span", { className: "cas-live-pill is-unread", children: [(0, a.jsx)("span", { className: "cas-live-dot is-red" }), `${counts.unread} belum dibaca`] })
+                    : (0, a.jsxs)("span", { className: "cas-live-pill is-clear", children: [(0, a.jsx)("span", { className: "cas-live-dot is-green" }), "Semua terbaca"] })
+                ]
+              }),
+              (0, a.jsx)("p", { className: "cms-page-sub", style: { margin: "0.2rem 0 0", fontSize: "0.8rem" }, children: "Pusat aktivitas Jukrah, Pelimpahan DORS, Obrolan personel, dan interaksi Sharese." })
             ]
-          });
-        })})
-      ]
-    }))}),
-    filtered.length>0&&(0,a.jsxs)("div",{className:"cas-unified-paginator",style:{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:"0.75rem",padding:"0.65rem 1rem",borderRadius:12,background:"var(--cas-card-bg)",border:"1px solid var(--cas-border)"},children:[
-      (0,a.jsxs)("span",{style:{fontSize:"12px",color:"#64748b",fontWeight:600},children:[
-        "Menampilkan ",
-        (0,a.jsx)("strong",{style:{color:"var(--cas-text-primary, #0f172a)"},children:notifStartIdx+1}),
-        " - ",
-        (0,a.jsx)("strong",{style:{color:"var(--cas-text-primary, #0f172a)"},children:Math.min(notifStartIdx+pagedFiltered.length,filtered.length)}),
-        " dari ",
-        (0,a.jsx)("strong",{style:{color:"var(--cas-text-primary, #0f172a)"},children:filtered.length}),
-        " notifikasi unik"
-      ]}),
-      (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.35rem",flexWrap:"wrap"},children:[
-        (0,a.jsx)("button",{type:"button",className:"cas-page-btn",disabled:safeNotifPage<=1,onClick:()=>setNotifPage(p=>Math.max(1,p-1)),children:"← Sebelumnya"}),
-        Array.from({length:notifTotalPages},(_,i)=>i+1).filter(pNum=>pNum===1||pNum===notifTotalPages||Math.abs(pNum-safeNotifPage)<=2).map((pNum,pIdx,arr)=>{
-          const showEllipsis=pIdx>0&&pNum-arr[pIdx-1]>1;
-          return(0,a.jsxs)(a.Fragment,{children:[
-            showEllipsis&&(0,a.jsx)("span",{style:{color:"#64748b",padding:"0 0.2rem",fontSize:"12px",fontWeight:700},children:"…"}),
-            (0,a.jsx)("button",{
-              type:"button",
-              className:`cas-page-btn${safeNotifPage===pNum?" is-active":""}`,
-              onClick:()=>setNotifPage(pNum),
-              children:pNum
+          }),
+          (0, a.jsxs)("div", {
+            className: "cas-notif-head-actions",
+            children: [
+              (0, a.jsx)("button", {
+                type: "button",
+                className: `cas-notif-btn is-icon-only${soundEnabled ? " is-sound-on" : ""}`,
+                onClick: () => {
+                  const on = hub.toggleSound();
+                  if (window.casShowCenterAlert) {
+                    window.casShowCenterAlert(on ? "Suara notifikasi diaktifkan" : "Suara notifikasi dibisukan", "success");
+                  }
+                },
+                title: soundEnabled ? "Suara Notifikasi Aktif (Klik untuk bisukan)" : "Suara Notifikasi Bisu (Klik untuk aktifkan)",
+                "aria-label": "Toggle suara notifikasi",
+                children: soundEnabled
+                  ? (0, a.jsxs)("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.1, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("polygon", { points: "11 5 6 9 2 9 2 15 6 15 11 19 11 5" }), (0, a.jsx)("path", { d: "M15.54 8.46a5 5 0 0 1 0 7.07" }), (0, a.jsx)("path", { d: "M19.07 4.93a10 10 0 0 1 0 14.14" })] })
+                  : (0, a.jsxs)("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.1, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("polygon", { points: "11 5 6 9 2 9 2 15 6 15 11 19 11 5" }), (0, a.jsx)("line", { x1: "23", y1: "9", x2: "17", y2: "15" }), (0, a.jsx)("line", { x1: "17", y1: "9", x2: "23", y2: "15" })] })
+              }),
+              (0, a.jsxs)("button", {
+                type: "button",
+                className: `cas-notif-btn${counts.unread > 0 ? " is-primary" : ""}`,
+                disabled: counts.unread === 0,
+                onClick: handleMarkAllRead,
+                children: [
+                  (0, a.jsxs)("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("path", { d: "M18 6 7 17l-5-5" }), (0, a.jsx)("path", { d: "m22 10-7.5 7.5L13 16" })] }),
+                  "Tandai Semua Dibaca"
+                ]
+              }),
+              counts.read > 0 && (0, a.jsxs)("button", {
+                type: "button",
+                className: "cas-notif-btn",
+                disabled: clearingRead,
+                onClick: handleClearRead,
+                title: "Hapus semua notifikasi yang sudah dibaca",
+                children: [
+                  (0, a.jsxs)("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.1, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("polyline", { points: "3 6 5 6 21 6" }), (0, a.jsx)("path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" })] }),
+                  clearingRead ? "Membersihkan..." : "Bersihkan Dibaca"
+                ]
+              })
+            ]
+          })
+        ]
+      }),
+
+      /* 2. UNIFIED FILTER & SEARCH BAR (Full Width, 38px Controls) */
+      (0, a.jsxs)("div", {
+        className: "cas-notif-toolbar",
+        children: [
+          (0, a.jsx)("div", {
+            className: "cas-notif-tabs",
+            children: [
+              { id: "all", label: "Semua", cnt: counts.all },
+              { id: "unread", label: "Belum Dibaca", cnt: counts.unread },
+              { id: "obrolan", label: "Obrolan", cnt: counts.obrolan },
+              { id: "sharese", label: "Sharese", cnt: counts.sharese },
+              { id: "jukrah", label: "Jukrah", cnt: counts.jukrah },
+              { id: "limpah", label: "Limpah", cnt: counts.limpah }
+            ].map(tb => (0, a.jsxs)("button", {
+              key: tb.id,
+              type: "button",
+              className: `cas-notif-tab${filterCat === tb.id ? " is-active" : ""}`,
+              onClick: () => setFilterCat(tb.id),
+              children: [
+                (0, a.jsx)("span", { children: tb.label }),
+                tb.cnt > 0 && (0, a.jsx)("span", { className: "cas-notif-tab-cnt", children: tb.cnt })
+              ]
+            }))
+          }),
+          (0, a.jsxs)("div", {
+            className: "cas-notif-search-wrap",
+            children: [
+              (0, a.jsxs)("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "var(--cas-text-muted, #64748b)", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", style: { position: "absolute", left: "0.75rem", pointerEvents: "none" }, children: [(0, a.jsx)("circle", { cx: "11", cy: "11", r: "8" }), (0, a.jsx)("line", { x1: "21", y1: "21", x2: "16.65", y2: "16.65" })] }),
+              (0, a.jsx)("input", {
+                type: "text",
+                className: "cas-notif-search",
+                value: searchQ,
+                onChange: e => setSearchQ(e.target.value),
+                placeholder: "Cari @username, nomor LP, pesan..."
+              }),
+              searchQ && (0, a.jsx)("button", {
+                type: "button",
+                onClick: () => setSearchQ(""),
+                title: "Hapus pencarian",
+                style: { position: "absolute", right: "0.45rem", background: "none", border: "none", color: "var(--cas-text-muted)", cursor: "pointer", fontWeight: 800, fontSize: "0.85rem", padding: "0.2rem" },
+                children: "×"
+              })
+            ]
+          })
+        ]
+      }),
+
+      /* 3. FEED LIST / SHIMMER SKELETON / EMPTY STATE */
+      loadingNotifs && notifs.length === 0 ? (0, a.jsx)("div", {
+        className: "cas-notif-group",
+        children: [0, 1, 2, 3, 4].map(sk => (0, a.jsxs)("div", {
+          key: sk,
+          style: { display: "flex", alignItems: "center", gap: "0.9rem", padding: "0.95rem 1.05rem", borderBottom: sk < 4 ? "1px solid var(--cas-border)" : "none" },
+          children: [
+            (0, a.jsx)("div", { className: "cas-w18-skel-bar", style: { width: 42, height: 42, borderRadius: "50%", flexShrink: 0 } }),
+            (0, a.jsxs)("div", { style: { flex: 1, display: "grid", gap: "0.45rem" }, children: [
+              (0, a.jsx)("div", { className: "cas-w18-skel-bar", style: { width: "58%", height: 13 } }),
+              (0, a.jsx)("div", { className: "cas-w18-skel-bar", style: { width: "36%", height: 11 } })
+            ]}),
+            (0, a.jsx)("div", { className: "cas-w18-skel-bar", style: { width: 72, height: 30, borderRadius: 8 } })
+          ]
+        }))
+      }) : groupedSections.length === 0 ? (0, a.jsxs)("div", {
+        className: "cas-notif-group",
+        style: { padding: "3.2rem 1.5rem", textAlign: "center" },
+        children: [
+          (0, a.jsx)("div", { style: { width: 48, height: 48, margin: "0 auto 0.75rem", borderRadius: 12, background: "rgba(185,28,28,0.08)", color: "#b91c1c", display: "inline-flex", alignItems: "center", justifyContent: "center" }, children: (0, a.jsx)(j, { size: 22 }) }),
+          (0, a.jsx)("div", { style: { fontWeight: 800, fontSize: "0.95rem", color: "var(--cas-text-primary)" }, children: filterCat === "unread" ? "Semua notifikasi telah dibaca" : "Belum ada notifikasi di kategori ini" }),
+          (0, a.jsx)("div", { style: { fontSize: "0.8rem", color: "var(--cas-text-muted)", marginTop: "0.25rem" }, children: searchQ ? `Tidak ditemukan hasil untuk "${searchQ}".` : "Aktivitas terbaru dari Obrolan, Jukrah, Pelimpahan DORS, dan Sharese akan muncul otomatis di sini." })
+        ]
+      }) : (0, a.jsx)("div", {
+        style: { display: "grid", gap: "0.9rem" },
+        children: groupedSections.map(sec => (0, a.jsxs)("div", {
+          key: sec.bucket,
+          className: "cas-notif-group",
+          children: [
+            (0, a.jsxs)("div", {
+              className: "cas-notif-group-head",
+              children: [
+                (0, a.jsx)("span", { style: { fontWeight: 800, fontSize: "0.78rem", color: "var(--cas-text-primary)", letterSpacing: "0.01em" }, children: sec.bucket }),
+                (0, a.jsx)("span", { className: "tabular-nums", style: { fontSize: "0.72rem", color: "var(--cas-text-muted)", fontWeight: 700 }, children: `${sec.list.length} aktivitas` })
+              ]
+            }),
+            (0, a.jsx)("div", {
+              children: sec.list.map((it, idx) => {
+                const isMsg = it.badgeLabel === "Obrolan" || it.type === "message" || it.type === "dm";
+                const isPendConn = Boolean(it.isPendingConn && it.sender_id);
+                return (0, a.jsxs)("div", {
+                  key: `${it.id}_${idx}`,
+                  className: `cas-notif-row${it.is_read ? "" : " is-unread"}`,
+                  onClick: () => handleRowOpen(it),
+                  children: [
+                    (0, a.jsxs)("div", {
+                      style: { display: "flex", gap: "0.85rem", alignItems: "flex-start", minWidth: 0, flex: 1 },
+                      children: [
+                        (0, a.jsxs)("div", {
+                          style: { position: "relative", width: 42, height: 42, flexShrink: 0 },
+                          children: [
+                            (0, a.jsx)("img", {
+                              src: it.avatarUrl || "/images/default-avatar-polki.png",
+                              alt: it.actorHandle,
+                              onError: ev => { ev.currentTarget.onerror = null; ev.currentTarget.src = "/images/default-avatar-polki.png"; },
+                              style: { width: 42, height: 42, borderRadius: "50%", objectFit: "cover", border: "1.5px solid var(--cas-border-strong)", display: "block" }
+                            }),
+                            !it.is_read && (0, a.jsx)("span", {
+                              title: "Belum dibaca",
+                              style: { position: "absolute", top: -1, right: -1, width: 10, height: 10, borderRadius: "50%", background: "#dc2626", border: "2px solid var(--cas-card-bg, #ffffff)" }
+                            })
+                          ]
+                        }),
+                        (0, a.jsxs)("div", {
+                          style: { minWidth: 0, flex: 1 },
+                          children: [
+                            (0, a.jsxs)("div", {
+                              className: "cas-notif-title",
+                              title: it.isLimpah ? it.actionText : `${it.actorHandle} ${it.actionText}`,
+                              children: [
+                                (0, a.jsx)("span", { className: badgeClassOf(it.badgeLabel), style: { marginRight: "0.45rem", verticalAlign: "1px" }, children: it.badgeLabel || "Sharese" }),
+                                it.isLimpah
+                                  ? (0, a.jsx)("span", { children: it.actionText })
+                                  : (0, a.jsxs)(a.Fragment, { children: [
+                                      (0, a.jsx)("span", { className: "cas-notif-actor", children: it.actorHandle }),
+                                      " ",
+                                      (0, a.jsx)("span", { children: it.actionText })
+                                    ]})
+                              ]
+                            }),
+                            it.snippetText && (0, a.jsx)("div", {
+                              className: "cas-notif-snippet",
+                              children: `“${it.snippetText}”`
+                            }),
+                            (0, a.jsxs)("div", {
+                              style: { display: "flex", alignItems: "center", gap: "0.45rem", marginTop: "0.28rem", fontSize: "0.72rem", color: it.is_read ? "var(--cas-text-muted)" : "#b91c1c", fontWeight: it.is_read ? 500 : 700 },
+                              children: [
+                                (0, a.jsx)("span", { children: it.friendlyTime }),
+                                (0, a.jsx)("span", { style: { opacity: 0.5 }, children: "·" }),
+                                (0, a.jsx)("span", { children: it.is_read ? "Sudah dibaca" : "Baru" })
+                              ]
+                            })
+                          ]
+                        })
+                      ]
+                    }),
+
+                    /* COMPACT HIGH-CONTRAST ACTION CLUSTER */
+                    (0, a.jsxs)("div", {
+                      className: "cas-notif-row-actions",
+                      style: { display: "flex", alignItems: "center", gap: "0.4rem", flexShrink: 0 },
+                      children: [
+                        isPendConn ? (0, a.jsxs)(a.Fragment, {
+                          children: [
+                            (0, a.jsx)("button", {
+                              type: "button",
+                              disabled: busyConnId === it.id,
+                              className: "cas-notif-act-accept",
+                              onClick: ev => handleConnRespond(ev, it, true),
+                              children: busyConnId === it.id ? "..." : "✓ Terima"
+                            }),
+                            (0, a.jsx)("button", {
+                              type: "button",
+                              disabled: busyConnId === it.id,
+                              className: "cas-notif-act-ghost",
+                              onClick: ev => handleConnRespond(ev, it, false),
+                              children: "Abaikan"
+                            })
+                          ]
+                        }) : isMsg ? (0, a.jsxs)(a.Fragment, {
+                          children: [
+                            (0, a.jsxs)("button", {
+                              type: "button",
+                              className: "cas-notif-act-primary",
+                              onClick: ev => { ev.stopPropagation(); handleRowOpen(it); },
+                              children: [
+                                (0, a.jsx)("svg", { width: 13, height: 13, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", children: (0, a.jsx)("path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" }) }),
+                                "Balas"
+                              ]
+                            }),
+                            it.sender_id && (0, a.jsx)("button", {
+                              type: "button",
+                              className: "cas-notif-act-icon",
+                              title: "Balas Cepat di Widget Obrolan",
+                              onClick: ev => handleQuickChatWidget(ev, it),
+                              children: (0, a.jsxs)("svg", { width: 15, height: 15, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.1, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("path", { d: "M14 9a2 2 0 0 1-2 2H6l-4 4V4c0-1.1.9-2 2-2h8a2 2 0 0 1 2 2v5Z" }), (0, a.jsx)("path", { d: "M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1" })] })
+                            })
+                          ]
+                        }) : (0, a.jsx)("button", {
+                          type: "button",
+                          className: "cas-notif-act-ghost",
+                          onClick: ev => { ev.stopPropagation(); handleRowOpen(it); },
+                          children: "Buka →"
+                        }),
+
+                        !it.is_read && (0, a.jsx)("button", {
+                          type: "button",
+                          className: "cas-notif-act-icon",
+                          title: "Tandai sudah dibaca",
+                          onClick: ev => { ev.stopPropagation(); hub.markNotifRead(it); },
+                          children: (0, a.jsx)("svg", { width: 15, height: 15, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.3, strokeLinecap: "round", strokeLinejoin: "round", children: (0, a.jsx)("path", { d: "M20 6 9 17l-5-5" }) })
+                        }),
+
+                        (0, a.jsx)("button", {
+                          type: "button",
+                          className: "cas-notif-act-icon",
+                          title: "Hapus notifikasi",
+                          "aria-label": "Hapus notifikasi",
+                          onClick: ev => handleDeleteRow(ev, it),
+                          children: (0, a.jsxs)("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.1, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, a.jsx)("polyline", { points: "3 6 5 6 21 6" }), (0, a.jsx)("path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" })] })
+                        })
+                      ]
+                    })
+                  ]
+                });
+              })
             })
-          ]},pNum);
-        }),
-        (0,a.jsx)("button",{type:"button",className:"cas-page-btn",disabled:safeNotifPage>=notifTotalPages,onClick:()=>setNotifPage(p=>Math.min(notifTotalPages,p+1)),children:"Berikutnya →"})
-      ]})
-    ]})
-  ]});
+          ]
+        }))
+      }),
+
+      /* 4. PAGINATION */
+      filtered.length > NOTIF_PAGE_SIZE && (0, a.jsxs)("div", {
+        className: "cas-unified-paginator",
+        style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem", padding: "0.65rem 1rem", borderRadius: 12, background: "var(--cas-card-bg)", border: "1px solid var(--cas-border)" },
+        children: [
+          (0, a.jsxs)("span", {
+            style: { fontSize: "12px", color: "var(--cas-text-muted)", fontWeight: 600 },
+            children: [
+              "Menampilkan ",
+              (0, a.jsx)("strong", { style: { color: "var(--cas-text-primary)" }, children: `${notifStartIdx + 1}–${Math.min(notifStartIdx + pagedFiltered.length, filtered.length)}` }),
+              " dari ",
+              (0, a.jsx)("strong", { style: { color: "var(--cas-text-primary)" }, children: filtered.length }),
+              " notifikasi"
+            ]
+          }),
+          (0, a.jsxs)("div", {
+            style: { display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap" },
+            children: [
+              (0, a.jsx)("button", { type: "button", className: "cas-page-btn", disabled: safeNotifPage <= 1, onClick: () => setNotifPage(p => Math.max(1, p - 1)), children: "← Sebelumnya" }),
+              Array.from({ length: notifTotalPages }, (_, i) => i + 1).filter(pNum => pNum === 1 || pNum === notifTotalPages || Math.abs(pNum - safeNotifPage) <= 2).map((pNum, pIdx, arr) => {
+                const showEllipsis = pIdx > 0 && pNum - arr[pIdx - 1] > 1;
+                return (0, a.jsxs)(a.Fragment, {
+                  children: [
+                    showEllipsis && (0, a.jsx)("span", { style: { color: "var(--cas-text-muted)", padding: "0 0.2rem", fontSize: "12px", fontWeight: 700 }, children: "…" }),
+                    (0, a.jsx)("button", { type: "button", className: `cas-page-btn${safeNotifPage === pNum ? " is-active" : ""}`, onClick: () => setNotifPage(pNum), children: pNum })
+                  ]
+                }, pNum);
+              }),
+              (0, a.jsx)("button", { type: "button", className: "cas-page-btn", disabled: safeNotifPage >= notifTotalPages, onClick: () => setNotifPage(p => Math.min(notifTotalPages, p + 1)), children: "Berikutnya →" })
+            ]
+          })
+        ]
+      })
+    ]
+  });
 }
+
 
 function CasInsightFullPage({user:curUser}){
   const[data,setData]=(0,t.useState)(null);
@@ -8395,7 +8369,35 @@ e.s(["default",0,function({children:e}){let s=(0,r.useRouter)(),nHook=(0,r.usePa
     "Buka di Side Canvas": "Open in Side Canvas",
     "Mode Lihat (Read-Only) • Role Testing": "View Mode (Read-Only) • Testing Role",
     "Gulir ke pesan terbaru": "Scroll to latest message",
-    "Buka/Tutup Riwayat Percakapan": "Toggle Conversation History"
+    "Buka/Tutup Riwayat Percakapan": "Toggle Conversation History",
+    "Tandai Semua Dibaca": "Mark All Read",
+    "Tandai semua": "Mark all",
+    "Bersihkan Dibaca": "Clear Read",
+    "Membersihkan...": "Clearing...",
+    "Semua terbaca": "All caught up",
+    "Buka Pusat Notifikasi →": "Open Notification Center →",
+    "Obrolan Aktif": "Active Chats",
+    "Direktori Kontak": "Contact Directory",
+    "Mulai Obrolan Baru": "Start New Chat",
+    "Info Percakapan": "Conversation Info",
+    "Teruskan Pesan": "Forward Message",
+    "Hapus Pesan?": "Delete Message?",
+    "↓ Pesan terbaru": "↓ Latest messages",
+    "Sudah dibaca": "Read",
+    "Abaikan": "Dismiss",
+    "✓ Terima": "✓ Accept",
+    "Terima": "Accept",
+    "Balas": "Reply",
+    "Buka →": "Open →",
+    "Lepas": "Unpin",
+    "Disematkan:": "Pinned:",
+    "Saluran Internal CAS": "CAS Internal Channel",
+    "Buka Profil Lengkap": "Open Full Profile",
+    "Obrolan Cepat": "Quick Chat",
+    "✓ Baca Semua": "✓ Read All",
+    "Belum Dibaca": "Unread",
+    "Terbaca": "Caught up",
+    "Semua notifikasi terbaru telah dibaca — klik untuk arsip notifikasi": "All recent notifications read — click for archive"
   };
 
   // Lowercase lookup map for case-insensitive fallback on short UI labels
@@ -8422,6 +8424,9 @@ e.s(["default",0,function({children:e}){let s=(0,r.useRouter)(),nHook=(0,r.usePa
     [/^(\d+)\s+hari lalu$/i, "$1d ago"],
     [/^Baru saja$/i, "Just now"],
     [/^(\d+)\s+notifikasi belum dibaca$/i, "$1 unread notifications"],
+    [/^(\d+)\s+belum dibaca$/i, "$1 unread"],
+    [/^(\d+)\s+baru$/i, "$1 new"],
+    [/^(\d+)\s+aktivitas$/i, "$1 activities"],
     [/^([\d.,]+)\s+Portal$/i, "$1 Portal"],
     [/^([\d.,]+)\s+Aktif$/i, "$1 Active"],
     [/^([\d.,]+)\s+Catatan$/i, "$1 Records"],
