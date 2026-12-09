@@ -7206,6 +7206,9 @@ function CasPetaKejahatanView({
                         fontSize: "0.68rem",
                         fontWeight: 800,
                         color: T.textPrimary,
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
                         boxShadow: "0 4px 12px rgba(15,23,42,0.16)",
                         pointerEvents: "none"
                       },

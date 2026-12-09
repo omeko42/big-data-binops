@@ -8942,7 +8942,7 @@ function CasMaintenanceControlFullPage({user:curUser}){
             (0,a.jsx)("h2",{style:{margin:0,fontSize:"0.95rem",fontWeight:800,color:"var(--cas-text-primary)"},children:"👥 Pantau User Aktif Real-Time"}),
             (0,a.jsx)("p",{style:{margin:"0.2rem 0 0",fontSize:"0.75rem",color:"var(--cas-text-muted)"},children:"Diperbarui otomatis setiap 5 detik sebelum eksekusi maintenance."})
           ]}),
-          (0,a.jsx)("button",{type:"button",disabled:loading,onClick:()=>loadAll(!1),style:{height:34,padding:"0 0.75rem",borderRadius:8,border:"1px solid var(--cas-border-strong)",background:"var(--cas-surface-subtle)",color:"var(--cas-text-primary)",fontSize:"0.75rem",fontWeight:700,cursor:"pointer"},children:"↻ Refresh"})
+          (0,a.jsx)("button",{type:"button",disabled:loading,onClick:()=>loadAll(!1),style:{height:34,padding:"0 0.75rem",borderRadius:8,border:"1px solid var(--cas-border-strong)",background:"var(--cas-surface-subtle)",color:"var(--cas-text-primary)",fontSize:"0.75rem",fontWeight:700,cursor:"pointer",whiteSpace:"nowrap",flexShrink:0,display:"inline-flex",alignItems:"center",gap:"0.3rem"},children:"↻ Refresh"})
         ]}),
         (0,a.jsx)("div",{style:{display:"grid",gridTemplateColumns:"repeat(3, 1fr)",gap:"0.55rem"},children:[
           {label:"Aktif 5 Mnt",val:activeData?.active_5m??"-",color:"#b91c1c"},
