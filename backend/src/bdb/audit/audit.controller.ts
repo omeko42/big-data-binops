@@ -11,7 +11,7 @@ export class AuditController {
 
     private assertAdminAuditAccess(user: any) {
         const role = String(user?.role_bdb || user?.role_name || '').trim().toLowerCase();
-        if (!['superadmin', 'admin_binops', 'testing', 'vendor_mitra', 'vendor', 'mitra'].includes(role)) {
+        if (!['superadmin', 'admin_binops'].includes(role)) {
             throw new ForbiddenException('Hanya Superadmin atau Admin Binops yang dapat mengakses Log Audit.');
         }
     }

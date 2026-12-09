@@ -17,7 +17,7 @@ export class SystemSettingController {
 
     private assertAdmin(user: any) {
         const role = String(user?.role_bdb || user?.role_name || '').toLowerCase();
-        if (!['superadmin', 'admin_binops', 'vendor_mitra', 'vendor', 'mitra'].includes(role)) {
+        if (!['superadmin', 'admin_binops'].includes(role)) {
             throw new ForbiddenException('Hanya Superadmin atau Admin Binops yang memiliki akses ke pengaturan sistem.');
         }
     }
@@ -41,9 +41,14 @@ export class SystemSettingController {
     }
 
     @Patch('maintenance')
-    async setMaintenance(@Req() req: any, @Body() body: { enabled?: boolean; message?: string }, @Res() res) {
+    async setMaintenance(@Req() req: any, @Body() body: { enabled?: boolean; message?: string; scheduled_at?: string | null; countdown_seconds?: number }, @Res() res) {
         this.assertAdmin(req.user);
-        return res.sendSuccess(await this.service.setMaintenanceStatus(req.user, Boolean(body?.enabled), body?.message));
+        let scheduledAt: string | null | undefined = body?.scheduled_at;
+        if (!body?.enabled && Number(body?.countdown_seconds || 0) > 0) {
+            const secs = Math.min(3600, Math.max(10, Math.round(Number(body.countdown_seconds))));
+            scheduledAt = new Date(Date.now() + secs * 1000).toISOString();
+        }
+        return res.sendSuccess(await this.service.setMaintenanceStatus(req.user, Boolean(body?.enabled), body?.message, scheduledAt));
     }
 
     @Get('pusat-bantuan')

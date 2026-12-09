@@ -2,8 +2,9 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 
-const KNOWN_ROLES = ['superadmin', 'admin_binops', 'operator', 'viewer', 'sharese', 'testing'];
-const DISALLOWED_LEGACY_ROLES = new Set(['pejabat', 'analis', 'admin']);
+const KNOWN_ROLES = ['superadmin', 'admin_binops', 'operator', 'viewer', 'sharese'];
+// vendor_mitra/vendor/mitra digabung ke 1 role terpadu 'testing' (read-only) & disembunyikan sementara sampai pengujian selesai
+const DISALLOWED_LEGACY_ROLES = new Set(['pejabat', 'analis', 'admin', 'vendor_mitra', 'vendor', 'mitra', 'testing']);
 
 /** Pemetaan akses menu per role (override defaultRoles yang ada di katalog frontend). */
 @Injectable()

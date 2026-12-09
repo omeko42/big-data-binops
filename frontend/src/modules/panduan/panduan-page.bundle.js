@@ -60,13 +60,13 @@ const EBOOK_WEBTOON_EPISODES=[
   {
     ep:1,
     badge:"BAB 1 - RBAC & OTORISASI",
-    title:"Matriks 8 Role Akun RBAC & Mode Evaluasi Vendor/Mitra",
+    title:"Matriks Role Akun RBAC & Mode Pengujian (Testing Read-Only)",
     roleTag:"Seluruh Personel & Admin",
     readTime:"4 Menit Baca",
-    summary:"Panduan lengkap struktur 8 Role Akun di ekosistem Criminal Analytics System (CAS) Bareskrim Polri beserta pembatasan hak akses mutasi data.",
+    summary:"Panduan struktur Role Akun di ekosistem Criminal Analytics System (CAS) Bareskrim Polri beserta pembatasan hak akses mutasi data.",
     steps:[
-      {step:"01",title:"Struktur 8 Role Akun Terpadu",desc:"Sistem CAS mendukung 8 Role Akun terstruktur: (1) superadmin, (2) vendor_mitra (Vendor / Mitra Read-Only), (3) admin_MABES / admin_binops, (4) admin_POLDA, (5) admin_POLRES, (6) operator (Satker Operasional), (7) viewer / puskarda (Analis & Pimpinan), serta (8) sharese (Jejaring Komunitas Reserse)."},
-      {step:"02",title:"Mode Evaluasi Vendor / Mitra (100% Read-Only)",desc:"Role vendor_mitra memiliki visibilitas seluruh modul setara Superadmin untuk pendampingan teknis, namun bersifat 100% Read-Only: seluruh tombol tambah/ubah/hapus/simpan serta aksi mutasi API POST/PUT/PATCH/DELETE dikunci otomatis di tingkat UI dan server."},
+      {step:"01",title:"Struktur Role Akun Terpadu",desc:"Sistem CAS mendukung struktur Role Akun operasional: (1) superadmin, (2) admin_binops (Admin Mabes/Binops), (3) operator (Satker Operasional), (4) viewer / puskarda (Analis & Pimpinan), (5) sharese (Jejaring Komunitas Reserse), serta (6) testing (1 role terpadu Read-Only khusus vendor/penguji, disembunyikan sementara dari daftar aktif)."},
+      {step:"02",title:"Mode Evaluasi Testing / Penguji (100% Read-Only)",desc:"Role testing menyatukan akses vendor maupun pihak penguji dalam 1 role terbatas bersifat 100% Read-Only: seluruh tombol tambah/ubah/hapus/simpan serta aksi mutasi API POST/PUT/PATCH/DELETE dikunci otomatis di tingkat UI dan server."},
       {step:"03",title:"Hierarki Satker Mabes - Polda - Polres - Polsek",desc:"Setiap personel otomatis terikat pada yurisdiksi Satker masing-masing. Admin Mabes/Binops memantau nasional, Admin Polda memantau jajaran Polda/Polres/Polsek di wilayahnya, dan Operator mengelola perkara pada Satker tempat bertugas."}
     ]
   },

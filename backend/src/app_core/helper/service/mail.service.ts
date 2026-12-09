@@ -1,5 +1,6 @@
 // mail.service.ts
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import * as crypto from 'crypto';
 import { SMTPClient } from 'emailjs';
 import { DataSource } from 'typeorm';
 
@@ -70,10 +71,21 @@ export class MailService {
         if (f && f.includes('@')) return f;
         if (f && u && u.includes('@')) {
             const safeName = f.replace(/["<>]/g, '').trim();
-            return `"${safeName}" <${u}>`;
+            // Hindari nama pengirim ALL-CAPS mentah yang menaikkan skor spam Zimbra/Amavisd
+            const cleanName = /^BDB[_\s]+ROBINOPS[_\s]+BARESKRIM$/i.test(safeName) ? 'CAS Bareskrim Polri' : safeName;
+            return `${cleanName} <${u}>`;
         }
-        if (u && u.includes('@')) return `"BIG DATA BINOPS CAS" <${u}>`;
+        if (u && u.includes('@')) return `CAS Bareskrim Polri <${u}>`;
         return f || 'noreply@bareskrim.polri.go.id';
+    }
+
+    private extractSenderDomain(fromHeader: string, smtpUser?: string): string {
+        const match = String(smtpUser || fromHeader || '').match(/@([a-z0-9.-]+\.[a-z]{2,})/i);
+        if (match && match[1]) {
+            const d = match[1].toLowerCase();
+            return d === 'polri.go.id' ? 'cas.bareskrim.polri.go.id' : d;
+        }
+        return 'cas.bareskrim.polri.go.id';
     }
 
     private buildSmtpClient(cfg: SmtpConfig): SMTPClient {
@@ -94,6 +106,7 @@ export class MailService {
             useDirectSsl = Boolean(cfg.ssl) && port !== 587;
             useStartTls = !useDirectSsl && (port === 587 || Boolean(cfg.ssl));
         }
+        const ehloDomain = this.extractSenderDomain(cfg.from, cfg.user);
         return new SMTPClient({
             user: cfg.user,
             password: cfg.password,
@@ -101,6 +114,7 @@ export class MailService {
             port,
             ssl: useDirectSsl,
             tls: useStartTls,
+            domain: ehloDomain,
             timeout: 15000
         });
     }
@@ -162,18 +176,26 @@ export class MailService {
     private async dispatchWithConfig(cfg: SmtpConfig, to: string, subject: string, text: string, htmlContent: string) {
         const sendOnce = async (c: SmtpConfig) => {
             const client = this.buildSmtpClient(c);
-            return await client.sendAsync({
+            const domain = this.extractSenderDomain(c.from, c.user);
+            const msgId = `<${Date.now()}.${crypto.randomBytes(6).toString('hex')}@${domain}>`;
+            const cleanSubject = String(subject || '').replace(/[\u2013\u2014]/g, '-');
+            const sent = await client.sendAsync({
                 from: c.from,
                 to,
-                subject,
+                subject: cleanSubject,
                 text,
+                'message-id': msgId,
+                'reply-to': c.user && c.user.includes('@') ? c.user : undefined,
+                'x-mailer': 'CAS-Bareskrim-Mailer/2.0',
                 attachment: [
                     {
                         data: htmlContent,
                         alternative: true
                     }
                 ]
-            });
+            } as any);
+            this.logger.log(`Sent OK to=${to} via=${c.host}:${c.port} msgId=${sent?.header?.['message-id'] || msgId}`);
+            return sent;
         };
         try {
             return await sendOnce(cfg);

@@ -7,6 +7,7 @@ const LOGIN_OTP_KEY = 'login_email_otp_required';
 /** Kunci mode maintenance -- kalau aktif, semua akun SELAIN superadmin diblokir masuk/pakai sistem. */
 const MAINTENANCE_KEY = 'maintenance_mode_enabled';
 const MAINTENANCE_MSG_KEY = 'maintenance_message';
+const MAINTENANCE_SCHEDULED_AT_KEY = 'maintenance_scheduled_at';
 const DEFAULT_MAINTENANCE_MSG = 'Sistem sedang dalam pemeliharaan (maintenance). Silakan coba lagi beberapa saat lagi.';
 /** Kontak Pusat Bantuan -- ditampilkan di halaman login/OTP/PIN/dll biar pengguna yg terkendala auth tahu harus hubungi siapa. */
 const HELP_TELP1_KEY = 'pusat_bantuan_telp1';
@@ -120,23 +121,39 @@ export class SystemSettingService {
 
     /** Status publik (tanpa auth) -- dipakai halaman /maintenance & guard frontend utk cek tanpa perlu login. */
     async getPublicMaintenanceStatus() {
-        const enabled = await this.isMaintenanceEnabled();
-        const message = (await this.getValue(MAINTENANCE_MSG_KEY)) || DEFAULT_MAINTENANCE_MSG;
-        return { enabled, message };
+        const [enabled, messageRaw, scheduledRaw] = await Promise.all([
+            this.isMaintenanceEnabled(),
+            this.getValue(MAINTENANCE_MSG_KEY),
+            this.getValue(MAINTENANCE_SCHEDULED_AT_KEY)
+        ]);
+        const message = messageRaw || DEFAULT_MAINTENANCE_MSG;
+        let scheduled_at: string | null = null;
+        if (!enabled && scheduledRaw) {
+            const ts = Date.parse(scheduledRaw);
+            if (!Number.isNaN(ts)) {
+                scheduled_at = new Date(ts).toISOString();
+            }
+        }
+        return { enabled, message, scheduled_at, server_now: new Date().toISOString() };
     }
 
-    async setMaintenanceStatus(authUser: any, enabled: boolean, message?: string) {
+    async setMaintenanceStatus(authUser: any, enabled: boolean, message?: string, scheduledAt?: string | null) {
         this.assertSuperadminOnly(authUser);
         await this.setValue(MAINTENANCE_KEY, enabled ? 'true' : 'false', authUser);
         if (message !== undefined) {
             await this.setValue(MAINTENANCE_MSG_KEY, message.trim() || DEFAULT_MAINTENANCE_MSG, authUser);
         }
+        if (scheduledAt !== undefined) {
+            await this.setValue(MAINTENANCE_SCHEDULED_AT_KEY, scheduledAt ? String(scheduledAt).trim() : '', authUser);
+        } else if (enabled) {
+            await this.setValue(MAINTENANCE_SCHEDULED_AT_KEY, '', authUser);
+        }
         await this.audit.log({
             user: authUser,
-            action: enabled ? 'ENABLE' : 'DISABLE',
+            action: enabled ? 'ENABLE' : scheduledAt ? 'SCHEDULE' : 'DISABLE',
             entity: 'system_setting',
             entityId: MAINTENANCE_KEY,
-            meta: { setting: MAINTENANCE_KEY, enabled, message }
+            meta: { setting: MAINTENANCE_KEY, enabled, message, scheduled_at: scheduledAt ?? null }
         });
         return this.getPublicMaintenanceStatus();
     }
