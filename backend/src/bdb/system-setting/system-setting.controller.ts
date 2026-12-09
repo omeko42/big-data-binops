@@ -40,15 +40,39 @@ export class SystemSettingController {
         return res.sendSuccess(await this.service.getPublicMaintenanceStatus());
     }
 
+    @Get('maintenance/active-users')
+    async getMaintenanceActiveUsers(@Req() req: any, @Res() res) {
+        this.assertAdmin(req.user);
+        return res.sendSuccess(await this.service.getMaintenanceActiveUsers(req.user));
+    }
+
+    @Post('maintenance/purge-sessions')
+    async purgeMaintenanceSessions(@Req() req: any, @Res() res) {
+        this.assertAdmin(req.user);
+        return res.sendSuccess(await this.service.purgeNonSuperadminSessions(req.user));
+    }
+
     @Patch('maintenance')
-    async setMaintenance(@Req() req: any, @Body() body: { enabled?: boolean; message?: string; scheduled_at?: string | null; countdown_seconds?: number }, @Res() res) {
+    async setMaintenance(
+        @Req() req: any,
+        @Body() body: { enabled?: boolean; message?: string; scheduled_at?: string | null; countdown_seconds?: number; purge_sessions_on_activate?: boolean },
+        @Res() res
+    ) {
         this.assertAdmin(req.user);
         let scheduledAt: string | null | undefined = body?.scheduled_at;
         if (!body?.enabled && Number(body?.countdown_seconds || 0) > 0) {
             const secs = Math.min(3600, Math.max(10, Math.round(Number(body.countdown_seconds))));
             scheduledAt = new Date(Date.now() + secs * 1000).toISOString();
         }
-        return res.sendSuccess(await this.service.setMaintenanceStatus(req.user, Boolean(body?.enabled), body?.message, scheduledAt));
+        return res.sendSuccess(
+            await this.service.setMaintenanceStatus(
+                req.user,
+                Boolean(body?.enabled),
+                body?.message,
+                scheduledAt,
+                Boolean(body?.purge_sessions_on_activate)
+            )
+        );
     }
 
     @Get('pusat-bantuan')

@@ -8,6 +8,7 @@ const LOGIN_OTP_KEY = 'login_email_otp_required';
 const MAINTENANCE_KEY = 'maintenance_mode_enabled';
 const MAINTENANCE_MSG_KEY = 'maintenance_message';
 const MAINTENANCE_SCHEDULED_AT_KEY = 'maintenance_scheduled_at';
+const MAINTENANCE_PURGE_ON_ACTIVATE_KEY = 'maintenance_purge_on_activate';
 const DEFAULT_MAINTENANCE_MSG = 'Sistem sedang dalam pemeliharaan (maintenance). Silakan coba lagi beberapa saat lagi.';
 /** Kontak Pusat Bantuan -- ditampilkan di halaman login/OTP/PIN/dll biar pengguna yg terkendala auth tahu harus hubungi siapa. */
 const HELP_TELP1_KEY = 'pusat_bantuan_telp1';
@@ -114,30 +115,72 @@ export class SystemSettingService {
         return { enabled };
     }
 
+    /** Auto-aktivasi server-side: begitu jadwal hitung mundur melewati waktu target, sistem otomatis masuk Mode Maintenance walaupun tab Superadmin sudah ditutup. */
+    private async checkAndPromoteScheduledMaintenance(): Promise<{ enabled: boolean; scheduledAt: string | null }> {
+        const [enabledRaw, scheduledRaw, purgeRaw] = await Promise.all([
+            this.getValue(MAINTENANCE_KEY),
+            this.getValue(MAINTENANCE_SCHEDULED_AT_KEY),
+            this.getValue(MAINTENANCE_PURGE_ON_ACTIVATE_KEY)
+        ]);
+        if (enabledRaw === 'true') {
+            return { enabled: true, scheduledAt: null };
+        }
+        if (scheduledRaw) {
+            const ts = Date.parse(scheduledRaw);
+            if (!Number.isNaN(ts)) {
+                if (Date.now() >= ts) {
+                    // Promosikan secara idempoten ke mode maintenance penuh
+                    await this.setValue(MAINTENANCE_KEY, 'true', null);
+                    await this.setValue(MAINTENANCE_SCHEDULED_AT_KEY, '', null);
+                    let purgedSessions = 0;
+                    if (purgeRaw === 'true') {
+                        await this.setValue(MAINTENANCE_PURGE_ON_ACTIVATE_KEY, 'false', null);
+                        const delRes: any = await this.dataSource.query(
+                            `delete from auth_devices where "userId" not in (select id from auth_users where lower(coalesce(role_bdb,'')) = 'superadmin')`
+                        );
+                        purgedSessions = Number(delRes?.[1] ?? delRes?.rowCount ?? 0);
+                    }
+                    await this.audit.log({
+                        user: null,
+                        action: 'AUTO_ENABLE',
+                        entity: 'system_setting',
+                        entityId: MAINTENANCE_KEY,
+                        meta: { setting: MAINTENANCE_KEY, scheduled_at: scheduledRaw, purged_sessions: purgedSessions }
+                    });
+                    return { enabled: true, scheduledAt: null };
+                }
+                return { enabled: false, scheduledAt: new Date(ts).toISOString() };
+            }
+        }
+        return { enabled: false, scheduledAt: null };
+    }
+
     /** true = mode maintenance aktif, SEMUA akun selain superadmin diblokir. Dipanggil AuthService.signIn() & endpoint publik status. */
     async isMaintenanceEnabled(): Promise<boolean> {
-        return (await this.getValue(MAINTENANCE_KEY)) === 'true';
+        const st = await this.checkAndPromoteScheduledMaintenance();
+        return st.enabled;
     }
 
     /** Status publik (tanpa auth) -- dipakai halaman /maintenance & guard frontend utk cek tanpa perlu login. */
     async getPublicMaintenanceStatus() {
-        const [enabled, messageRaw, scheduledRaw] = await Promise.all([
-            this.isMaintenanceEnabled(),
+        const [state, messageRaw, purgeRaw] = await Promise.all([
+            this.checkAndPromoteScheduledMaintenance(),
             this.getValue(MAINTENANCE_MSG_KEY),
-            this.getValue(MAINTENANCE_SCHEDULED_AT_KEY)
+            this.getValue(MAINTENANCE_PURGE_ON_ACTIVATE_KEY)
         ]);
         const message = messageRaw || DEFAULT_MAINTENANCE_MSG;
-        let scheduled_at: string | null = null;
-        if (!enabled && scheduledRaw) {
-            const ts = Date.parse(scheduledRaw);
-            if (!Number.isNaN(ts)) {
-                scheduled_at = new Date(ts).toISOString();
-            }
-        }
-        return { enabled, message, scheduled_at, server_now: new Date().toISOString() };
+        const remain_seconds = state.scheduledAt ? Math.max(0, Math.ceil((Date.parse(state.scheduledAt) - Date.now()) / 1000)) : 0;
+        return {
+            enabled: state.enabled,
+            message,
+            scheduled_at: state.scheduledAt,
+            remain_seconds,
+            purge_sessions_on_activate: purgeRaw === 'true',
+            server_now: new Date().toISOString()
+        };
     }
 
-    async setMaintenanceStatus(authUser: any, enabled: boolean, message?: string, scheduledAt?: string | null) {
+    async setMaintenanceStatus(authUser: any, enabled: boolean, message?: string, scheduledAt?: string | null, purgeOnActivate?: boolean) {
         this.assertSuperadminOnly(authUser);
         await this.setValue(MAINTENANCE_KEY, enabled ? 'true' : 'false', authUser);
         if (message !== undefined) {
@@ -148,14 +191,92 @@ export class SystemSettingService {
         } else if (enabled) {
             await this.setValue(MAINTENANCE_SCHEDULED_AT_KEY, '', authUser);
         }
+        let purgedNow = 0;
+        if (enabled && purgeOnActivate) {
+            await this.setValue(MAINTENANCE_PURGE_ON_ACTIVATE_KEY, 'false', authUser);
+            const delRes: any = await this.dataSource.query(
+                `delete from auth_devices where "userId" not in (select id from auth_users where lower(coalesce(role_bdb,'')) = 'superadmin')`
+            );
+            purgedNow = Number(delRes?.[1] ?? delRes?.rowCount ?? 0);
+        } else if (!enabled && scheduledAt) {
+            await this.setValue(MAINTENANCE_PURGE_ON_ACTIVATE_KEY, purgeOnActivate ? 'true' : 'false', authUser);
+        } else if (!enabled && !scheduledAt) {
+            await this.setValue(MAINTENANCE_PURGE_ON_ACTIVATE_KEY, 'false', authUser);
+        }
         await this.audit.log({
             user: authUser,
             action: enabled ? 'ENABLE' : scheduledAt ? 'SCHEDULE' : 'DISABLE',
             entity: 'system_setting',
             entityId: MAINTENANCE_KEY,
-            meta: { setting: MAINTENANCE_KEY, enabled, message, scheduled_at: scheduledAt ?? null }
+            meta: { setting: MAINTENANCE_KEY, enabled, message, scheduled_at: scheduledAt ?? null, purge_on_activate: Boolean(purgeOnActivate), purged_now: purgedNow }
         });
-        return this.getPublicMaintenanceStatus();
+        return { ...(await this.getPublicMaintenanceStatus()), purged_sessions: purgedNow };
+    }
+
+    /** Pantau pengguna aktif & sesi perangkat sebelum mengaktifkan Maintenance (Superadmin-only). */
+    async getMaintenanceActiveUsers(authUser: any) {
+        this.assertSuperadminOnly(authUser);
+        const [act5Rows, act15Rows, sessRows, recentUsers] = await Promise.all([
+            this.dataSource.query(
+                `select count(distinct user_id)::int as cnt from bdb_audit_log where user_id is not null and created_at >= now() - interval '5 minutes'`
+            ),
+            this.dataSource.query(
+                `select count(distinct user_id)::int as cnt from bdb_audit_log where user_id is not null and created_at >= now() - interval '15 minutes'`
+            ),
+            this.dataSource.query(
+                `select count(*)::int as total,
+                        count(*) filter (where "userId" not in (select id from auth_users where lower(coalesce(role_bdb,'')) = 'superadmin'))::int as non_superadmin
+                 from auth_devices`
+            ),
+            this.dataSource.query(
+                `select sub.user_id, sub.name, sub.username, sub.role_bdb, sub.satker_nama, sub.last_seen_at, sub.ip_address
+                 from (
+                    select distinct on (a.user_id)
+                           a.user_id,
+                           u.name,
+                           u.username,
+                           u.role_bdb,
+                           coalesce(s.nama_canonical, s.deskripsi, 'Nasional') as satker_nama,
+                           a.created_at as last_seen_at,
+                           a.ip as ip_address
+                    from bdb_audit_log a
+                    join auth_users u on u.id = a.user_id
+                    left join bdb_satker s on s.id = u.scope_satker_id
+                    where a.created_at >= now() - interval '15 minutes'
+                    order by a.user_id, a.created_at desc
+                 ) sub
+                 order by sub.last_seen_at desc
+                 limit 20`
+            )
+        ]);
+        return {
+            active_5m: Number(act5Rows?.[0]?.cnt || 0),
+            active_15m: Number(act15Rows?.[0]?.cnt || 0),
+            total_sessions: Number(sessRows?.[0]?.total || 0),
+            non_superadmin_sessions: Number(sessRows?.[0]?.non_superadmin || 0),
+            users: recentUsers || [],
+            checked_at: new Date().toISOString()
+        };
+    }
+
+    /** Putuskan seluruh sesi perangkat non-superadmin secara aman (akun superadmin tetap login). */
+    async purgeNonSuperadminSessions(authUser: any) {
+        this.assertSuperadminOnly(authUser);
+        const beforeRows = await this.dataSource.query(
+            `select count(*)::int as cnt from auth_devices where "userId" not in (select id from auth_users where lower(coalesce(role_bdb,'')) = 'superadmin')`
+        );
+        const expected = Number(beforeRows?.[0]?.cnt || 0);
+        await this.dataSource.query(
+            `delete from auth_devices where "userId" not in (select id from auth_users where lower(coalesce(role_bdb,'')) = 'superadmin')`
+        );
+        await this.audit.log({
+            user: authUser,
+            action: 'PURGE_SESSIONS',
+            entity: 'system_setting',
+            entityId: MAINTENANCE_KEY,
+            meta: { purged_non_superadmin_sessions: expected }
+        });
+        return { purged_count: expected };
     }
 
     /** Publik (tanpa auth) -- dipakai footer bantuan di halaman login/OTP/PIN/TOTP/forgot-password. */
