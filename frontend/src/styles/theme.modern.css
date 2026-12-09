@@ -12489,3 +12489,16 @@ h2 .pi-info-circle:hover,
 button[title*="Informasi"]:hover .pi-info-circle {
   color: #eab308 !important;
 }
+
+
+/* === WAVE 14: FLUSH BOTTOM FOOTER (ZERO FLOATING GAP) === */
+.cms-main,
+.layout-main {
+  padding-bottom: 0 !important;
+}
+
+.cas-exec-footer {
+  margin-top: auto !important;
+  margin-bottom: 0 !important;
+  flex-shrink: 0 !important;
+}
