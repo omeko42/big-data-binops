@@ -14271,9 +14271,30 @@ button[title*="Informasi"]:hover .pi-info-circle {
   width: 36px !important;
   min-width: 36px !important;
   padding: 0 !important;
-  display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
+}
+
+.cms-topbar .cms-icon-btn {
+  display: inline-flex !important;
+}
+
+@media (min-width: 1025px) {
+  .cms-topbar .cms-hamburger {
+    display: none !important;
+  }
+  .cms-topbar .cms-collapse-btn {
+    display: inline-flex !important;
+  }
+}
+
+@media (max-width: 1024px) {
+  .cms-topbar .cms-hamburger {
+    display: inline-flex !important;
+  }
+  .cms-topbar .cms-collapse-btn {
+    display: none !important;
+  }
 }
 
 .cms-topbar .cms-status-btn {
