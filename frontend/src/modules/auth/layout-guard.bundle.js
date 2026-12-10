@@ -6581,6 +6581,18 @@ function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
   const[msg,setMsg]=(0,t.useState)(null);
   const[saving,setSaving]=(0,t.useState)(!1);
   const[secWizard,setSecWizard]=(0,t.useState)(null);
+  const wizPanelRef=(0,t.useRef)(null);
+  const passkeyPanelRef=(0,t.useRef)(null);
+  (0,t.useEffect)(()=>{
+    if(!secWizard)return;
+    const tid=setTimeout(()=>{try{wizPanelRef.current?.scrollIntoView({behavior:"smooth",block:"center"});}catch{}},80);
+    return()=>clearTimeout(tid);
+  },[secWizard]);
+  (0,t.useEffect)(()=>{
+    if(!showPasskeysPanel)return;
+    const tid=setTimeout(()=>{try{passkeyPanelRef.current?.scrollIntoView({behavior:"smooth",block:"center"});}catch{}},80);
+    return()=>clearTimeout(tid);
+  },[showPasskeysPanel]);
   const[wizStep,setWizStep]=(0,t.useState)(1);
   const[wizPass,setWizPass]=(0,t.useState)("");
   const[wizPin,setWizPin]=(0,t.useState)("");
@@ -6714,6 +6726,10 @@ function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
         loadSessions();
         return;
       }
+      if(reqTab==="autentikasi_2fa"||reqTab==="2fa"){
+        setTab("autentikasi_2fa");
+        if(!setup){setSecWizard(null);return;}
+      }
       if(setup==="passkey"){
         setTab("autentikasi_2fa");
         setShowPasskeysPanel(!0);
@@ -6725,7 +6741,7 @@ function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
         setTab("autentikasi_2fa");
         setSecWizard("enable_email_otp");setWizStep(1);setWizPass("");setWizCode("");setWizOtpId("");setMsg(null);
       }else if(setup==="pin"){
-        setTab("keamanan_mandiri");
+        setTab("autentikasi_2fa");
         setSecWizard("enable_pin");setWizStep(1);setWizPass("");setWizPin("");setWizPinConf("");setMsg(null);
       }
     }catch{}
@@ -6932,6 +6948,8 @@ function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
       const devName=cred.authenticatorAttachment==="cross-platform"?"":`${clientEnv.osLabel} (${clientEnv.browserLabel})`;
       const payload={deviceName:devName,registrationResponse:regResponse,device_fingerprint:getCasDeviceHwId()};
       let vRes;try{vRes=await M.apiAuth.post("/Authentication/passkey/register-verify",payload);}catch{vRes=await M.apiAuth.post("/Authentication/passkey/register/verify",payload);}
+      const pkErr=extractCasResErr(vRes,"Gagal memverifikasi pendaftaran perangkat biometrik.");
+      if(pkErr){setMsg({type:"err",text:pkErr});return;}
       const finalDevName=vRes?.data?.data?.device_name||vRes?.data?.device_name||devName||"Gawai Terpercaya (FIDO2)";
       setMsg({type:"ok",text:`Perangkat "${finalDevName}" berhasil didaftarkan untuk login biometrik.`});
       await loadSecProfile();
@@ -7053,7 +7071,7 @@ function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
     ]
   });
 
-  const renderWizardPanel=()=>secWizard&&(0,a.jsxs)("div",{style:{padding:"1rem 1.15rem",borderRadius:12,background:"var(--cas-surface-subtle)",border:"1.5px solid #b91c1c",display:"grid",gap:"0.75rem"},children:[
+  const renderWizardPanel=()=>secWizard&&(0,a.jsxs)("div",{ref:wizPanelRef,style:{padding:"1rem 1.15rem",borderRadius:12,background:"var(--cas-surface-subtle)",border:"1.5px solid #b91c1c",boxShadow:"0 8px 24px rgba(185,28,28,0.12)",display:"grid",gap:"0.75rem"},children:[
     (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between"},children:[
       (0,a.jsx)("span",{style:{fontWeight:800,fontSize:"0.86rem",color:"#b45309"},children:secWizard.startsWith("disable_")?"Konfirmasi Nonaktifkan Metode Keamanan":secWizard==="enable_totp"?"Setup Google Authenticator (TOTP)":secWizard==="enable_email_otp"?"Aktifkan OTP Email Kedinasan":"Konfigurasi PIN Keamanan Mandiri (6-8 Digit)"}),
       (0,a.jsx)("button",{type:"button",onClick:()=>setSecWizard(null),style:{background:"none",border:"none",color:"var(--cas-text-muted)",cursor:"pointer",fontWeight:800},children:"✕ Tutup"})
@@ -7142,8 +7160,12 @@ function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
             ]}),
             (0,a.jsx)("span",{style:{fontSize:"0.73rem",fontWeight:800,padding:"0.25rem 0.7rem",borderRadius:6,background:"rgba(16,185,129,0.14)",color:"#059669",border:"1px solid rgba(16,185,129,0.35)"},children:"✓ Kredensial Mandiri Aktif"})
           ]}),
-          renderUnifiedPassBlock(),
-          (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:"0.5rem",marginTop:"0.2rem",paddingBottom:"0.3rem",borderBottom:"1px solid var(--cas-border)"},children:[
+          renderWizardPanel(),
+          activeSecTotal===0&&(0,a.jsxs)("div",{style:{padding:"0.68rem 0.9rem",borderRadius:10,background:"rgba(202,138,4,0.1)",border:"1px solid rgba(202,138,4,0.34)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.6rem",flexWrap:"wrap"},children:[
+            (0,a.jsx)("span",{style:{fontSize:"0.76rem",fontWeight:700,color:"#92400e",lineHeight:1.4},children:"Catatan: Mengubah kata sandi tidak mengaktifkan 2FA. Untuk mengaktifkan PIN / Google Authenticator / Passkey / OTP Email, klik tombol di kanan."}),
+            (0,a.jsx)("button",{type:"button",onClick:()=>{setTab("autentikasi_2fa");setMsg(null);},style:{padding:"0.36rem 0.78rem",borderRadius:8,border:"none",background:"#b91c1c",color:"#fff",fontSize:"0.74rem",fontWeight:800,cursor:"pointer",whiteSpace:"nowrap"},children:"Buka Tab 2FA ➔"})
+          ]}),
+          (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:"0.5rem",marginTop:"0.1rem",paddingBottom:"0.3rem",borderBottom:"1px solid var(--cas-border)"},children:[
             (0,a.jsx)("span",{style:{fontSize:"0.76rem",fontWeight:800,color:"var(--cas-text-primary)",letterSpacing:"0.04em",textTransform:"uppercase"},children:"#️⃣ PIN Keamanan Mandiri (Otorisasi Akses Sensitif & Login)"}),
             (0,a.jsx)("span",{style:{fontSize:"0.72rem",fontWeight:700,color:"var(--cas-text-muted)"},children:"6–8 Digit Angka Terenkripsi"})
           ]}),
@@ -7152,7 +7174,6 @@ function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
             label:"PIN Keamanan Mandiri",
             hint:secUser?.pin_required?"PIN aktif digunakan sebagai lapisan otorisasi tindakan sensitif & verifikasi login":"Aktifkan PIN 6-8 digit angka untuk proteksi dokumen rahasia & verifikasi login",
             active:Boolean(secUser?.pin_required),
-            last:!0,
             action:(0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.5rem"},children:[
               renderSecSwitch(Boolean(secUser?.pin_required),()=>secUser?.pin_required?openWiz("disable_pin"):openWiz("enable_pin"),!secUser?.pin_required&&max2faReached,"Maksimal 2 metode 2FA aktif"),
               secUser?.pin_required?(0,a.jsxs)(a.Fragment,{children:[
@@ -7161,7 +7182,7 @@ function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
               ]}):(0,a.jsx)("button",{type:"button",disabled:max2faReached,onClick:()=>openWiz("enable_pin"),style:{fontSize:"0.74rem",fontWeight:800,color:max2faReached?"#64748b":"#fff",background:max2faReached?"rgba(148,163,184,0.2)":"#059669",border:"none",padding:"0.36rem 0.8rem",borderRadius:8,cursor:max2faReached?"not-allowed":"pointer"},children:"+ Aktifkan PIN"})
             ]})
           }),
-          renderWizardPanel()
+          renderUnifiedPassBlock()
         ]}),
 
         tab==="autentikasi_2fa"&&(0,a.jsxs)("div",{style:{flex:1,padding:"1.35rem",borderRadius:16,background:"var(--cas-card-bg)",border:"1px solid var(--cas-border)",display:"flex",flexDirection:"column",gap:"0.9rem",boxShadow:"0 4px 16px rgba(15,23,42,0.04)"},children:[
@@ -7175,6 +7196,8 @@ function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
               (0,a.jsx)("span",{style:{fontSize:"0.76rem",fontWeight:800,color:active2faCount>=2?"#059669":active2faCount===1?"#b45309":"#d97706"},children:active2faCount>=2?"Sangat Kuat (2FA Aktif)":active2faCount===1?"Kuat (1 Metode)":"Standar"})
             ]})
           ]}),
+
+          renderWizardPanel(),
 
           renderSecRow({
             icon:"✉️",
@@ -7200,13 +7223,17 @@ function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
 
           renderSecRow({
             icon:"#️⃣",
-            label:"PIN Keamanan Mandiri",
-            hint:secUser?.pin_required?"Aktif sebagai lapisan otorisasi tindakan sensitif & login":"Dapat dikonfigurasi langsung pada tab Kata Sandi & PIN Keamanan Mandiri",
+            label:"PIN Keamanan Mandiri (6–8 Digit)",
+            hint:secUser?.pin_required?"Aktif sebagai lapisan otorisasi tindakan sensitif & verifikasi login":"Aktif instan memakai password akun — tidak perlu buka email atau instal aplikasi",
             active:Boolean(secUser?.pin_required),
-            action:(0,a.jsx)("button",{type:"button",onClick:()=>setTab("keamanan_mandiri"),style:{fontSize:"0.74rem",fontWeight:700,color:"#b45309",background:"rgba(202, 138, 4,0.12)",border:"1px solid rgba(202, 138, 4, 0.3)",padding:"0.32rem 0.7rem",borderRadius:8,cursor:"pointer"},children:"Kelola di Tab PIN ➔"})
+            action:(0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.55rem",flexWrap:"wrap"},children:[
+              renderSecSwitch(Boolean(secUser?.pin_required),()=>secUser?.pin_required?openWiz("disable_pin"):openWiz("enable_pin"),!secUser?.pin_required&&max2faReached,"Maksimal 2 metode keamanan aktif"),
+              secUser?.pin_required?(0,a.jsxs)(a.Fragment,{children:[
+                (0,a.jsx)("button",{type:"button",onClick:()=>openWiz("change_pin"),style:{fontSize:"0.74rem",fontWeight:800,color:"#b45309",background:"rgba(202, 138, 4,0.12)",border:"1px solid rgba(202, 138, 4, 0.3)",padding:"0.28rem 0.62rem",borderRadius:8,cursor:"pointer"},children:"Ubah PIN"}),
+                (0,a.jsx)("button",{type:"button",onClick:()=>openWiz("disable_pin"),style:{fontSize:"0.74rem",fontWeight:700,color:"#dc2626",background:"none",border:"none",cursor:"pointer"},children:"Nonaktifkan"})
+              ]}):(0,a.jsx)("button",{type:"button",disabled:max2faReached,onClick:()=>openWiz("enable_pin"),style:{fontSize:"0.74rem",fontWeight:800,color:max2faReached?"#64748b":"#fff",background:max2faReached?"rgba(148,163,184,0.2)":"#059669",border:"none",padding:"0.32rem 0.76rem",borderRadius:8,cursor:max2faReached?"not-allowed":"pointer"},children:"+ Aktifkan PIN"})
+            ]})
           }),
-
-          renderWizardPanel(),
 
           renderSecRow({
             icon:"🔐",
@@ -7220,7 +7247,7 @@ function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
             ]})
           }),
 
-          showPasskeysPanel&&(0,a.jsxs)("div",{style:{padding:"0.95rem 1.1rem",borderRadius:12,background:"var(--cas-surface-subtle)",border:"1px solid var(--cas-border-strong)",display:"grid",gap:"0.65rem"},children:[
+          showPasskeysPanel&&(0,a.jsxs)("div",{ref:passkeyPanelRef,style:{padding:"0.95rem 1.1rem",borderRadius:12,background:"var(--cas-surface-subtle)",border:"1.5px solid #b91c1c",display:"grid",gap:"0.65rem"},children:[
             (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:"0.5rem"},children:[
               (0,a.jsx)("span",{style:{fontWeight:800,fontSize:"0.84rem",color:"var(--cas-text-primary)"},children:`🔐 Daftar Gawai Biometrik Terdaftar (${passkeys.length})`}),
               (0,a.jsxs)("div",{style:{display:"flex",gap:"0.45rem",flexWrap:"wrap"},children:[(0,a.jsx)("button",{type:"button",disabled:saving,onClick:handleRegisterPasskeyInSec,style:{padding:"0.35rem 0.75rem",borderRadius:8,border:"none",background:"#059669",color:"#fff",fontSize:"0.74rem",fontWeight:800,cursor:"pointer"},children:"+ Daftarkan Gawai Ini (FIDO2)"}),(0,a.jsx)("button",{type:"button",onClick:()=>casNav(router,"/cms/profile"),style:{padding:"0.35rem 0.75rem",borderRadius:8,border:"1px solid var(--cas-border-strong)",background:"var(--cas-card-bg)",color:"var(--cas-text-secondary)",fontSize:"0.74rem",fontWeight:700,cursor:"pointer"},children:"Kelola via Profil"})]})
@@ -8181,14 +8208,79 @@ function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,rout
   const[statusChecked,setStatusChecked]=(0,t.useState)(!1);
   const[hasAny2fa,setHasAny2fa]=(0,t.useState)(!0);
   const[loginInfo,setLoginInfo]=(0,t.useState)(null);
+  const[userMeta,setUserMeta]=(0,t.useState)(null);
   const[open,setOpen]=(0,t.useState)(!1);
   const[countdown,setCountdown]=(0,t.useState)(4);
   const lastPathRef=(0,t.useRef)("");
+  const doneMsgRef=(0,t.useRef)(null);
+  const openRef=(0,t.useRef)(!1);
+  openRef.current=open;
+
+  // Inline setup states (so user activates PIN / TOTP / Email OTP / Passkey RIGHT INSIDE the pop-up!)
+  const[activeMethod,setActiveMethod]=(0,t.useState)(null); // null | "pin" | "totp" | "email_otp" | "passkey"
+  const[step,setStep]=(0,t.useState)(1);
+  const[busy,setBusy]=(0,t.useState)(!1);
+  const[errMsg,setErrMsg]=(0,t.useState)(null);
+  const[doneMsg,setDoneMsg]=(0,t.useState)(null);
+  const[passVal,setPassVal]=(0,t.useState)("");
+  const[pinVal,setPinVal]=(0,t.useState)("");
+  const[pinConf,setPinConf]=(0,t.useState)("");
+  const[codeVal,setCodeVal]=(0,t.useState)("");
+  const[totpData,setTotpData]=(0,t.useState)(null);
+  const[otpId,setOtpId]=(0,t.useState)("");
+  const[sentTo,setSentTo]=(0,t.useState)("");
+  const[targetEmail,setTargetEmail]=(0,t.useState)("dinas");
+  const[resendWait,setResendWait]=(0,t.useState)(0);
 
   const roleStr=String(curUser?.role_bdb||curUser?.requested_role_bdb||"").toLowerCase();
   const isExemptRole=["testing","vendor_mitra","vendor","mitra"].includes(roleStr);
   const isSecurityPage=curPath==="/cms/profile-keamanan"||curPath==="/cms/sharese-keamanan"||(curPath==="/cms/broadcaster"&&String(searchStr||"").includes("view=keamanan"));
   const isPreviewMode="undefined"!=typeof window&&new URLSearchParams(searchStr||window.location.search).get("preview2fa")==="1";
+
+  const extractErr=(res,fallback)=>{
+    const p=res?.data;
+    if(!p||p.status!==0)return null;
+    const er=p.errors;
+    if(typeof er==="string"&&er.trim())return er.trim();
+    if(er&&typeof er==="object"){
+      for(const k of Object.keys(er)){
+        const v=er[k];
+        if(Array.isArray(v)&&v[0])return String(v[0]);
+        if(typeof v==="string"&&v.trim())return v.trim();
+      }
+    }
+    return(p.message&&p.message!=="Bad Request")?String(p.message):(fallback||"Permintaan gagal diproses.");
+  };
+
+  const resetInline=(method)=>{
+    setActiveMethod(method||null);
+    setStep(1);
+    setBusy(!1);
+    setErrMsg(null);
+    doneMsgRef.current=null;
+    setDoneMsg(null);
+    setPassVal("");
+    setPinVal("");
+    setPinConf("");
+    setCodeVal("");
+    setTotpData(null);
+    setOtpId("");
+    setSentTo("");
+    setTargetEmail("dinas");
+    setResendWait(0);
+  };
+
+  const markProtectedDone=(okText)=>{
+    setErrMsg(null);
+    doneMsgRef.current=okText;
+    setDoneMsg(okText);
+    setHasAny2fa(!0);
+    setStatusChecked(!0);
+    try{window.dispatchEvent(new Event("cas-2fa-updated"));}catch{}
+    setTimeout(()=>{
+      if(!isPreviewMode){doneMsgRef.current=null;setOpen(!1);resetInline(null);}
+    },2200);
+  };
 
   const refresh2faStatus=(0,t.useCallback)(async()=>{
     if(!curUser)return;
@@ -8202,6 +8294,7 @@ function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,rout
         u.email_otp_user_enabled||
         Number(u.passkey_count||0)>0
       );
+      setUserMeta({email:u.email||null,email_polri:u.email_polri||null,email_google:u.email_google||null});
       setLoginInfo({
         ip:u.last_login_ip||u.current_ip||null,
         location:u.last_login_location||u.current_location||null,
@@ -8214,7 +8307,7 @@ function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,rout
       });
       setHasAny2fa(protected2fa);
       setStatusChecked(!0);
-      if(protected2fa&&!isPreviewMode)setOpen(!1);
+      if(protected2fa&&!isPreviewMode&&!doneMsgRef.current)setOpen(!1);
     }catch{
       const localProtected=Boolean(curUser?.has_any_2fa||curUser?.totp_enabled||curUser?.pin_required||curUser?.email_otp_user_enabled||Number(curUser?.passkey_count||0)>0);
       setHasAny2fa(localProtected);
@@ -8230,11 +8323,12 @@ function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,rout
     return()=>window.removeEventListener("cas-2fa-updated",onUpdated);
   },[curUser,refresh2faStatus]);
 
-  // Muncul ulang setiap pindah halaman / refresh selama user belum aktifkan minimal 1 metode 2FA
   (0,t.useEffect)(()=>{
     if(!curUser)return;
+    const pathChanged=lastPathRef.current!==curPath;
     if(isSecurityPage){
       setOpen(!1);
+      resetInline(null);
       lastPathRef.current=curPath;
       return;
     }
@@ -8242,8 +8336,14 @@ function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,rout
       refresh2faStatus();
     }
     if(isPreviewMode){
-      setOpen(!0);
-      setCountdown(4);
+      if(!openRef.current||pathChanged){
+        setOpen(!0);
+        setCountdown(4);
+      }
+      lastPathRef.current=curPath;
+      return;
+    }
+    if(doneMsgRef.current){
       lastPathRef.current=curPath;
       return;
     }
@@ -8252,80 +8352,200 @@ function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,rout
       lastPathRef.current=curPath;
       return;
     }
-    setOpen(!0);
-    setCountdown(4);
+    if(!openRef.current||pathChanged){
+      setOpen(!0);
+      setCountdown(4);
+      resetInline(null);
+    }
     lastPathRef.current=curPath;
   },[curUser,curPath,statusChecked,isExemptRole,hasAny2fa,isSecurityPage,isPreviewMode,refresh2faStatus]);
 
-  // Countdown 4 detik sebelum tombol Nanti Saja bisa diklik
   (0,t.useEffect)(()=>{
     if(!open||countdown<=0)return;
     const tid=setTimeout(()=>setCountdown(c=>Math.max(0,c-1)),1000);
     return()=>clearTimeout(tid);
   },[open,countdown]);
 
-  // Blokir Escape selama countdown > 0
+  (0,t.useEffect)(()=>{
+    if(resendWait<=0)return;
+    const tid=setTimeout(()=>setResendWait(s=>Math.max(0,s-1)),1000);
+    return()=>clearTimeout(tid);
+  },[resendWait]);
+
   (0,t.useEffect)(()=>{
     if(!open)return;
     const onKey=(ev)=>{
       if(ev.key==="Escape"){
         ev.preventDefault();
         ev.stopPropagation();
-        if(countdown<=0)setOpen(!1);
+        if(doneMsg||countdown<=0){setOpen(!1);resetInline(null);}
       }
     };
     window.addEventListener("keydown",onKey,!0);
     return()=>window.removeEventListener("keydown",onKey,!0);
-  },[open,countdown]);
+  },[open,countdown,doneMsg]);
 
   if(!open)return null;
 
-  const goSetup=(method)=>{
-    setOpen(!1);
-    casNav(router,`/cms/profile-keamanan?setup=${method}`);
+  const submitPin=async()=>{
+    if(!passVal){setErrMsg("Masukkan kata sandi akun Anda saat ini.");return;}
+    if(!pinVal||pinVal.length<6||pinVal.length>8){setErrMsg("PIN harus berupa 6 sampai 8 digit angka.");return;}
+    if(pinVal!==pinConf){setErrMsg("Konfirmasi PIN belum sama.");return;}
+    setBusy(!0);setErrMsg(null);
+    try{
+      const res=await M.apiAuth.patch("/Authentication/profile/security/pin",{enabled:!0,action:"enable_pin",pin:pinVal,pin_confirmation:pinConf,password:passVal});
+      const e=extractErr(res,"Gagal menyimpan PIN. Pastikan kata sandi akun benar.");
+      if(e){setErrMsg(e);return;}
+      markProtectedDone("PIN Keamanan (6–8 Digit) berhasil diaktifkan! Peringatan 2FA tidak akan muncul lagi.");
+    }catch(err){
+      const d=err?.response?.data;
+      setErrMsg(d?.errors?.password?.[0]||d?.errors?.pin?.[0]||d?.errors?.pin_confirmation?.[0]||d?.message||"Gagal menyimpan PIN. Periksa kata sandi akun Anda.");
+    }finally{setBusy(!1);}
+  };
+
+  const submitTotpStep1=async()=>{
+    if(!passVal){setErrMsg("Masukkan kata sandi akun Anda saat ini.");return;}
+    setBusy(!0);setErrMsg(null);
+    try{
+      const res=await M.apiAuth.post("/Authentication/profile/security/totp/setup",{mode:"setup",password:passVal});
+      const e=extractErr(res,"Kata sandi akun salah. Silakan periksa kembali.");
+      if(e){setErrMsg(e);return;}
+      const td=res?.data?.data||res?.data;
+      if(!td?.setup_id){setErrMsg("Gagal menyiapkan QR Authenticator. Coba lagi.");return;}
+      setTotpData(td);
+      setStep(2);
+    }catch(err){
+      const d=err?.response?.data;
+      setErrMsg(d?.errors?.password?.[0]||d?.message||"Kata sandi akun salah.");
+    }finally{setBusy(!1);}
+  };
+
+  const submitTotpStep2=async()=>{
+    if(!codeVal||codeVal.length<6){setErrMsg("Masukkan 6 digit kode dari Google Authenticator.");return;}
+    setBusy(!0);setErrMsg(null);
+    try{
+      const res=await M.apiAuth.patch("/Authentication/profile/security/totp",{enabled:!0,setup_id:totpData?.setup_id,totp_token:codeVal.trim()});
+      const e=extractErr(res,"Kode 6 digit Google Authenticator tidak valid atau kedaluwarsa.");
+      if(e){setErrMsg(e);return;}
+      markProtectedDone("Google Authenticator (TOTP) berhasil diaktifkan! Peringatan 2FA tidak akan muncul lagi.");
+    }catch(err){
+      const d=err?.response?.data;
+      setErrMsg(d?.errors?.totp_token?.[0]||d?.message||"Kode 6 digit tidak valid atau kedaluwarsa.");
+    }finally{setBusy(!1);}
+  };
+
+  const submitEmailOtpStep1=async()=>{
+    if(!passVal){setErrMsg("Masukkan kata sandi akun Anda saat ini.");return;}
+    setBusy(!0);setErrMsg(null);
+    try{
+      const res=await M.apiAuth.post("/Authentication/profile/security/otp",{action:"enable_email_otp",target_email:targetEmail||"dinas",password:passVal});
+      const e=extractErr(res,"Gagal mengirim kode OTP. Pastikan kata sandi akun benar.");
+      if(e){setErrMsg(e);return;}
+      const d=res?.data?.data||res?.data||{};
+      if(!d.otp_id){setErrMsg("Server tidak mengembalikan sesi OTP. Coba lagi atau pilih PIN / Google Authenticator.");return;}
+      setOtpId(d.otp_id);
+      setSentTo(d.sent_to_masked||d.sent_to||userMeta?.email_polri||userMeta?.email_google||userMeta?.email||"Email Terdaftar");
+      setResendWait(Number(d.cooldown_seconds||60));
+      setStep(2);
+    }catch(err){
+      const d=err?.response?.data;
+      setErrMsg((typeof d?.errors==="string"?d.errors:d?.errors?.password?.[0]||d?.errors?.email?.[0]||d?.errors?.otp?.[0])||d?.message||"Gagal mengirim kode OTP.");
+    }finally{setBusy(!1);}
+  };
+
+  const submitEmailOtpStep2=async()=>{
+    if(!codeVal||codeVal.length<6){setErrMsg("Masukkan 6 digit kode OTP dari email Anda.");return;}
+    setBusy(!0);setErrMsg(null);
+    try{
+      const res=await M.apiAuth.patch("/Authentication/profile/security/email-otp",{enabled:!0,action:"enable_email_otp",otp_id:otpId,otp_token:codeVal.trim(),password:passVal});
+      const e=extractErr(res,"Kode OTP email tidak valid atau sudah kedaluwarsa.");
+      if(e){setErrMsg(e);return;}
+      markProtectedDone("Email OTP berhasil diaktifkan! Peringatan 2FA tidak akan muncul lagi.");
+    }catch(err){
+      const d=err?.response?.data;
+      setErrMsg(d?.errors?.otp_token?.[0]||d?.message||"Kode OTP email tidak valid.");
+    }finally{setBusy(!1);}
+  };
+
+  const submitPasskey=async()=>{
+    if(typeof window==="undefined"||!window.PublicKeyCredential){setErrMsg("Browser atau perangkat ini belum mendukung Biometrik / Passkey (FIDO2). Silakan pilih PIN atau Google Authenticator.");return;}
+    setBusy(!0);setErrMsg(null);
+    const b64ToU8=(b64)=>{const pad="=".repeat((4-b64.length%4)%4);const raw=window.atob(b64.replace(/-/g,"+").replace(/_/g,"/")+pad);const out=new Uint8Array(raw.length);for(let i=0;i<raw.length;++i)out[i]=raw.charCodeAt(i);return out;};
+    const u8ToB64=(buf)=>{if(!buf)return"";const bytes=new Uint8Array(buf);let bin="";for(let i=0;i<bytes.byteLength;i++)bin+=String.fromCharCode(bytes[i]);return window.btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=/g,"");};
+    try{
+      let res;try{res=await M.apiAuth.get("/Authentication/passkey/register-options");}catch{res=await M.apiAuth.get("/Authentication/passkey/register/options");}
+      const opt=res?.data?.data||res?.data;
+      if(!opt||!opt.challenge)throw new Error("Gagal memuat opsi Passkey dari server.");
+      opt.challenge=b64ToU8(opt.challenge);
+      if(opt.user&&opt.user.id)opt.user.id=b64ToU8(opt.user.id);
+      if(Array.isArray(opt.excludeCredentials))opt.excludeCredentials=opt.excludeCredentials.map(it=>({...it,id:b64ToU8(it.id)}));
+      const cred=await navigator.credentials.create({publicKey:opt});
+      if(!cred)throw new Error("Pendaftaran biometrik dibatalkan.");
+      const regResponse={id:cred.id,rawId:u8ToB64(cred.rawId),response:{clientDataJSON:u8ToB64(cred.response.clientDataJSON),attestationObject:u8ToB64(cred.response.attestationObject),transports:cred.response.getTransports?cred.response.getTransports():["internal","hybrid"]},type:cred.type,clientExtensionResults:cred.getClientExtensionResults?cred.getClientExtensionResults():{},authenticatorAttachment:cred.authenticatorAttachment};
+      const devInfo=parseDeviceSessionInfo();
+      const devName=cred.authenticatorAttachment==="cross-platform"?"":`${devInfo.osLabel} (${devInfo.browserLabel})`;
+      const hwId=(typeof getCasDeviceHwId==="function")?getCasDeviceHwId():("dev_"+Date.now());
+      const payload={deviceName:devName,registrationResponse:regResponse,device_fingerprint:hwId};
+      let vRes;try{vRes=await M.apiAuth.post("/Authentication/passkey/register-verify",payload);}catch{vRes=await M.apiAuth.post("/Authentication/passkey/register/verify",payload);}
+      const pkErr=extractErr(vRes,"Gagal memverifikasi pendaftaran perangkat biometrik.");
+      if(pkErr){setErrMsg(pkErr);return;}
+      markProtectedDone("Passkey / Biometrik (FIDO2) berhasil didaftarkan! Peringatan 2FA tidak akan muncul lagi.");
+    }catch(err){
+      if(err?.name==="NotAllowedError"){setErrMsg("Pendaftaran dibatalkan atau perangkat belum mengaktifkan Windows Hello / Sidik Jari. Anda bisa memilih PIN atau Google Authenticator.");}
+      else{setErrMsg(err?.response?.data?.message||err?.message||"Gagal mendaftarkan Passkey.");}
+    }finally{setBusy(!1);}
   };
 
   const methods=[
     {
+      id:"pin",
+      badge:"Tercepat • 1 Langkah",
+      badgeTone:"#ca8a04",
+      title:"PIN Keamanan (6–8 Digit)",
+      desc:"Aktif langsung di sini pakai password akun — tanpa buka email atau instal aplikasi.",
+      icon:(0,a.jsx)("svg",{width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("rect",{width:18,height:11,x:3,y:11,rx:2,ry:2}),(0,a.jsx)("path",{d:"M7 11V7a5 5 0 0 1 10 0v4"})]})
+    },
+    {
+      id:"totp",
+      badge:"Offline HP",
+      badgeTone:"#059669",
+      title:"Google Authenticator (TOTP)",
+      desc:"Pindai QR langsung di sini dengan Google/Microsoft Authenticator di HP Anda.",
+      icon:(0,a.jsx)("svg",{width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("rect",{width:14,height:20,x:5,y:2,rx:2,ry:2}),(0,a.jsx)("path",{d:"M12 18h.01"})]})
+    },
+    {
       id:"passkey",
-      badge:"Disarankan",
+      badge:"Biometrik",
       badgeTone:"#b91c1c",
       title:"Passkey / Biometrik (FIDO2)",
       desc:"Login pakai sidik jari HP, Face ID, atau Windows Hello. Paling aman dari phishing.",
       icon:(0,a.jsx)("svg",{width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("path",{d:"M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"}), (0,a.jsx)("path",{d:"M14 13.12c0 2.38 0 6.38-1 8.88"}), (0,a.jsx)("path",{d:"M17.29 21.02c.12-.6.43-2.3.5-3.02"}), (0,a.jsx)("path",{d:"M2 12a10 10 0 0 1 18-6"}), (0,a.jsx)("path",{d:"M2 16h.01"}), (0,a.jsx)("path",{d:"M21.8 16c.2-2 .131-5.354 0-6"}), (0,a.jsx)("path",{d:"M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"}), (0,a.jsx)("path",{d:"M8.65 22c.21-.66.45-1.32.57-2"}), (0,a.jsx)("path",{d:"M9 6.8a6 6 0 0 1 9 5.2v2"})]})
     },
     {
-      id:"pin",
-      badge:"Tercepat",
-      badgeTone:"#ca8a04",
-      title:"PIN Keamanan (6–8 Digit)",
-      desc:"Aktif instan pakai password akun tanpa perlu buka email atau instal aplikasi.",
-      icon:(0,a.jsx)("svg",{width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("rect",{width:18,height:11,x:3,y:11,rx:2,ry:2}),(0,a.jsx)("path",{d:"M7 11V7a5 5 0 0 1 10 0v4"})]})
-    },
-    {
-      id:"totp",
-      badge:"Offline HP",
-      badgeTone:"#475569",
-      title:"Google Authenticator (TOTP)",
-      desc:"Kode 6 digit otomatis di aplikasi HP. Tetap jalan tanpa sinyal email dinas.",
-      icon:(0,a.jsx)("svg",{width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("rect",{width:14,height:20,x:5,y:2,rx:2,ry:2}),(0,a.jsx)("path",{d:"M12 18h.01"})]})
-    },
-    {
       id:"email_otp",
       badge:"Dinas / Gmail",
       badgeTone:"#475569",
       title:"Email OTP (Dinas / Google)",
-      desc:"Kode verifikasi dikirim ke Email Dinas (@polri.go.id) atau Email Google Anda.",
+      desc:"Kode verifikasi 6 digit dikirim ke Email Dinas (@polri.go.id) atau Email Google.",
       icon:(0,a.jsx)("svg",{width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("rect",{width:20,height:16,x:2,y:4,rx:2}),(0,a.jsx)("path",{d:"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"})]})
     }
   ];
+
+  const inpStyle={
+    width:"100%",boxSizing:"border-box",padding:"0.58rem 0.85rem",borderRadius:"8px",
+    border:"1px solid var(--cas-border-strong, rgba(148,163,184,0.4))",
+    background:"var(--cas-card-bg, #ffffff)",color:"var(--cas-text-primary, #0f172a)",
+    fontSize:"0.84rem",outline:"none"
+  };
+
+  const hasSecondaryEmail=Boolean(userMeta?.email_google||(userMeta?.email&&userMeta?.email_polri&&userMeta.email!==userMeta.email_polri));
 
   return(0,a.jsx)("div",{
     role:"dialog",
     "aria-modal":"true",
     "aria-labelledby":"cas-2fa-nudge-title",
     "data-cas-2fa-nudge":"1",
-    onClick:(ev)=>{if(ev.target===ev.currentTarget&&countdown<=0)setOpen(!1);},
+    onClick:(ev)=>{if(ev.target===ev.currentTarget&&(doneMsg||countdown<=0)){setOpen(!1);resetInline(null);}},
     style:{
       position:"fixed",inset:0,zIndex:99990,
       background:"rgba(9, 11, 16, 0.72)",
@@ -8344,7 +8564,7 @@ function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,rout
         background:"var(--cas-card-bg, #ffffff)",
         color:"var(--cas-text-primary, #0f172a)",
         border:"1px solid var(--cas-border-strong, rgba(148,163,184,0.28))",
-        borderTop:"3.5px solid #dc2626",
+        borderTop:"3.5px solid "+(doneMsg?"#059669":"#dc2626"),
         boxShadow:"0 24px 60px rgba(0, 0, 0, 0.42)",
         display:"grid",
         gap:"0"
@@ -8355,7 +8575,7 @@ function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,rout
         /* HEADER */
         (0,a.jsxs)("div",{
           style:{
-            padding:"1.1rem 1.25rem 0.9rem",
+            padding:"1.05rem 1.25rem 0.9rem",
             display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:"0.8rem",
             borderBottom:"1px solid var(--cas-border, rgba(148,163,184,0.2))"
           },
@@ -8364,63 +8584,64 @@ function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,rout
               (0,a.jsx)("div",{
                 style:{
                   width:"2.45rem",height:"2.45rem",borderRadius:"10px",flexShrink:0,
-                  background:"rgba(220, 38, 38, 0.12)",border:"1px solid rgba(220, 38, 38, 0.3)",
-                  color:"#dc2626",display:"flex",alignItems:"center",justifyContent:"center"
+                  background:doneMsg?"rgba(5,150,105,0.14)":"rgba(220, 38, 38, 0.12)",
+                  border:"1px solid "+(doneMsg?"rgba(5,150,105,0.35)":"rgba(220, 38, 38, 0.3)"),
+                  color:doneMsg?"#059669":"#dc2626",display:"flex",alignItems:"center",justifyContent:"center"
                 },
-                children:(0,a.jsx)("svg",{width:21,height:21,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.1,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("path",{d:"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"}),(0,a.jsx)("path",{d:"M12 8v4"}),(0,a.jsx)("path",{d:"M12 16h.01"})]})
+                children:doneMsg?(0,a.jsx)("svg",{width:21,height:21,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.4,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("path",{d:"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"}),(0,a.jsx)("path",{d:"m9 12 2 2 4-4"})]}):(0,a.jsx)("svg",{width:21,height:21,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.1,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,a.jsx)("path",{d:"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"}),(0,a.jsx)("path",{d:"M12 8v4"}),(0,a.jsx)("path",{d:"M12 16h.01"})]})
               }),
               (0,a.jsxs)("div",{style:{minWidth:0},children:[
                 (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.45rem",flexWrap:"wrap"},children:[
-                  (0,a.jsx)("span",{style:{fontSize:"0.66rem",fontWeight:800,letterSpacing:"0.06em",textTransform:"uppercase",padding:"0.12rem 0.48rem",borderRadius:"6px",background:"rgba(220,38,38,0.14)",color:"#dc2626",border:"1px solid rgba(220,38,38,0.3)"},children:"PERINGATAN KEAMANAN"}),
-                  (0,a.jsx)("span",{style:{fontSize:"0.68rem",fontWeight:700,color:"#ca8a04"},children:"Hanya Password = Rentan Infostealer"})
+                  (0,a.jsx)("span",{style:{fontSize:"0.66rem",fontWeight:800,letterSpacing:"0.06em",textTransform:"uppercase",padding:"0.12rem 0.48rem",borderRadius:"6px",background:doneMsg?"rgba(5,150,105,0.14)":"rgba(220,38,38,0.14)",color:doneMsg?"#059669":"#dc2626",border:"1px solid "+(doneMsg?"rgba(5,150,105,0.3)":"rgba(220,38,38,0.3)")},children:doneMsg?"2FA AKTIF":"PERINGATAN KEAMANAN"}),
+                  !doneMsg&&(0,a.jsx)("span",{style:{fontSize:"0.68rem",fontWeight:700,color:"#ca8a04"},children:"Hanya Password = Rentan Infostealer"})
                 ]}),
                 (0,a.jsx)("h2",{
                   id:"cas-2fa-nudge-title",
-                  style:{margin:"0.3rem 0 0.2rem",fontSize:"1.05rem",fontWeight:800,lineHeight:1.25,color:"var(--cas-text-primary, #0f172a)"},
-                  children:"Akun Anda Belum Dilindungi 2FA"
+                  style:{margin:"0.3rem 0 0.2rem",fontSize:"1.04rem",fontWeight:800,lineHeight:1.25,color:"var(--cas-text-primary, #0f172a)"},
+                  children:doneMsg?"Akun Anda Kini Dilindungi 2FA":activeMethod==="pin"?"Aktifkan PIN Keamanan (6–8 Digit)":activeMethod==="totp"?"Aktifkan Google Authenticator (TOTP)":activeMethod==="email_otp"?"Aktifkan Email OTP (Dinas / Google)":activeMethod==="passkey"?"Daftarkan Passkey / Biometrik (FIDO2)":"Akun Anda Belum Dilindungi 2FA"
                 }),
                 (0,a.jsx)("p",{
-                  style:{margin:0,fontSize:"0.78rem",lineHeight:1.45,color:"var(--cas-text-muted, #64748b)",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"},
-                  children:"Pilih minimal 1 metode keamanan di bawah sesuai kenyamanan Anda. Begitu 1 metode aktif, peringatan ini tidak akan muncul lagi."
+                  style:{margin:0,fontSize:"0.77rem",lineHeight:1.45,color:"var(--cas-text-muted, #64748b)"},
+                  children:doneMsg?"Perlindungan dua langkah sudah aktif. Anda bisa melanjutkan pekerjaan di CAS dengan aman.":activeMethod?"Selesaikan aktivasi langsung di kotak ini — tidak perlu ubah kata sandi atau pindah halaman.":"Pilih 1 metode di bawah untuk diaktifkan langsung di sini (cukup 1 metode saja, bukan ubah kata sandi)."
                 })
               ]})
             ]}),
             (0,a.jsx)("button",{
               type:"button",
-              disabled:countdown>0,
-              onClick:()=>{if(countdown<=0)setOpen(!1);},
-              title:countdown>0?`Tunggu ${countdown} detik untuk menutup`:"Tutup sementara",
+              disabled:!doneMsg&&countdown>0,
+              onClick:()=>{if(doneMsg||countdown<=0){setOpen(!1);resetInline(null);}},
+              title:(!doneMsg&&countdown>0)?`Tunggu ${countdown} detik untuk menutup`:"Tutup",
               style:{
                 width:"2rem",height:"2rem",borderRadius:"8px",flexShrink:0,
                 border:"1px solid var(--cas-border-strong, rgba(148,163,184,0.3))",
                 background:"var(--cas-surface-subtle, rgba(148,163,184,0.08))",
                 color:"var(--cas-text-muted, #64748b)",
                 fontSize:"0.8rem",fontWeight:800,
-                cursor:countdown>0?"not-allowed":"pointer",
-                opacity:countdown>0?0.45:1,
+                cursor:(!doneMsg&&countdown>0)?"not-allowed":"pointer",
+                opacity:(!doneMsg&&countdown>0)?0.45:1,
                 display:"inline-flex",alignItems:"center",justifyContent:"center"
               },
-              children:countdown>0?`${countdown}`:"✕"
+              children:(!doneMsg&&countdown>0)?`${countdown}`:"✕"
             })
           ]
         }),
 
-        /* JEJAK IP & POSISI LOGIN TERAKHIR (DETEKSI DINI PERETASAN / INFOSTEALER) */
-        (loginInfo?.ip||loginInfo?.location)&&(0,a.jsxs)("div",{
+        /* JEJAK LOGIN TERAKHIR (tampil di layar pilih metode) */
+        !activeMethod&&!doneMsg&&(loginInfo?.ip||loginInfo?.location)&&(0,a.jsxs)("div",{
           style:{
-            padding:"0.68rem 1.25rem",
+            padding:"0.66rem 1.25rem",
             background:"rgba(202, 138, 4, 0.08)",
             borderBottom:"1px solid var(--cas-border, rgba(148,163,184,0.2))",
             display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.65rem",flexWrap:"wrap"
           },
           children:[
-            (0,a.jsxs)("div",{style:{display:"grid",gap:"0.18rem",minWidth:0,flex:"1 1 16rem"},children:[
+            (0,a.jsxs)("div",{style:{display:"grid",gap:"0.16rem",minWidth:0,flex:"1 1 16rem"},children:[
               (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.4rem",flexWrap:"wrap",fontSize:"0.71rem",fontWeight:800,color:"#b45309"},children:[
                 (0,a.jsx)("span",{children:"📍 Login Terakhir Terdeteksi"}),
                 loginInfo.ip&&(0,a.jsx)("span",{style:{fontFamily:"monospace",fontSize:"0.7rem",padding:"0.06rem 0.42rem",borderRadius:"5px",background:"rgba(15,23,42,0.08)",color:"var(--cas-text-primary, #0f172a)",border:"1px solid var(--cas-border-strong, rgba(148,163,184,0.3))"},children:loginInfo.ip}),
                 loginInfo.sessions>1&&(0,a.jsx)("span",{style:{fontSize:"0.66rem",padding:"0.06rem 0.4rem",borderRadius:"5px",background:"rgba(220,38,38,0.14)",color:"#dc2626",fontWeight:800},children:`${loginInfo.sessions} sesi aktif`})
               ]}),
-              (0,a.jsxs)("div",{style:{fontSize:"0.72rem",color:"var(--cas-text-secondary, #475569)",lineHeight:1.35,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"},children:[
+              (0,a.jsxs)("div",{style:{fontSize:"0.72rem",color:"var(--cas-text-secondary, #475569)",lineHeight:1.35},children:[
                 (0,a.jsx)("strong",{style:{color:"var(--cas-text-primary, #0f172a)"},children:loginInfo.location||"Lokasi belum teridentifikasi"}),
                 loginInfo.isp?` • ${loginInfo.isp}`:"",
                 loginInfo.device?` • ${loginInfo.device}`:"",
@@ -8441,17 +8662,23 @@ function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,rout
           ]
         }),
 
-        /* 4 PILIHAN 2FA (2x2 GRID) */
+        /* BODY: DONE STATE / 4-CARD PICKER / INLINE SETUP FORM */
         (0,a.jsx)("div",{
           style:{padding:"1rem 1.25rem",display:"grid",gap:"0.75rem"},
-          children:(0,a.jsx)("div",{
+          children:doneMsg?(0,a.jsxs)("div",{
+            style:{padding:"1.1rem",borderRadius:"10px",background:"rgba(5,150,105,0.1)",border:"1px solid rgba(5,150,105,0.32)",display:"grid",gap:"0.65rem",textAlign:"center"},
+            children:[
+              (0,a.jsx)("div",{style:{fontSize:"0.92rem",fontWeight:800,color:"#059669"},children:"✅ "+doneMsg}),
+              (0,a.jsx)("div",{children:(0,a.jsx)("button",{type:"button",onClick:()=>{setOpen(!1);resetInline(null);},style:{padding:"0.5rem 1.2rem",borderRadius:"8px",border:"none",background:"#059669",color:"#fff",fontWeight:800,fontSize:"0.8rem",cursor:"pointer"},children:"Selesai & Lanjutkan"})})
+            ]
+          }):!activeMethod?(0,a.jsx)("div",{
             className:"cas-2fa-grid",
             style:{display:"grid",gridTemplateColumns:"repeat(2, minmax(0, 1fr))",gap:"0.68rem"},
             children:methods.map(m=>(0,a.jsxs)("button",{
               key:m.id,
               type:"button",
               className:"cas-2fa-opt-btn",
-              onClick:()=>goSetup(m.id),
+              onClick:()=>resetInline(m.id),
               style:{
                 textAlign:"left",
                 padding:"0.82rem 0.9rem",
@@ -8474,13 +8701,103 @@ function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,rout
                 (0,a.jsx)("div",{style:{fontSize:"0.72rem",fontWeight:800,color:"#b91c1c",marginTop:"0.1rem"},children:"Aktifkan Sekarang →"})
               ]
             }))
+          }):(0,a.jsxs)("div",{
+            style:{display:"grid",gap:"0.75rem"},
+            children:[
+              errMsg&&(0,a.jsx)("div",{style:{padding:"0.62rem 0.85rem",borderRadius:"8px",background:"rgba(220,38,38,0.11)",border:"1px solid rgba(220,38,38,0.35)",color:"#dc2626",fontSize:"0.77rem",fontWeight:700,lineHeight:1.4},children:"⚠️ "+errMsg}),
+
+              /* INLINE PIN */
+              activeMethod==="pin"&&(0,a.jsxs)("div",{style:{display:"grid",gap:"0.65rem"},children:[
+                (0,a.jsxs)("div",{style:{display:"grid",gap:"0.26rem"},children:[
+                  (0,a.jsx)("label",{style:{fontSize:"0.75rem",fontWeight:700,color:"var(--cas-text-secondary)"},children:"1. Kata Sandi Akun CAS Anda Saat Ini *"}),
+                  (0,a.jsx)("input",{type:"password",autoFocus:!0,value:passVal,onChange:e=>setPassVal(e.target.value),placeholder:"Masukkan password login Anda",style:inpStyle})
+                ]}),
+                (0,a.jsxs)("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(180px, 1fr))",gap:"0.65rem"},children:[
+                  (0,a.jsxs)("div",{style:{display:"grid",gap:"0.26rem"},children:[
+                    (0,a.jsx)("label",{style:{fontSize:"0.75rem",fontWeight:700,color:"var(--cas-text-secondary)"},children:"2. Buat PIN Baru (6–8 Digit Angka) *"}),
+                    (0,a.jsx)("input",{type:"password",inputMode:"numeric",maxLength:8,value:pinVal,onChange:e=>setPinVal(e.target.value.replace(/\D/g,"")),placeholder:"Contoh: 123456",style:{...inpStyle,fontFamily:"monospace",letterSpacing:"2px",fontWeight:800}})
+                  ]}),
+                  (0,a.jsxs)("div",{style:{display:"grid",gap:"0.26rem"},children:[
+                    (0,a.jsx)("label",{style:{fontSize:"0.75rem",fontWeight:700,color:"var(--cas-text-secondary)"},children:"3. Ulangi PIN Baru *"}),
+                    (0,a.jsx)("input",{type:"password",inputMode:"numeric",maxLength:8,value:pinConf,onChange:e=>setPinConf(e.target.value.replace(/\D/g,"")),onKeyDown:e=>{if(e.key==="Enter")submitPin();},placeholder:"Ketik ulang PIN",style:{...inpStyle,fontFamily:"monospace",letterSpacing:"2px",fontWeight:800}})
+                  ]})
+                ]}),
+                (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.6rem",flexWrap:"wrap",marginTop:"0.2rem"},children:[
+                  (0,a.jsx)("button",{type:"button",disabled:busy,onClick:()=>resetInline(null),style:{padding:"0.5rem 0.85rem",borderRadius:"8px",border:"1px solid var(--cas-border-strong)",background:"transparent",color:"var(--cas-text-secondary)",fontSize:"0.77rem",fontWeight:700,cursor:"pointer"},children:"← Pilih Metode Lain"}),
+                  (0,a.jsx)("button",{type:"button",disabled:busy,onClick:submitPin,style:{padding:"0.54rem 1.2rem",borderRadius:"8px",border:"none",background:"#059669",color:"#fff",fontSize:"0.8rem",fontWeight:800,cursor:busy?"wait":"pointer"},children:busy?"Menyimpan PIN…":"✓ Simpan & Aktifkan PIN"})
+                ]})
+              ]}),
+
+              /* INLINE GOOGLE AUTHENTICATOR (TOTP) */
+              activeMethod==="totp"&&(step===1?(0,a.jsxs)("div",{style:{display:"grid",gap:"0.65rem"},children:[
+                (0,a.jsx)("div",{style:{fontSize:"0.76rem",color:"var(--cas-text-muted)",lineHeight:1.45},children:"Langkah 1/2: Verifikasi kata sandi akun Anda untuk memunculkan QR Code Google Authenticator."}),
+                (0,a.jsxs)("div",{style:{display:"grid",gap:"0.26rem"},children:[
+                  (0,a.jsx)("label",{style:{fontSize:"0.75rem",fontWeight:700,color:"var(--cas-text-secondary)"},children:"Kata Sandi Akun CAS Anda Saat Ini *"}),
+                  (0,a.jsx)("input",{type:"password",autoFocus:!0,value:passVal,onChange:e=>setPassVal(e.target.value),onKeyDown:e=>{if(e.key==="Enter")submitTotpStep1();},placeholder:"Masukkan password login Anda",style:inpStyle})
+                ]}),
+                (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.6rem",flexWrap:"wrap",marginTop:"0.2rem"},children:[
+                  (0,a.jsx)("button",{type:"button",disabled:busy,onClick:()=>resetInline(null),style:{padding:"0.5rem 0.85rem",borderRadius:"8px",border:"1px solid var(--cas-border-strong)",background:"transparent",color:"var(--cas-text-secondary)",fontSize:"0.77rem",fontWeight:700,cursor:"pointer"},children:"← Pilih Metode Lain"}),
+                  (0,a.jsx)("button",{type:"button",disabled:busy,onClick:submitTotpStep1,style:{padding:"0.54rem 1.2rem",borderRadius:"8px",border:"none",background:"#b91c1c",color:"#fff",fontSize:"0.8rem",fontWeight:800,cursor:busy?"wait":"pointer"},children:busy?"Menyiapkan QR…":"Lanjut: Tampilkan QR Code ➔"})
+                ]})
+              ]}):(0,a.jsxs)("div",{style:{display:"grid",gap:"0.72rem"},children:[
+                (0,a.jsxs)("div",{style:{display:"flex",gap:"0.95rem",flexWrap:"wrap",alignItems:"center",padding:"0.75rem",borderRadius:"10px",background:"var(--cas-surface-subtle)",border:"1px solid var(--cas-border-strong)"},children:[
+                  totpData?.totp_image&&(0,a.jsx)("img",{src:totpData.totp_image,alt:"QR Google Authenticator",style:{width:140,height:140,borderRadius:"8px",background:"#fff",padding:"6px",border:"1px solid #e2e8f0",flexShrink:0}}),
+                  (0,a.jsxs)("div",{style:{display:"grid",gap:"0.35rem",flex:1,minWidth:180},children:[
+                    (0,a.jsx)("div",{style:{fontSize:"0.78rem",fontWeight:700,color:"var(--cas-text-primary)"},children:"Langkah 2/2: Pindai QR dengan aplikasi Google Authenticator di HP Anda"}),
+                    (0,a.jsx)("div",{style:{fontSize:"0.73rem",color:"var(--cas-text-muted)",lineHeight:1.45},children:"Buka aplikasi Google / Microsoft Authenticator → tekan tombol (+) → Pindai kode QR di samping, lalu ketik 6 digit angka yang muncul."}),
+                    totpData?.secret&&(0,a.jsxs)("div",{style:{fontSize:"0.72rem",color:"var(--cas-text-muted)"},children:["Kunci Manual: ",(0,a.jsx)("strong",{style:{fontFamily:"monospace",color:"#b45309",userSelect:"all"},children:totpData.secret})]})
+                  ]})
+                ]}),
+                (0,a.jsxs)("div",{style:{display:"flex",gap:"0.55rem",flexWrap:"wrap",alignItems:"center"},children:[
+                  (0,a.jsx)("input",{type:"text",inputMode:"numeric",autoFocus:!0,maxLength:6,value:codeVal,onChange:e=>setCodeVal(e.target.value.replace(/\D/g,"")),onKeyDown:e=>{if(e.key==="Enter")submitTotpStep2();},placeholder:"6 digit kode",style:{...inpStyle,width:170,fontFamily:"monospace",fontWeight:800,letterSpacing:"3px",textAlign:"center"}}),
+                  (0,a.jsx)("button",{type:"button",disabled:busy,onClick:submitTotpStep2,style:{padding:"0.56rem 1.2rem",borderRadius:"8px",border:"none",background:"#059669",color:"#fff",fontSize:"0.8rem",fontWeight:800,cursor:busy?"wait":"pointer"},children:busy?"Memverifikasi…":"✓ Verifikasi & Aktifkan"}),
+                  (0,a.jsx)("button",{type:"button",disabled:busy,onClick:()=>resetInline(null),style:{padding:"0.52rem 0.85rem",borderRadius:"8px",border:"1px solid var(--cas-border-strong)",background:"transparent",color:"var(--cas-text-secondary)",fontSize:"0.76rem",fontWeight:700,cursor:"pointer"},children:"← Metode Lain"})
+                ]})
+              ]})),
+
+              /* INLINE EMAIL OTP */
+              activeMethod==="email_otp"&&(step===1?(0,a.jsxs)("div",{style:{display:"grid",gap:"0.65rem"},children:[
+                hasSecondaryEmail&&(0,a.jsxs)("div",{style:{display:"grid",gap:"0.28rem"},children:[
+                  (0,a.jsx)("label",{style:{fontSize:"0.75rem",fontWeight:700,color:"var(--cas-text-secondary)"},children:"Kirim Kode OTP Ke:"}),
+                  (0,a.jsxs)("div",{style:{display:"flex",gap:"0.45rem",flexWrap:"wrap"},children:[
+                    (0,a.jsx)("button",{type:"button",onClick:()=>setTargetEmail("dinas"),style:{padding:"0.4rem 0.75rem",borderRadius:"8px",border:targetEmail==="dinas"?"1.5px solid #b91c1c":"1px solid var(--cas-border-strong)",background:targetEmail==="dinas"?"rgba(185,28,28,0.12)":"transparent",color:"var(--cas-text-primary)",fontSize:"0.74rem",fontWeight:700,cursor:"pointer"},children:`Email Dinas (${userMeta?.email_polri||userMeta?.email||"@polri.go.id"})`}),
+                    (0,a.jsx)("button",{type:"button",onClick:()=>setTargetEmail("google"),style:{padding:"0.4rem 0.75rem",borderRadius:"8px",border:targetEmail==="google"?"1.5px solid #b91c1c":"1px solid var(--cas-border-strong)",background:targetEmail==="google"?"rgba(185,28,28,0.12)":"transparent",color:"var(--cas-text-primary)",fontSize:"0.74rem",fontWeight:700,cursor:"pointer"},children:`Email Google (${userMeta?.email_google||userMeta?.email})`})
+                  ]})
+                ]}),
+                (0,a.jsxs)("div",{style:{display:"grid",gap:"0.26rem"},children:[
+                  (0,a.jsx)("label",{style:{fontSize:"0.75rem",fontWeight:700,color:"var(--cas-text-secondary)"},children:"Kata Sandi Akun CAS Anda Saat Ini *"}),
+                  (0,a.jsx)("input",{type:"password",autoFocus:!0,value:passVal,onChange:e=>setPassVal(e.target.value),onKeyDown:e=>{if(e.key==="Enter")submitEmailOtpStep1();},placeholder:"Masukkan password login Anda",style:inpStyle})
+                ]}),
+                (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.6rem",flexWrap:"wrap",marginTop:"0.2rem"},children:[
+                  (0,a.jsx)("button",{type:"button",disabled:busy,onClick:()=>resetInline(null),style:{padding:"0.5rem 0.85rem",borderRadius:"8px",border:"1px solid var(--cas-border-strong)",background:"transparent",color:"var(--cas-text-secondary)",fontSize:"0.77rem",fontWeight:700,cursor:"pointer"},children:"← Pilih Metode Lain"}),
+                  (0,a.jsx)("button",{type:"button",disabled:busy,onClick:submitEmailOtpStep1,style:{padding:"0.54rem 1.2rem",borderRadius:"8px",border:"none",background:"#b91c1c",color:"#fff",fontSize:"0.8rem",fontWeight:800,cursor:busy?"wait":"pointer"},children:busy?"Mengirim OTP…":"Kirim Kode OTP ke Email ➔"})
+                ]})
+              ]}):(0,a.jsxs)("div",{style:{display:"grid",gap:"0.65rem"},children:[
+                (0,a.jsxs)("div",{style:{fontSize:"0.78rem",color:"var(--cas-text-secondary)",lineHeight:1.45},children:["Kode OTP 6 digit dikirim ke ",(0,a.jsx)("strong",{style:{color:"#b45309"},children:sentTo}),". Cek Inbox atau folder Junk/Spam Zimbra."]}),
+                (0,a.jsxs)("div",{style:{display:"flex",gap:"0.5rem",flexWrap:"wrap",alignItems:"center"},children:[
+                  (0,a.jsx)("input",{type:"text",inputMode:"numeric",autoFocus:!0,maxLength:6,value:codeVal,onChange:e=>setCodeVal(e.target.value.replace(/\D/g,"")),onKeyDown:e=>{if(e.key==="Enter")submitEmailOtpStep2();},placeholder:"6 digit OTP",style:{...inpStyle,width:160,fontFamily:"monospace",fontWeight:800,letterSpacing:"3px",textAlign:"center"}}),
+                  (0,a.jsx)("button",{type:"button",disabled:busy,onClick:submitEmailOtpStep2,style:{padding:"0.55rem 1.15rem",borderRadius:"8px",border:"none",background:"#059669",color:"#fff",fontSize:"0.8rem",fontWeight:800,cursor:busy?"wait":"pointer"},children:busy?"Memverifikasi…":"✓ Verifikasi & Aktifkan"}),
+                  (0,a.jsx)("button",{type:"button",disabled:busy||resendWait>0,onClick:submitEmailOtpStep1,style:{padding:"0.52rem 0.85rem",borderRadius:"8px",border:"1px solid var(--cas-border-strong)",background:"transparent",color:resendWait>0?"var(--cas-text-muted)":"#b91c1c",fontSize:"0.75rem",fontWeight:700,cursor:resendWait>0?"not-allowed":"pointer"},children:resendWait>0?`Kirim Ulang (${resendWait}d)`:"↻ Kirim Ulang"})
+                ]}),
+                (0,a.jsxs)("div",{style:{fontSize:"0.72rem",color:"var(--cas-text-muted)"},children:["Email dinas belum masuk? Anda bisa langsung pakai ",(0,a.jsx)("button",{type:"button",onClick:()=>resetInline("pin"),style:{background:"none",border:"none",padding:0,color:"#b91c1c",fontWeight:800,cursor:"pointer",textDecoration:"underline",fontSize:"0.72rem"},children:"PIN Keamanan"})," atau ",(0,a.jsx)("button",{type:"button",onClick:()=>resetInline("totp"),style:{background:"none",border:"none",padding:0,color:"#059669",fontWeight:800,cursor:"pointer",textDecoration:"underline",fontSize:"0.72rem"},children:"Google Authenticator"}),"."]})
+              ]})),
+
+              /* INLINE PASSKEY */
+              activeMethod==="passkey"&&(0,a.jsxs)("div",{style:{display:"grid",gap:"0.7rem"},children:[
+                (0,a.jsx)("div",{style:{fontSize:"0.78rem",color:"var(--cas-text-secondary)",lineHeight:1.5,padding:"0.75rem 0.9rem",borderRadius:"9px",background:"var(--cas-surface-subtle)",border:"1px solid var(--cas-border-strong)"},children:"Klik tombol di bawah lalu ikuti permintaan sidik jari / Face ID / PIN Windows Hello dari perangkat Anda. Jika PC kantor belum mendukung biometrik, gunakan PIN Keamanan atau Google Authenticator."}),
+                (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.6rem",flexWrap:"wrap"},children:[
+                  (0,a.jsx)("button",{type:"button",disabled:busy,onClick:()=>resetInline(null),style:{padding:"0.5rem 0.85rem",borderRadius:"8px",border:"1px solid var(--cas-border-strong)",background:"transparent",color:"var(--cas-text-secondary)",fontSize:"0.77rem",fontWeight:700,cursor:"pointer"},children:"← Pilih Metode Lain"}),
+                  (0,a.jsx)("button",{type:"button",disabled:busy,onClick:submitPasskey,style:{padding:"0.55rem 1.2rem",borderRadius:"8px",border:"none",background:"#b91c1c",color:"#fff",fontSize:"0.8rem",fontWeight:800,cursor:busy?"wait":"pointer"},children:busy?"Menghubungkan Perangkat…":"🔐 Daftarkan Perangkat Ini Sekarang"})
+                ]})
+              ]})
+            ]
           })
         }),
 
         /* FOOTER */
-        (0,a.jsxs)("div",{
+        !doneMsg&&(0,a.jsxs)("div",{
           style:{
-            padding:"0.85rem 1.25rem 1.05rem",
+            padding:"0.82rem 1.25rem 1rem",
             borderTop:"1px solid var(--cas-border, rgba(148,163,184,0.2))",
             background:"var(--cas-surface-subtle, rgba(15,23,42,0.02))",
             display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.75rem",flexWrap:"wrap"
@@ -8488,19 +8805,19 @@ function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,rout
           children:[
             (0,a.jsx)("span",{
               style:{fontSize:"0.72rem",color:"var(--cas-text-muted, #64748b)",lineHeight:1.35,flex:"1 1 13rem"},
-              children:"Peringatan ini akan terus muncul di setiap halaman sampai minimal 1 metode 2FA diaktifkan."
+              children:"Peringatan ini otomatis berhenti muncul begitu minimal 1 metode 2FA di atas aktif."
             }),
             (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.5rem",flexWrap:"wrap"},children:[
               (0,a.jsx)("button",{
                 type:"button",
                 disabled:countdown>0,
-                onClick:()=>{if(countdown<=0)setOpen(!1);},
+                onClick:()=>{if(countdown<=0){setOpen(!1);resetInline(null);}},
                 style:{
-                  padding:"0.48rem 0.9rem",borderRadius:"8px",
+                  padding:"0.46rem 0.88rem",borderRadius:"8px",
                   border:"1px solid var(--cas-border-strong, rgba(148,163,184,0.35))",
                   background:"transparent",
                   color:"var(--cas-text-secondary, #475569)",
-                  fontSize:"0.77rem",fontWeight:700,
+                  fontSize:"0.76rem",fontWeight:700,
                   cursor:countdown>0?"not-allowed":"pointer",
                   opacity:countdown>0?0.55:1
                 },
@@ -8508,16 +8825,16 @@ function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,rout
               }),
               (0,a.jsx)("button",{
                 type:"button",
-                onClick:()=>{setOpen(!1);casNav(router,"/cms/profile-keamanan");},
+                onClick:()=>{setOpen(!1);resetInline(null);casNav(router,"/cms/profile-keamanan?tab=autentikasi_2fa");},
                 style:{
-                  padding:"0.48rem 1.05rem",borderRadius:"8px",
+                  padding:"0.46rem 1rem",borderRadius:"8px",
                   border:"none",
                   background:"#b91c1c",
                   color:"#ffffff",
-                  fontSize:"0.78rem",fontWeight:800,
+                  fontSize:"0.76rem",fontWeight:800,
                   cursor:"pointer"
                 },
-                children:"Buka Pengaturan Keamanan"
+                children:"Buka Pengaturan 2FA"
               })
             ]})
           ]
