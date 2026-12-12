@@ -38,6 +38,7 @@ import { MenuAccessController } from './menu-access/menu-access.controller';
 import { MenuAccessService } from './menu-access/menu-access.service';
 import { AnevController } from './anev/anev.controller';
 import { AnevService } from './anev/anev.service';
+import { CrimeIntelService } from './anev/crime-intel.service';
 import { IntegrationClientController } from './integration-client/integration-client.controller';
 import { IntegrationClientService } from './integration-client/integration-client.service';
 import { PanduanController } from './panduan/panduan.controller';
@@ -66,7 +67,7 @@ import { CoserseModule } from './coserse/coserse.module';
 @Module({
     imports: [AuthModule, ExternalModule, CoserseModule],
     controllers: [DpoController, BdbMasterController, BdbRekapLpController, BdbKermaController, DorsController, SatkerController, SatkerLegacyReconciliationController, LaporanPolisiController, MasterDataGapController, LpPelimpahanController, WorkflowController, SatkerEksternalController, JukrahController, AuditController, MenuAccessController, AnevController, IntegrationClientController, PanduanController, SystemSettingController, PihakTerlibatController, BdbOperasiSatgasController, BdbKasusMenonjolController, BdbKasusAtensiController, KinerjaPerkaraController, BarangBuktiController, NotificationsController, LoadTestController, BdbSnapshotOrchestratorController],
-    providers: [DpoService, BdbMasterService, BdbRekapLpService, BdbKermaService, MinioService, DorsService, SatkerService, SatkerLegacyReconciliationService, LaporanPolisiService, MasterDataGapService, LpPelimpahanService, WorkflowService, SatkerEksternalService, JukrahService, AuditService, MenuAccessService, AnevService, IntegrationClientService, PanduanService, SystemSettingService, PihakTerlibatService, BdbOperasiSatgasService, BdbKasusMenonjolService, BdbKasusAtensiService, KinerjaPerkaraService, BarangBuktiService, NotificationsService, LoadTestService, LpMonitoringAccessService, BdbJobQueueService, BdbSnapshotOrchestratorService],
+    providers: [DpoService, BdbMasterService, BdbRekapLpService, BdbKermaService, MinioService, DorsService, SatkerService, SatkerLegacyReconciliationService, LaporanPolisiService, MasterDataGapService, LpPelimpahanService, WorkflowService, SatkerEksternalService, JukrahService, AuditService, MenuAccessService, AnevService, CrimeIntelService, IntegrationClientService, PanduanService, SystemSettingService, PihakTerlibatService, BdbOperasiSatgasService, BdbKasusMenonjolService, BdbKasusAtensiService, KinerjaPerkaraService, BarangBuktiService, NotificationsService, LoadTestService, LpMonitoringAccessService, BdbJobQueueService, BdbSnapshotOrchestratorService],
     exports: [BdbJobQueueService, BdbSnapshotOrchestratorService]
 })
 export class BdbModule {}

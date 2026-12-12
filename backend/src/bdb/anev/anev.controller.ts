@@ -2,11 +2,15 @@ import { Body, Controller, Get, Param, Post, Query, Req, Res, UseGuards } from '
 import { Response } from 'express';
 import { AuthGuard } from '@app_core/auth/auth.guard';
 import { AnevService } from './anev.service';
+import { CrimeIntelService } from './crime-intel.service';
 
 @UseGuards(AuthGuard)
 @Controller('bdb/anev')
 export class AnevController {
-    constructor(private readonly service: AnevService) {}
+    constructor(
+        private readonly service: AnevService,
+        private readonly crimeIntel: CrimeIntelService
+    ) {}
 
     @Get('meta')
     meta() {
@@ -25,6 +29,26 @@ export class AnevController {
     petaKejahatan(@Query() q: Record<string, any>, @Req() req: any) {
         const uid = req?.user?.id ? Number(req.user.id) : undefined;
         return this.service.petaKejahatan(q || {}, uid);
+    }
+
+    /** Tahap 1: Kalender Rawan Kejadian (Heatmap tanggal + Matriks 7x8 Hari x Jam + Overlay Operasi Satgas). */
+    @Get('kalender-rawan')
+    kalenderRawan(@Query() q: Record<string, any>, @Req() req: any) {
+        const uid = req?.user?.id ? Number(req.user.id) : undefined;
+        return this.crimeIntel.getKalenderRawan(q || {}, uid);
+    }
+
+    /** Tahap 2: Skor Dampak Perkara Internal (0-100) untuk Kasus Menonjol & Kasus Atensi. */
+    @Get('skor-dampak-kasus')
+    skorDampakKasus(@Query() q: Record<string, any>, @Req() req: any) {
+        const uid = req?.user?.id ? Number(req.user.id) : undefined;
+        return this.crimeIntel.getSkorDampakKasus(q || {}, uid);
+    }
+
+    /** Tahap 3: Radar Berita Kejahatan Resmi Polri (TribrataNews) + Skor Dampak 0-100 & Cross-check CAS. */
+    @Get('radar-berita')
+    radarBerita(@Query() q: Record<string, any>) {
+        return this.crimeIntel.getRadarBerita(q || {});
     }
 
     @Get('rekap')

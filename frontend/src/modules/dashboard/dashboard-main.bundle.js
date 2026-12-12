@@ -9010,6 +9010,575 @@ const CasShareseSlider = (0, a.memo)(function CasShareseSlider({ items, loading,
     ]
   });
 });
+
+const CasRingkasanIntelStrip = (0, a.memo)(function CasRingkasanIntelStrip({ apiAuth, onOpenKalender, onOpenRadar }) {
+  const [peakInfo, setPeakInfo] = (0, a.useState)(null);
+  (0, a.useEffect)(() => {
+    let alive = true;
+    const now = new Date();
+    const yr = now.getFullYear();
+    const mo = now.getMonth() + 1;
+    apiAuth.get("/bdb/anev/kalender-rawan", { params: { year: yr, month: mo } })
+      .then(r => { if (alive && r?.data?.data) setPeakInfo(r.data.data); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [apiAuth]);
+
+  const peakLabel = peakInfo?.peak?.cell_count > 0
+    ? `${peakInfo.peak.cell_label} (${Number(peakInfo.peak.cell_count).toLocaleString("id-ID")} LP)`
+    : (peakInfo?.peak?.day_label ? `Hari ${peakInfo.peak.day_label}` : "Memuat pola rawan bulan ini…");
+  const topCrime = peakInfo?.top_crimes?.[0]?.nama || "";
+
+  return (0, t.jsxs)("div", {
+    className: "cas-intel-strip",
+    children: [
+      (0, t.jsxs)("div", {
+        className: "cas-intel-strip-main",
+        children: [
+          (0, t.jsx)("span", { className: "cas-intel-strip-pill", children: "RAWAN BULAN INI" }),
+          (0, t.jsxs)("span", {
+            style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
+            children: [
+              (0, t.jsx)("strong", { children: peakLabel }),
+              topCrime ? ` · Dominan: ${topCrime}` : ""
+            ]
+          })
+        ]
+      }),
+      (0, t.jsxs)("div", {
+        className: "cas-intel-strip-actions",
+        children: [
+          (0, t.jsxs)("button", {
+            type: "button",
+            className: "cas-intel-strip-btn",
+            onClick: onOpenKalender,
+            children: [(0, t.jsx)("i", { className: "pi pi-calendar", style: { fontSize: "0.72rem", color: "#b91c1c" } }), "Kalender Rawan"]
+          }),
+          (0, t.jsxs)("button", {
+            type: "button",
+            className: "cas-intel-strip-btn",
+            onClick: onOpenRadar,
+            children: [(0, t.jsx)("i", { className: "pi pi-globe", style: { fontSize: "0.72rem", color: "#ca8a04" } }), "Radar Tribrata"]
+          })
+        ]
+      })
+    ]
+  });
+});
+
+const CasKalenderRawanView = (0, a.memo)(function CasKalenderRawanView({ apiAuth, router }) {
+  const today = new Date();
+  const [year, setYear] = (0, a.useState)(() => today.getFullYear());
+  const [month, setMonth] = (0, a.useState)(() => today.getMonth() + 1);
+  const [data, setData] = (0, a.useState)(null);
+  const [loading, setLoading] = (0, a.useState)(true);
+  const [err, setErr] = (0, a.useState)("");
+  const [selDate, setSelDate] = (0, a.useState)(null);
+
+  const MONTHS = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+  const DOW_SHORT = ["Sen","Sel","Rab","Kam","Jum","Sab","Min"];
+  const DOW_MAP_ORDER = [1, 2, 3, 4, 5, 6, 0];
+  const SLOT_SHORT = ["00–03","03–06","06–09","09–12","12–15","15–18","18–21","21–24"];
+
+  const loadData = (0, a.useCallback)((force = false) => {
+    setLoading(true);
+    setErr("");
+    apiAuth.get("/bdb/anev/kalender-rawan", { params: { year, month, ...(force ? { refresh: 1 } : {}) } })
+      .then(r => {
+        const d = r?.data?.data || null;
+        setData(d);
+        if (d?.peak?.date?.tanggal) setSelDate(d.peak.date.tanggal);
+        else setSelDate(null);
+      })
+      .catch(e => setErr(e?.response?.data?.message || "Gagal memuat data Kalender Rawan."))
+      .finally(() => setLoading(false));
+  }, [apiAuth, year, month]);
+
+  (0, a.useEffect)(() => { loadData(false); }, [loadData]);
+
+  const dailyByDate = (0, a.useMemo)(() => {
+    const m = new Map();
+    for (const r of (data?.daily || [])) m.set(r.tanggal, r);
+    return m;
+  }, [data]);
+
+  const heatClass = (val, maxVal) => {
+    if (!val || val <= 0 || !maxVal) return "cas-heat-0";
+    const ratio = val / maxVal;
+    if (ratio >= 0.8) return "cas-heat-4";
+    if (ratio >= 0.55) return "cas-heat-3";
+    if (ratio >= 0.3) return "cas-heat-2";
+    return "cas-heat-1";
+  };
+
+  const calCells = (0, a.useMemo)(() => {
+    const firstDow = new Date(year, month - 1, 1).getDay();
+    const leadBlanks = (firstDow + 6) % 7; // Monday = 0
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const out = [];
+    for (let i = 0; i < leadBlanks; i++) out.push({ empty: true, key: "b-" + i });
+    const ops = data?.operations || [];
+    for (let day = 1; day <= daysInMonth; day++) {
+      const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      const rec = dailyByDate.get(iso);
+      const dayOps = ops.filter(o => {
+        if (!o.tanggal_mulai) return Boolean(o.is_aktif);
+        const start = o.tanggal_mulai;
+        const end = o.tanggal_selesai || "2099-12-31";
+        return iso >= start && iso <= end;
+      });
+      out.push({ empty: false, key: iso, day, iso, count: rec?.total_lp || 0, cc: rec?.cc || 0, ops: dayOps });
+    }
+    return out;
+  }, [year, month, dailyByDate, data]);
+
+  const matrixLookup = (0, a.useMemo)(() => {
+    const map = {};
+    let maxVal = 0;
+    for (const c of (data?.matrix || [])) {
+      map[`${c.dow}-${c.slot}`] = c.count;
+      if (c.count > maxVal) maxVal = c.count;
+    }
+    return { map, maxVal };
+  }, [data]);
+
+  const selectedCell = calCells.find(c => !c.empty && c.iso === selDate) || null;
+
+  const shiftMonth = (delta) => {
+    let nm = month + delta, ny = year;
+    if (nm < 1) { nm = 12; ny -= 1; }
+    if (nm > 12) { nm = 1; ny += 1; }
+    setYear(ny);
+    setMonth(nm);
+  };
+
+  return (0, t.jsxs)("div", {
+    className: "cas-intel-root",
+    children: [
+      (0, t.jsxs)("div", {
+        className: "cms-card",
+        style: { padding: "0.75rem 1rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.65rem", flexWrap: "wrap" },
+        children: [
+          (0, t.jsxs)("div", {
+            children: [
+              (0, t.jsx)("div", { style: { fontWeight: 850, fontSize: "0.94rem", color: "var(--cas-text-primary, #0f172a)" }, children: "Kalender Rawan Kejadian & Pola Waktu Kriminalitas" }),
+              (0, t.jsx)("div", { style: { fontSize: "0.74rem", color: "var(--cas-text-muted, #64748b)" }, children: "Analisis tanggal, hari, dan blok 3 jam rawan berbasis data LP CAS + overlay jadwal Operasi Satgas Polri." })
+            ]
+          }),
+          (0, t.jsxs)("div", {
+            className: "cas-cal-nav",
+            children: [
+              (0, t.jsx)("button", { type: "button", className: "att-btn", onClick: () => shiftMonth(-1), "aria-label": "Bulan sebelumnya", style: { height: 32, padding: "0 0.55rem" }, children: "‹" }),
+              (0, t.jsx)("strong", { style: { fontSize: "0.82rem", minWidth: "7.5rem", textAlign: "center", color: "var(--cas-text-primary, #0f172a)" }, children: `${MONTHS[month - 1]} ${year}` }),
+              (0, t.jsx)("button", { type: "button", className: "att-btn", onClick: () => shiftMonth(1), "aria-label": "Bulan berikutnya", style: { height: 32, padding: "0 0.55rem" }, children: "›" }),
+              (0, t.jsx)("button", { type: "button", className: "att-btn", onClick: () => loadData(true), disabled: loading, style: { height: 32, padding: "0 0.65rem", fontSize: "0.73rem" }, children: loading ? "Memuat…" : "Segarkan" })
+            ]
+          })
+        ]
+      }),
+      err && (0, t.jsx)("div", { role: "alert", className: "cas-2fa-alert", children: err }),
+      (0, t.jsxs)("div", {
+        className: "cas-intel-kpi-row",
+        children: [
+          (0, t.jsxs)("div", { className: "cas-intel-kpi", children: [
+            (0, t.jsx)("span", { className: "cas-intel-kpi-label", children: "Total LP Periode" }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-val", children: loading ? "…" : Number(data?.total_lp || 0).toLocaleString("id-ID") }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-sub", children: data ? `Rata-rata ${data.daily_avg} LP / hari` : "Menghitung…" })
+          ]}),
+          (0, t.jsxs)("div", { className: "cas-intel-kpi", children: [
+            (0, t.jsx)("span", { className: "cas-intel-kpi-label", children: "Puncak Hari × Jam" }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-val", style: { color: "#b91c1c" }, children: loading ? "…" : (data?.peak?.cell_label || "-") }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-sub", children: data?.peak?.cell_count ? `${Number(data.peak.cell_count).toLocaleString("id-ID")} LP pada slot ini` : "Data jam kejadian" })
+          ]}),
+          (0, t.jsxs)("div", { className: "cas-intel-kpi", children: [
+            (0, t.jsx)("span", { className: "cas-intel-kpi-label", children: "Tanggal Paling Rawan" }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-val", children: loading ? "…" : (data?.peak?.date?.tanggal || "-") }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-sub", children: data?.peak?.date ? `${data.peak.date.dow_label} · ${Number(data.peak.date.total_lp).toLocaleString("id-ID")} LP` : "Belum ada data" })
+          ]}),
+          (0, t.jsxs)("div", { className: "cas-intel-kpi", children: [
+            (0, t.jsx)("span", { className: "cas-intel-kpi-label", children: "Akhir Pekan vs Hari Kerja" }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-val", children: loading ? "…" : `${data?.weekend_avg ?? 0} vs ${data?.weekday_avg ?? 0}` }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-sub", children: "Rata-rata LP per hari" })
+          ]})
+        ]
+      }),
+      (0, t.jsxs)("div", {
+        className: "cas-intel-grid-2",
+        children: [
+          (0, t.jsxs)("div", {
+            className: "cms-card",
+            style: { padding: "0.95rem 1.05rem" },
+            children: [
+              (0, t.jsxs)("div", {
+                className: "cas-cal-toolbar",
+                children: [
+                  (0, t.jsx)("strong", { style: { fontSize: "0.86rem", color: "var(--cas-text-primary, #0f172a)" }, children: `Heatmap Tanggal · ${MONTHS[month - 1]} ${year}` }),
+                  (0, t.jsx)("span", { style: { fontSize: "0.7rem", color: "var(--cas-text-muted, #64748b)" }, children: "Klik tanggal untuk detail · titik kuning = operasi aktif" })
+                ]
+              }),
+              (0, t.jsxs)("div", {
+                className: "cas-cal-grid",
+                children: [
+                  ...DOW_SHORT.map(d => (0, t.jsx)("div", { className: "cas-cal-dow", children: d }, d)),
+                  ...calCells.map(cell => cell.empty
+                    ? (0, t.jsx)("div", { className: "cas-cal-cell is-empty" }, cell.key)
+                    : (0, t.jsxs)("button", {
+                        type: "button",
+                        className: `cas-cal-cell ${heatClass(cell.count, data?.max_day_lp || 0)}${selDate === cell.iso ? " is-selected" : ""}`,
+                        onClick: () => setSelDate(cell.iso),
+                        title: `${cell.iso}: ${cell.count} LP (${cell.cc} selesai)`,
+                        children: [
+                          (0, t.jsx)("span", { className: "cas-cal-day-num", children: cell.day }),
+                          (0, t.jsx)("span", { className: "cas-cal-day-cnt", children: cell.count > 0 ? cell.count.toLocaleString("id-ID") : "–" }),
+                          cell.ops.length > 0 && (0, t.jsx)("span", { className: "cas-cal-op-dot", title: cell.ops.map(o => o.nama).join(", ") })
+                        ]
+                      }, cell.key)
+                  )
+                ]
+              }),
+              (0, t.jsxs)("div", {
+                className: "cas-cal-legend",
+                children: [
+                  (0, t.jsxs)("div", {
+                    className: "cas-cal-legend-scale",
+                    children: [
+                      (0, t.jsx)("span", { children: "Rendah" }),
+                      [0, 1, 2, 3, 4].map(lv => (0, t.jsx)("span", { className: `cas-cal-legend-box cas-heat-${lv}` }, lv)),
+                      (0, t.jsx)("span", { children: "Puncak" })
+                    ]
+                  }),
+                  (0, t.jsx)("span", { children: `Puncak harian: ${Number(data?.max_day_lp || 0).toLocaleString("id-ID")} LP` })
+                ]
+              }),
+              selectedCell && (0, t.jsxs)("div", {
+                style: { marginTop: "0.75rem", padding: "0.68rem 0.8rem", borderRadius: 10, background: "rgba(185, 28, 28, 0.06)", border: "1px solid rgba(185, 28, 28, 0.22)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.6rem", flexWrap: "wrap" },
+                children: [
+                  (0, t.jsxs)("div", {
+                    style: { fontSize: "0.78rem" },
+                    children: [
+                      (0, t.jsx)("strong", { style: { color: "var(--cas-text-primary, #0f172a)" }, children: selectedCell.iso }),
+                      ` · ${selectedCell.count.toLocaleString("id-ID")} LP (${selectedCell.cc.toLocaleString("id-ID")} CC)`,
+                      selectedCell.ops.length > 0 && (0, t.jsx)("div", { style: { fontSize: "0.71rem", color: "#b45309", fontWeight: 700, marginTop: "0.18rem" }, children: "Operasi/Satgas: " + selectedCell.ops.slice(0, 3).map(o => o.nama).join(" · ") })
+                    ]
+                  }),
+                  (0, t.jsx)("button", {
+                    type: "button",
+                    className: "att-btn",
+                    style: { height: 30, fontSize: "0.72rem", padding: "0 0.6rem" },
+                    onClick: () => router.push(`/cms/laporan-polisi?date_from=${selectedCell.iso}&date_to=${selectedCell.iso}`),
+                    children: "Lihat LP Tanggal Ini →"
+                  })
+                ]
+              })
+            ]
+          }),
+          (0, t.jsxs)("div", {
+            style: { display: "flex", flexDirection: "column", gap: "0.85rem", minWidth: 0 },
+            children: [
+              (0, t.jsxs)("div", {
+                className: "cms-card",
+                style: { padding: "0.95rem 1.05rem" },
+                children: [
+                  (0, t.jsxs)("div", {
+                    className: "cas-cal-toolbar",
+                    children: [
+                      (0, t.jsx)("strong", { style: { fontSize: "0.86rem", color: "var(--cas-text-primary, #0f172a)" }, children: "Matriks Hari × Blok Jam Rawan (WIB)" }),
+                      (0, t.jsx)("span", { style: { fontSize: "0.7rem", color: "var(--cas-text-muted, #64748b)" }, children: "Basis waktu kejadian LP" })
+                    ]
+                  }),
+                  (0, t.jsx)("div", {
+                    className: "cas-matrix-wrap",
+                    children: (0, t.jsxs)("table", {
+                      className: "cas-matrix-table",
+                      children: [
+                        (0, t.jsx)("thead", {
+                          children: (0, t.jsxs)("tr", {
+                            children: [
+                              (0, t.jsx)("th", { className: "is-day", children: "Hari" }),
+                              ...SLOT_SHORT.map(s => (0, t.jsx)("th", { children: s }, s))
+                            ]
+                          })
+                        }),
+                        (0, t.jsx)("tbody", {
+                          children: DOW_MAP_ORDER.map((dowVal, rowIdx) => (0, t.jsxs)("tr", {
+                            children: [
+                              (0, t.jsx)("th", { className: "is-day", children: DOW_SHORT[rowIdx] }),
+                              ...SLOT_SHORT.map((_, sIdx) => {
+                                const v = matrixLookup.map[`${dowVal}-${sIdx}`] || 0;
+                                return (0, t.jsx)("td", {
+                                  className: `cas-matrix-cell ${heatClass(v, matrixLookup.maxVal)}`,
+                                  title: `${DOW_SHORT[rowIdx]} ${SLOT_SHORT[sIdx]}: ${v} LP`,
+                                  children: v > 0 ? v.toLocaleString("id-ID") : "–"
+                                }, sIdx);
+                              })
+                            ]
+                          }, dowVal))
+                        })
+                      ]
+                    })
+                  })
+                ]
+              }),
+              (0, t.jsxs)("div", {
+                className: "cms-card",
+                style: { padding: "0.9rem 1.05rem" },
+                children: [
+                  (0, t.jsx)("strong", { style: { fontSize: "0.84rem", color: "var(--cas-text-primary, #0f172a)", display: "block", marginBottom: "0.55rem" }, children: "Dominasi Jenis Kejahatan & Operasi Aktif" }),
+                  (0, t.jsx)("div", {
+                    style: { display: "flex", flexDirection: "column", gap: "0.42rem" },
+                    children: (data?.top_crimes || []).slice(0, 5).map((cr, idx) => {
+                      const topMax = data?.top_crimes?.[0]?.total_lp || 1;
+                      const pct = Math.max(4, Math.round((cr.total_lp / topMax) * 100));
+                      return (0, t.jsxs)("div", {
+                        style: { display: "flex", alignItems: "center", gap: "0.55rem", fontSize: "0.76rem" },
+                        children: [
+                          (0, t.jsx)("span", { style: { width: "44%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 700, color: "var(--cas-text-primary, #1e293b)" }, title: cr.nama, children: cr.nama }),
+                          (0, t.jsx)("div", { style: { flex: 1, height: 7, borderRadius: 999, background: "rgba(148,163,184,0.18)", overflow: "hidden" }, children: (0, t.jsx)("div", { style: { width: pct + "%", height: "100%", borderRadius: 999, background: idx === 0 ? "#b91c1c" : idx === 1 ? "#ea580c" : "#ca8a04" } }) }),
+                          (0, t.jsx)("strong", { style: { minWidth: 46, textAlign: "right", fontVariantNumeric: "tabular-nums" }, children: cr.total_lp.toLocaleString("id-ID") })
+                        ]
+                      }, cr.nama + idx);
+                    })
+                  }),
+                  (data?.operations || []).length > 0 && (0, t.jsxs)("div", {
+                    style: { marginTop: "0.75rem", paddingTop: "0.6rem", borderTop: "1px dashed rgba(148,163,184,0.28)", display: "flex", flexWrap: "wrap", gap: "0.35rem" },
+                    children: (data.operations || []).slice(0, 6).map(op => (0, t.jsxs)("span", {
+                      style: { fontSize: "0.68rem", fontWeight: 700, padding: "0.18rem 0.5rem", borderRadius: 6, background: op.is_aktif ? "rgba(202,138,4,0.14)" : "rgba(148,163,184,0.12)", color: op.is_aktif ? "#92400e" : "var(--cas-text-muted, #64748b)", border: op.is_aktif ? "1px solid rgba(202,138,4,0.34)" : "1px solid rgba(148,163,184,0.22)" },
+                      children: [op.is_aktif ? "● " : "", op.nama]
+                    }, op.id))
+                  })
+                ]
+              })
+            ]
+          })
+        ]
+      })
+    ]
+  });
+});
+
+const CasRadarDampakView = (0, a.memo)(function CasRadarDampakView({ apiAuth, router }) {
+  const [subTab, setSubTab] = (0, a.useState)("tribrata");
+  const [cat, setCat] = (0, a.useState)("all");
+  const [q, setQ] = (0, a.useState)("");
+  const [radar, setRadar] = (0, a.useState)(null);
+  const [kasus, setKasus] = (0, a.useState)(null);
+  const [loading, setLoading] = (0, a.useState)(true);
+  const [err, setErr] = (0, a.useState)("");
+
+  const fetchAll = (0, a.useCallback)((force = false) => {
+    setLoading(true);
+    setErr("");
+    Promise.all([
+      apiAuth.get("/bdb/anev/radar-berita", { params: force ? { refresh: 1 } : {} }).then(r => r?.data?.data || null),
+      apiAuth.get("/bdb/anev/skor-dampak-kasus", { params: { limit: 25 } }).then(r => r?.data?.data || null)
+    ])
+      .then(([rd, ks]) => { setRadar(rd); setKasus(ks); })
+      .catch(e => setErr(e?.response?.data?.message || "Gagal memuat Radar Berita & Skor Dampak."))
+      .finally(() => setLoading(false));
+  }, [apiAuth]);
+
+  (0, a.useEffect)(() => { fetchAll(false); }, [fetchAll]);
+
+  const filteredNews = (0, a.useMemo)(() => {
+    let list = radar?.items || [];
+    if (cat !== "all") list = list.filter(x => String(x.category || "").toLowerCase() === cat);
+    if (q.trim()) {
+      const term = q.trim().toLowerCase();
+      list = list.filter(x => `${x.title} ${x.unit_terdeteksi || ""} ${(x.tags || []).join(" ")}`.toLowerCase().includes(term));
+    }
+    return list;
+  }, [radar, cat, q]);
+
+  const filteredKasus = (0, a.useMemo)(() => {
+    let list = kasus?.items || [];
+    if (q.trim()) {
+      const term = q.trim().toLowerCase();
+      list = list.filter(x => `${x.judul} ${x.satker_nama || ""} ${x.meta_badge || ""}`.toLowerCase().includes(term));
+    }
+    return list;
+  }, [kasus, q]);
+
+  return (0, t.jsxs)("div", {
+    className: "cas-intel-root",
+    children: [
+      (0, t.jsxs)("div", {
+        className: "cms-card",
+        style: { padding: "0.78rem 1rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.65rem", flexWrap: "wrap" },
+        children: [
+          (0, t.jsxs)("div", {
+            children: [
+              (0, t.jsx)("div", { style: { fontWeight: 850, fontSize: "0.94rem", color: "var(--cas-text-primary, #0f172a)" }, children: "Radar Berita Polri (TribrataNews) & Skor Dampak Kejahatan" }),
+              (0, t.jsx)("div", { style: { fontSize: "0.74rem", color: "var(--cas-text-muted, #64748b)" }, children: "Skor Dampak 0–100 dihitung transparan dari bobot tindak pidana, skala/views media resmi Polri, dan status keterhubungan CAS." })
+            ]
+          }),
+          (0, t.jsxs)("div", {
+            style: { display: "inline-flex", gap: "0.4rem", alignItems: "center", flexWrap: "wrap" },
+            children: [
+              (0, t.jsxs)("div", {
+                className: "cas-dash-tabs",
+                children: [
+                  (0, t.jsx)("button", { type: "button", className: subTab === "tribrata" ? "cas-dash-tab-btn is-active" : "cas-dash-tab-btn", onClick: () => setSubTab("tribrata"), children: `Radar TribrataNews (${radar?.total ?? 0})` }),
+                  (0, t.jsx)("button", { type: "button", className: subTab === "kasus" ? "cas-dash-tab-btn is-active" : "cas-dash-tab-btn", onClick: () => setSubTab("kasus"), children: `Skor Kasus CAS (${kasus?.summary?.total ?? 0})` })
+                ]
+              }),
+              (0, t.jsx)("button", { type: "button", className: "att-btn", onClick: () => fetchAll(true), disabled: loading, style: { height: 32, padding: "0 0.65rem", fontSize: "0.73rem" }, children: loading ? "Memuat…" : "Segarkan" })
+            ]
+          })
+        ]
+      }),
+      err && (0, t.jsx)("div", { role: "alert", className: "cas-2fa-alert", children: err }),
+      (0, t.jsxs)("div", {
+        className: "cas-intel-kpi-row",
+        children: [
+          (0, t.jsxs)("div", { className: "cas-intel-kpi", children: [
+            (0, t.jsx)("span", { className: "cas-intel-kpi-label", children: "Berita TribrataNews" }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-val", children: loading ? "…" : (radar?.total ?? 0) }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-sub", children: "Kategori Hukum · Keamanan · PPPA" })
+          ]}),
+          (0, t.jsxs)("div", { className: "cas-intel-kpi", children: [
+            (0, t.jsx)("span", { className: "cas-intel-kpi-label", children: "Dampak Kritis (≥78)" }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-val", style: { color: "#b91c1c" }, children: loading ? "…" : ((radar?.summary?.kritis ?? 0) + (kasus?.summary?.kritis ?? 0)) }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-sub", children: `${radar?.summary?.kritis ?? 0} berita · ${kasus?.summary?.kritis ?? 0} kasus CAS` })
+          ]}),
+          (0, t.jsxs)("div", { className: "cas-intel-kpi", children: [
+            (0, t.jsx)("span", { className: "cas-intel-kpi-label", children: "Dampak Tinggi (58–77)" }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-val", style: { color: "#c2410c" }, children: loading ? "…" : ((radar?.summary?.tinggi ?? 0) + (kasus?.summary?.tinggi ?? 0)) }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-sub", children: `${radar?.summary?.tinggi ?? 0} berita · ${kasus?.summary?.tinggi ?? 0} kasus CAS` })
+          ]}),
+          (0, t.jsxs)("div", { className: "cas-intel-kpi", children: [
+            (0, t.jsx)("span", { className: "cas-intel-kpi-label", children: "Rata-rata Skor CAS" }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-val", children: loading ? "…" : `${kasus?.summary?.avg_score ?? 0} / 100` }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-sub", children: "Menonjol & Atensi aktif" })
+          ]})
+        ]
+      }),
+      (0, t.jsxs)("div", {
+        className: "cms-card",
+        style: { padding: "0.75rem 0.95rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.6rem", flexWrap: "wrap" },
+        children: [
+          subTab === "tribrata" ? (0, t.jsx)("div", {
+            style: { display: "inline-flex", gap: "0.3rem", flexWrap: "wrap" },
+            children: [["all","Semua"],["hukum","Hukum"],["keamanan","Keamanan"],["pppa","PPPA"]].map(([k, lbl]) => (0, t.jsx)("button", {
+              type: "button",
+              className: cat === k ? "cas-dash-tab-btn is-active" : "cas-dash-tab-btn",
+              style: { border: "1px solid rgba(148,163,184,0.28)" },
+              onClick: () => setCat(k),
+              children: lbl
+            }, k))
+          }) : (0, t.jsx)("span", { style: { fontSize: "0.76rem", fontWeight: 700, color: "var(--cas-text-secondary, #475569)" }, children: "Peringkat Kasus Menonjol & Atensi berdasarkan Skor Dampak Otomatis (0–100)" }),
+          (0, t.jsx)("input", {
+            type: "search",
+            value: q,
+            onChange: ev => setQ(ev.target.value),
+            placeholder: subTab === "tribrata" ? "Filter judul berita, satker, jenis pidana…" : "Filter judul kasus atau satker…",
+            className: "bdb-input",
+            style: { height: 32, fontSize: "0.76rem", width: "min(280px, 100%)", padding: "0 0.65rem" }
+          })
+        ]
+      }),
+      loading ? (
+        (0, t.jsx)("div", { style: { display: "grid", gap: "0.65rem" }, children: [1, 2, 3].map(i => (0, t.jsx)("div", { className: "cms-card cas-skeleton-shimmer", style: { height: 92, borderRadius: 12 } }, i)) })
+      ) : subTab === "tribrata" ? (
+        filteredNews.length === 0
+          ? (0, t.jsx)("div", { className: "cms-card", style: { padding: "1.4rem", textAlign: "center", color: "var(--cas-text-muted, #64748b)", fontSize: "0.82rem" }, children: "Belum ada berita TribrataNews yang cocok dengan filter." })
+          : (0, t.jsx)("div", {
+              style: { display: "grid", gap: "0.68rem" },
+              children: filteredNews.map(item => (0, t.jsxs)("article", {
+                className: "cas-radar-card",
+                children: [
+                  (0, t.jsxs)("div", {
+                    className: `cas-score-badge cas-score-${item.level}`,
+                    title: (item.reasons || []).join(" | "),
+                    children: [
+                      (0, t.jsx)("strong", { children: item.score }),
+                      (0, t.jsx)("span", { children: item.level })
+                    ]
+                  }),
+                  item.image && (0, t.jsx)("img", {
+                    src: item.image,
+                    alt: "",
+                    loading: "lazy",
+                    className: "cas-radar-thumb",
+                    onError: ev => { ev.currentTarget.style.display = "none"; }
+                  }),
+                  (0, t.jsxs)("div", {
+                    style: { flex: 1, minWidth: 0 },
+                    children: [
+                      (0, t.jsxs)("div", {
+                        style: { display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap", marginBottom: "0.24rem" },
+                        children: [
+                          (0, t.jsx)("span", { style: { fontSize: "0.64rem", fontWeight: 800, padding: "0.08rem 0.42rem", borderRadius: 5, background: "rgba(185,28,28,0.11)", color: "#b91c1c" }, children: item.category }),
+                          item.unit_terdeteksi && (0, t.jsx)("span", { style: { fontSize: "0.66rem", fontWeight: 700, padding: "0.08rem 0.44rem", borderRadius: 5, background: "rgba(148,163,184,0.14)", color: "var(--cas-text-secondary, #475569)" }, children: item.unit_terdeteksi }),
+                          (0, t.jsx)("span", {
+                            style: { fontSize: "0.65rem", fontWeight: 700, padding: "0.08rem 0.44rem", borderRadius: 5, background: item.matched_cas_count > 0 ? "rgba(21,128,61,0.12)" : "rgba(202,138,4,0.14)", color: item.matched_cas_count > 0 ? "#15803d" : "#a16207" },
+                            children: item.matched_cas_count > 0 ? `✓ Terkait ${item.matched_cas_count} catatan CAS` : "Pantauan Media Polri"
+                          }),
+                          item.date_text && (0, t.jsx)("span", { style: { fontSize: "0.69rem", color: "var(--cas-text-muted, #64748b)", marginLeft: "auto" }, children: `${item.date_text} · ${Number(item.views || 0).toLocaleString("id-ID")} views` })
+                        ]
+                      }),
+                      (0, t.jsx)("a", { href: item.url, target: "_blank", rel: "noopener noreferrer", className: "cas-radar-title", children: item.title }),
+                      (0, t.jsxs)("div", {
+                        className: "cas-score-bars",
+                        children: [
+                          (0, t.jsx)("span", { children: `Pidana ${item.breakdown?.pidana ?? 0}/45` }),
+                          (0, t.jsx)("span", { children: `· Eskalasi ${item.breakdown?.eskalasi ?? 0}/30` }),
+                          (0, t.jsx)("span", { children: `· Atensi CAS ${item.breakdown?.cas_gap ?? 0}/25` }),
+                          (0, t.jsx)("a", { href: item.url, target: "_blank", rel: "noopener noreferrer", style: { marginLeft: "auto", color: "#b91c1c", fontWeight: 800, textDecoration: "none" }, children: "TribrataNews ↗" })
+                        ]
+                      })
+                    ]
+                  })
+                ]
+              }, item.url))
+            })
+      ) : (
+        filteredKasus.length === 0
+          ? (0, t.jsx)("div", { className: "cms-card", style: { padding: "1.4rem", textAlign: "center", color: "var(--cas-text-muted, #64748b)", fontSize: "0.82rem" }, children: "Belum ada Kasus Menonjol / Atensi yang dinilai." })
+          : (0, t.jsx)("div", {
+              style: { display: "grid", gap: "0.65rem" },
+              children: filteredKasus.map(item => (0, t.jsxs)("article", {
+                className: "cas-radar-card",
+                style: { cursor: "pointer" },
+                onClick: () => router.push(item.link),
+                children: [
+                  (0, t.jsxs)("div", {
+                    className: `cas-score-badge cas-score-${item.level}`,
+                    title: (item.reasons || []).join(" | "),
+                    children: [
+                      (0, t.jsx)("strong", { children: item.score }),
+                      (0, t.jsx)("span", { children: item.level })
+                    ]
+                  }),
+                  (0, t.jsxs)("div", {
+                    style: { flex: 1, minWidth: 0 },
+                    children: [
+                      (0, t.jsxs)("div", {
+                        style: { display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap", marginBottom: "0.22rem" },
+                        children: [
+                          (0, t.jsx)("span", { style: { fontSize: "0.64rem", fontWeight: 800, padding: "0.08rem 0.42rem", borderRadius: 5, background: item.source === "ATENSI" ? "rgba(185,28,28,0.12)" : "rgba(202,138,4,0.15)", color: item.source === "ATENSI" ? "#b91c1c" : "#a16207" }, children: item.meta_badge }),
+                          (0, t.jsx)("span", { style: { fontSize: "0.66rem", fontWeight: 700, padding: "0.08rem 0.44rem", borderRadius: 5, background: "rgba(148,163,184,0.14)", color: "var(--cas-text-secondary, #475569)" }, children: item.satker_nama }),
+                          item.tanggal && (0, t.jsx)("span", { style: { fontSize: "0.69rem", color: "var(--cas-text-muted, #64748b)", marginLeft: "auto" }, children: item.tanggal })
+                        ]
+                      }),
+                      (0, t.jsx)("div", { className: "cas-radar-title", children: item.judul }),
+                      (0, t.jsxs)("div", {
+                        className: "cas-score-bars",
+                        children: [
+                          (0, t.jsx)("span", { children: `Pidana ${item.breakdown?.pidana ?? 0}/40` }),
+                          (0, t.jsx)("span", { children: `· Viral/Atensi ${item.breakdown?.viral_atensi ?? 0}/35` }),
+                          (0, t.jsx)("span", { children: `· Urgensi ${item.breakdown?.urgensi ?? 0}/25` }),
+                          (0, t.jsx)("span", { style: { marginLeft: "auto", color: "#b91c1c", fontWeight: 800 }, children: "Buka Detail →" })
+                        ]
+                      })
+                    ]
+                  })
+                ]
+              }, item.id))
+            })
+      )
+    ]
+  });
+});
 e.s(["default",0,function(){let e=(0,v.useRouter)(),[r,n]=(0,a.useState)(null),[l,s]=(0,a.useState)(null),[i,o]=(0,a.useState)(null),[u,x]=(0,a.useState)([]),[k,W]=(0,a.useState)([]),[B,H]=(0,a.useState)([]),[dpoRows,setDpoRows]=(0,a.useState)([]),[casFeed,setCasFeed]=(0,a.useState)([]),[casFeedLoading,setCasFeedLoading]=(0,a.useState)(!0),[pihakJenis,setPihakJenis]=(0,a.useState)("ALL"),[pihakLoading,setPihakLoading]=(0,a.useState)(!1),[$,U]=(0,a.useState)([]),[F,K]=(0,a.useState)("ct_cc"),[J,V]=(0,a.useState)(!0),[Y,X]=(0,a.useState)("custom"),[q,G]=(0,a.useState)(()=>{let e=new Date;return N(new Date(e.getFullYear(),0,1))}),[Z,Q]=(0,a.useState)(()=>{let e=new Date,td=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta"}).format(e),eoy=N(new Date(e.getFullYear(),11,31));return td<eoy?td:eoy}),[appliedCustomFrom,setAppliedCustomFrom]=(0,a.useState)(q),[appliedCustomTo,setAppliedCustomTo]=(0,a.useState)(Z),[kejTab,setKejTab]=(0,a.useState)("semua"),[dashWelcomeOpen,setDashWelcomeOpen]=(0,a.useState)(!1),[dashKinerjaCompact,setDashKinerjaCompact]=(0,a.useState)(!1),[dashShowAllStatNums,setDashShowAllStatNums]=(0,a.useState)(!0),[dashStatTip,setDashStatTip]=(0,a.useState)(null),{from:ee,to:et}=(0,a.useMemo)(()=>(function(e,t,a){let r=new Date,n=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta"}).format(r),l=r.getFullYear();if("semua"===e)return{from:"2000-01-01",to:n};if("custom"===e){let f=t||n,toVal=a||n;return{from:f,to:toVal>n?n:toVal}}if("hari"===e)return{from:n,to:n};if("minggu"===e){let e=r.getDay()||7,t=new Date(l,r.getMonth(),r.getDate()-(e-1)),a=new Date(l,r.getMonth(),r.getDate()-(e-1)+6),na=N(a);return{from:N(t),to:na>n?n:na}}if("bulan"===e){let e=new Date(l,r.getMonth(),1),t=new Date(l,r.getMonth()+1,0),nt=N(t);return{from:N(e),to:nt>n?n:nt}}if("triwulan"===e){let e=3*Math.floor(r.getMonth()/3),t=new Date(l,e,1),a=new Date(l,e+3,0),na=N(a);return{from:N(t),to:na>n?n:na}}if("semester"===e){let e=6>r.getMonth()?0:6,t=new Date(l,e,1),a=new Date(l,e+6,0),na=N(a);return{from:N(t),to:na>n?n:na}}let eoy=`${l}-12-31`;return{from:`${l}-01-01`,to:eoy>n?n:eoy}})(Y,appliedCustomFrom,appliedCustomTo),[Y,appliedCustomFrom,appliedCustomTo]),[dashPeriodOpen,setDashPeriodOpen]=(0,a.useState)(!1),
 [dashPeriodMode,setDashPeriodMode]=(0,a.useState)("year"),
 [dashPeriodMonth,setDashPeriodMonth]=(0,a.useState)(()=>{
@@ -9546,6 +10115,8 @@ let [dashView, setDashView] = (0, a.useState)(() => {
   if (typeof window === "undefined") return "ringkasan";
   let sp = new URLSearchParams(window.location.search || "");
   let pn = window.location.pathname || "";
+  if (sp.get("view") === "kalender-rawan" || pn.includes("/kalender-rawan")) return "kalender-rawan";
+  if (sp.get("view") === "radar-berita" || pn.includes("/radar-berita")) return "radar-berita";
   return (pn.includes("/peta-kejahatan") || sp.get("view") === "peta-kejahatan" || pn.includes("/heatmap")) ? "peta-kejahatan" : "ringkasan";
 });
 (0, a.useEffect)(() => {
@@ -9557,7 +10128,10 @@ let [dashView, setDashView] = (0, a.useState)(() => {
       if (sp.get("view") === "peta-kejahatan" && window.history && window.history.replaceState) {
         try { window.history.replaceState(window.history.state, "", "/cms/dashboard/peta-kejahatan"); pn = "/cms/dashboard/peta-kejahatan"; } catch (_err) {}
       }
-      let next = (pn.includes("/peta-kejahatan") || sp.get("view") === "peta-kejahatan" || pn.includes("/heatmap")) ? "peta-kejahatan" : "ringkasan";
+      let next = "ringkasan";
+      if (sp.get("view") === "kalender-rawan" || pn.includes("/kalender-rawan")) next = "kalender-rawan";
+      else if (sp.get("view") === "radar-berita" || pn.includes("/radar-berita")) next = "radar-berita";
+      else if (pn.includes("/peta-kejahatan") || sp.get("view") === "peta-kejahatan" || pn.includes("/heatmap")) next = "peta-kejahatan";
       setDashView(prev => prev === next ? prev : next);
     } catch (_e) {}
   };
@@ -9571,7 +10145,11 @@ let [dashView, setDashView] = (0, a.useState)(() => {
             try { window.history.replaceState(window.history.state, "", "/cms/dashboard/peta-kejahatan"); } catch (_err) {}
           }
           setDashView("peta-kejahatan");
-        } else if (href === "/cms/dashboard/main" || href === "/cms/dashboard" || (href.startsWith("/cms/dashboard/main") && !href.includes("view=peta-kejahatan"))) {
+        } else if (href.includes("view=kalender-rawan")) {
+          setDashView("kalender-rawan");
+        } else if (href.includes("view=radar-berita")) {
+          setDashView("radar-berita");
+        } else if (href === "/cms/dashboard/main" || href === "/cms/dashboard" || (href.startsWith("/cms/dashboard/main") && !href.includes("view="))) {
           if (window.history && window.history.replaceState) {
             try { window.history.replaceState(window.history.state, "", "/cms/dashboard/main"); } catch (_err) {}
           }
@@ -9605,7 +10183,13 @@ let [dashView, setDashView] = (0, a.useState)(() => {
   }
 }, [dashView]);
 function switchDashView(targetView) {
-  let nextUrl = targetView === "peta-kejahatan" ? "/cms/dashboard/peta-kejahatan" : "/cms/dashboard/main";
+  let nextUrl = targetView === "peta-kejahatan"
+    ? "/cms/dashboard/peta-kejahatan"
+    : targetView === "kalender-rawan"
+      ? "/cms/dashboard/main?view=kalender-rawan"
+      : targetView === "radar-berita"
+        ? "/cms/dashboard/main?view=radar-berita"
+        : "/cms/dashboard/main";
   try {
     if (typeof window !== "undefined" && window.history && window.history.replaceState) {
       window.history.replaceState(window.history.state, "", nextUrl);
@@ -9619,7 +10203,7 @@ function switchDashView(targetView) {
     }, 25);
   } catch(_e) {}
 }
-return(0,t.jsxs)("div",{children:[(0,t.jsxs)("div",{className:"dash-head",style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.45rem",flexWrap:"nowrap",marginBottom:"0.35rem"},children:[(0,t.jsxs)("div",{style:{display:"inline-flex",alignItems:"center",gap:"0.4rem",minWidth:0,flex:"1 1 auto",overflow:"hidden"},children:[(0,t.jsx)("h1",{className:"cms-page-title",style:{margin:0,fontSize:"1.05rem",fontWeight:800,whiteSpace:"nowrap"},children:dashView==="peta-kejahatan"?"Peta Kejahatan":"Ringkasan"}),(0,t.jsxs)("button",{type:"button",className:"cas-view-switch-btn",onClick:()=>switchDashView(dashView==="peta-kejahatan"?"ringkasan":"peta-kejahatan"),style:{marginLeft:"0.35rem",padding:"0.28rem 0.7rem",borderRadius:8,border:dashView==="peta-kejahatan"?"1px solid rgba(185, 28, 28,0.38)":"1px solid rgba(239,68,68,0.34)",background:dashView==="peta-kejahatan"?"rgba(185, 28, 28,0.1)":"rgba(239,68,68,0.09)",color:dashView==="peta-kejahatan"?"var(--cas-blue-accent, #b91c1c)":"var(--cas-red-accent, #dc2626)",fontSize:"0.72rem",fontWeight:800,cursor:"pointer",whiteSpace:"nowrap",flexShrink:0,display:"inline-flex",alignItems:"center",gap:"0.36rem"},children:[(0,t.jsx)("i",{className:dashView==="peta-kejahatan"?"pi pi-th-large":"pi pi-map",style:{fontSize:"0.74rem"}}),(0,t.jsx)("span",{children:dashView==="peta-kejahatan"?"Ringkasan":"Peta Kejahatan"})]}),l?.scoped&&(0,t.jsxs)("span",{className:"dash-scope-badge",style:{fontSize:"0.66rem",padding:"0.1rem 0.45rem",borderRadius:6,whiteSpace:"nowrap",flexShrink:0},children:[(0,t.jsx)("i",{className:"pi pi-sitemap",style:{fontSize:"0.65rem",marginRight:"0.25rem"}}),abbrSatkerName(l.scope_satker||"Belum ditetapkan",!1)]})]}),(0,t.jsx)("div",{style:{flexShrink:0},children:(0,t.jsx)(g.default,{refreshing:eo,updatedAt:ec,onRefresh:dashForceRefresh})})]}),(0,t.jsxs)("div",{className:"cms-card",style:{marginTop:"0.4rem",padding:"0.5rem 0.65rem",display:dashView==="peta-kejahatan"?"none":"flex",flexWrap:"nowrap",alignItems:"center",gap:"0.38rem"},children:[(0,t.jsxs)("div",{style:{position:"relative",flex:"1 1 auto",minWidth:0},children:[(0,t.jsx)(S.Search,{size:14,style:{position:"absolute",left:"0.58rem",top:"50%",transform:"translateY(-50%)",color:"#94a3b8",pointerEvents:"none"}}),(0,t.jsx)(m.InputText,{id:"dash-global-search",name:"search_global",value:ea,onChange:e=>er(e.target.value),onKeyDown:e=>"Enter"===e.key&&en(),placeholder:"Cari No. LP, nama, atau NIK…",style:{width:"100%",height:"34px",fontSize:"0.75rem",paddingLeft:"2.15rem",paddingRight:"0.55rem"}})]}),(0,t.jsxs)("button",{type:"button",className:"att-btn",onClick:en,disabled:ea.trim().length<5,title:ea.trim().length<5?"Ketik minimal 5 karakter":"Cari",style:{height:"34px",padding:"0 0.6rem",fontSize:"0.74rem",display:"inline-flex",alignItems:"center",gap:"0.28rem",flexShrink:0,whiteSpace:"nowrap"},children:[(0,t.jsx)(S.Search,{size:13}),"Cari"]}),
+return(0,t.jsxs)("div",{children:[(0,t.jsxs)("div",{className:"dash-head",style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.45rem",flexWrap:"wrap",marginBottom:"0.4rem"},children:[(0,t.jsxs)("div",{style:{display:"inline-flex",alignItems:"center",gap:"0.48rem",minWidth:0,flex:"1 1 auto",flexWrap:"wrap"},children:[(0,t.jsx)("h1",{className:"cms-page-title",style:{margin:0,fontSize:"1.05rem",fontWeight:800,whiteSpace:"nowrap"},children:dashView==="peta-kejahatan"?"Peta Kejahatan":dashView==="kalender-rawan"?"Kalender Rawan":dashView==="radar-berita"?"Radar & Dampak":"Ringkasan"}),(0,t.jsx)("nav",{className:"cas-dash-tabs","aria-label":"Tampilan Dashboard",children:[["ringkasan","Ringkasan","pi-th-large"],["peta-kejahatan","Peta","pi-map"],["kalender-rawan","Kalender Rawan","pi-calendar"],["radar-berita","Radar & Dampak","pi-globe"]].map(([vk,vl,vi])=>(0,t.jsxs)("button",{type:"button",className:dashView===vk?"cas-dash-tab-btn is-active":"cas-dash-tab-btn",onClick:()=>switchDashView(vk),children:[(0,t.jsx)("i",{className:"pi "+vi,style:{fontSize:"0.72rem"}}),(0,t.jsx)("span",{children:vl})]},vk))}),l?.scoped&&(0,t.jsxs)("span",{className:"dash-scope-badge",style:{fontSize:"0.66rem",padding:"0.1rem 0.45rem",borderRadius:6,whiteSpace:"nowrap",flexShrink:0},children:[(0,t.jsx)("i",{className:"pi pi-sitemap",style:{fontSize:"0.65rem",marginRight:"0.25rem"}}),abbrSatkerName(l.scope_satker||"Belum ditetapkan",!1)]})]}),(0,t.jsx)("div",{style:{flexShrink:0},children:(0,t.jsx)(g.default,{refreshing:eo,updatedAt:ec,onRefresh:dashForceRefresh})})]}),(0,t.jsxs)("div",{className:"cms-card",style:{marginTop:"0.4rem",padding:"0.5rem 0.65rem",display:dashView!=="ringkasan"?"none":"flex",flexWrap:"nowrap",alignItems:"center",gap:"0.38rem"},children:[(0,t.jsxs)("div",{style:{position:"relative",flex:"1 1 auto",minWidth:0},children:[(0,t.jsx)(S.Search,{size:14,style:{position:"absolute",left:"0.58rem",top:"50%",transform:"translateY(-50%)",color:"#94a3b8",pointerEvents:"none"}}),(0,t.jsx)(m.InputText,{id:"dash-global-search",name:"search_global",value:ea,onChange:e=>er(e.target.value),onKeyDown:e=>"Enter"===e.key&&en(),placeholder:"Cari No. LP, nama, atau NIK…",style:{width:"100%",height:"34px",fontSize:"0.75rem",paddingLeft:"2.15rem",paddingRight:"0.55rem"}})]}),(0,t.jsxs)("button",{type:"button",className:"att-btn",onClick:en,disabled:ea.trim().length<5,title:ea.trim().length<5?"Ketik minimal 5 karakter":"Cari",style:{height:"34px",padding:"0 0.6rem",fontSize:"0.74rem",display:"inline-flex",alignItems:"center",gap:"0.28rem",flexShrink:0,whiteSpace:"nowrap"},children:[(0,t.jsx)(S.Search,{size:13}),"Cari"]}),
 (0,t.jsxs)("div",{
 style:{
   position:"relative",
@@ -9854,7 +10438,7 @@ children:[
     ]
   })
 ]
-})]}),dashView==="peta-kejahatan"?(0,t.jsx)(CasPetaKejahatanView,{dashboard:l,summary:i,kinerja:$,loading:J,from:ee,to:et,periodLabel:dashPeriodLabel,router:e,apiAuth:p.apiAuth,onSwitchToRingkasan:()=>switchDashView("ringkasan")}):(0,t.jsxs)(t.Fragment,{children:[(0,t.jsx)(CasShareseSlider,{items:casFeed,loading:casFeedLoading,onOpenFeed:()=>e.push("/cms/sharese-feed"),onOpenPost:sp=>e.push(sp)}),eh?(0,t.jsxs)("div",{className:"cms-card",style:{marginTop:"1rem",display:"flex",alignItems:"flex-start",gap:"0.7rem"},children:[(0,t.jsx)("i",{className:"pi pi-info-circle",style:{color:"#f59e0b",marginTop:"0.15rem"}}),(0,t.jsxs)("div",{style:{color:"#64748b"},children:["Akun Anda ",(0,t.jsx)("strong",{children:"belum ditetapkan ke satker"}),". Hubungi admin untuk menetapkan lingkup satker agar data Ringkasan & Anev CT/CC muncul."]})]}):(0,t.jsxs)(t.Fragment,{children:[ef&&(0,t.jsxs)("div",{className:"cms-card",style:{marginTop:"1rem",display:"flex",alignItems:"flex-start",gap:"0.7rem",borderLeft:"4px solid #f59e0b"},children:[(0,t.jsx)("i",{className:"pi pi-info-circle",style:{color:"#f59e0b",marginTop:"0.15rem"}}),(0,t.jsxs)("div",{style:{color:"#64748b"},children:["Belum ada Laporan Polisi pada satker ",(0,t.jsx)("strong",{children:l?.scope_satker}),". Struktur data di bawah ditampilkan sebagai acuan — angka akan terisi begitu ada LP."]})]}),(0,t.jsxs)("div",{className:"dash-section cas-hero-section",children:[(0,t.jsxs)("div",{className:"dash-hero-grid",children:[(0,t.jsx)(D,{id:"fld-dashboard-perma-31-1",name:"field_dashboard_perma_31_1",code:"CT",label:"Crime Total",value:J?"…":z(i?.ct??0),color:"#b91c1c",bg:"rgba(185, 28, 28, 0.11)",icon:"pi-file-edit",note:"Total Laporan Polisi",title:"CT — Crime Total (Total Laporan Polisi sesuai Kinerja Perkara)"}),(0,t.jsx)(D,{id:"fld-dashboard-perma-31-2",name:"field_dashboard_perma_31_2",code:"CC",label:"Crime Clearance",value:J?"…":z((i?.cc_aktual??0)+(i?.cc_tunggakan??0)),color:"#15803d",bg:"rgba(21, 128, 61, 0.12)",icon:"pi-check-circle",note:"CC Aktual + Tunggakan",title:"CC — Crime Clearance (CC Aktual + CC Tunggakan)"}),(0,t.jsx)(D,{id:"fld-dashboard-perma-31-3",name:"field_dashboard_perma_31_3",code:"CR",label:"Clearance Rate",value:J?"…":`${(i?.cr??0).toFixed(2)}%`,color:"#b45309",bg:"rgba(202, 138, 4, 0.14)",icon:"pi-percentage",note:"Rasio Penyelesaian",title:"CR — Clearance Rate (Rumus Baru Kinerja Perkara)"})]})]}),i&&(0,t.jsxs)("div",{className:"dash-section cms-card dash-panel-clickable",onClick:()=>e.push("/cms/report/kinerja-perkara"),children:[(0,t.jsxs)("div",{className:"dash-panel-head",style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem"},children:[(0,t.jsxs)("div",{className:"dash-panel-head-left",children:[(0,t.jsx)("span",{className:"dash-icon-badge",style:{background:"rgba(185, 28, 28, 0.11)"},children:(0,t.jsx)(y.Gauge,{size:17,style:{color:"#b91c1c"}})}),(0,t.jsxs)("div",{style:{minWidth:0},children:[(0,t.jsxs)("div",{className:"dash-panel-title",style:{display:"flex",alignItems:"center",gap:"0.4rem",flexWrap:"wrap"},children:["Kinerja Perkara",(0,t.jsx)("span",{style:{fontSize:"0.66rem",fontWeight:800,padding:"0.1rem 0.5rem",borderRadius:6,background:i.scoped?"rgba(185, 28, 28, 0.08)":"#f0fdf4",color:i.scoped?"#b91c1c":"#15803d",border:`1px solid ${i.scoped?"#bfdbfe":"#bbf7d0"}`},title:i.scoped?"Data dibatasi hanya untuk satker Anda.":"Data mencakup seluruh satker (akses lihat-semua).",children:i.scoped?`Satker: ${abbrSatkerName(l?.scope_satker||"Anda",!1)}`:"Nasional"})]}),(0,t.jsxs)("div",{className:"dash-panel-sub",children:["Periode ",i.from||ee," s/d ",(()=>{let td=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta"}).format(new Date()),tv=i.to||et||td;return tv>td?td:tv})()]})]})]})]}),(0,t.jsxs)("div",{className:"dash-integrasi-grid cas-kp-bento-9",children:[(0,t.jsx)(A,{id:"fld-dashboard-perma-31-4",name:"field_dashboard_perma_31_4",icon:"pi-clock",accent:"#b91c1c",label:"CP Akt",value:z(i.cp_berjalan),title:"CP Aktual — Perkara masih diproses, belum lewat jatuh tempo."}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-5",name:"field_dashboard_perma_31_5",icon:"pi-exclamation-triangle",accent:"#ca8a04",label:"CP Tgk",value:z(i.cp_tunggakan),title:"CP Tunggakan — Perkara masih diproses, sudah lewat jatuh tempo."}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-6",name:"field_dashboard_perma_31_6",icon:"pi-history",accent:"#475569",label:"PR Lama",value:`${(i.pr_lama??0).toFixed(2)}%`,title:"PR (Rumus Lama) = (CP Aktual + CP Tunggakan) / CT × 100%"}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-7",name:"field_dashboard_perma_31_7",icon:"pi-sliders-h",accent:"#334155",label:"PR Baru",value:`${(i.pr??0).toFixed(2)}%`,title:"PR (Rumus Baru) = (CP Aktual + CP Tunggakan) / (CT + CP Tunggakan) × 100%"}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-8",name:"field_dashboard_perma_31_8",icon:"pi-check-circle",accent:"#15803d",label:"CC Akt",value:z(i.cc_aktual),title:"CC Aktual — Perkara selesai sebelum/tepat jatuh tempo."}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-9",name:"field_dashboard_perma_31_9",icon:"pi-verified",accent:"#166534",label:"CC Tgk",value:z(i.cc_tunggakan),title:"CC Tunggakan — Perkara selesai setelah lewat jatuh tempo."}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-10",name:"field_dashboard_perma_31_10",icon:"pi-chart-bar",accent:"#475569",label:"CR Lama",value:`${(i.cr_lama??0).toFixed(2)}%`,title:"CR (Rumus Lama) = CC / (CT + CC) × 100% — formula modul Anev CT/CC."}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-11",name:"field_dashboard_perma_31_11",icon:"pi-bolt",accent:"#ca8a04",label:"CR Baru",value:`${(i.cr??0).toFixed(2)}%`,title:"CR (Rumus Baru) = (CC Aktual + CC Tunggakan) / (CT + CC Tunggakan) × 100%"}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-12",name:"field_dashboard_perma_31_12",icon:"pi-gauge",accent:"#991b1b",label:"Indeks",value:(0,t.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",gap:"0.42rem",whiteSpace:"nowrap"},children:[(0,t.jsx)("strong",{style:{fontSize:"1.2rem",lineHeight:1,fontWeight:850,color:"var(--cas-text-primary, #121316)"},children:(i.indeks??0).toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2})}),(0,t.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",padding:"0.2rem 0.46rem",borderRadius:"6px",background:["#b91c1c","#c2410c","#ca8a04","#16a34a","#15803d"][Math.max(0,Math.min(4,(i.level??1)-1))],color:"#fff",fontSize:"0.66rem",lineHeight:1,fontWeight:800,letterSpacing:"0.02em"},children:["Lv.",i.level??"-"]})]}),title:"Indeks Kinerja dan Level 1–5 dihitung dari CR (Rumus Baru)."})]})]}),(0,t.jsxs)("div",{className:"dash-section",style:{display:"flex",flexWrap:"wrap",gap:"1rem",alignItems:"stretch"},children:[(0,t.jsxs)("div",{className:"cms-card",style:{flex:"3 1 32rem",minWidth:0,margin:0,display:"flex",flexDirection:"column",justifyContent:"space-between"},children:[(0,t.jsx)(O,{id:"fld-dashboard-perma-31-13",name:"field_dashboard_perma_31_13",icon:(0,t.jsx)("i",{className:"pi pi-chart-line"}),title:"Profil Risiko Kejahatan",iconBg:"rgba(202, 138, 4, 0.14)",iconColor:"#b45309"}),(0,t.jsxs)("div",{
+})]}),dashView==="peta-kejahatan"?(0,t.jsx)(CasPetaKejahatanView,{dashboard:l,summary:i,kinerja:$,loading:J,from:ee,to:et,periodLabel:dashPeriodLabel,router:e,apiAuth:p.apiAuth,onSwitchToRingkasan:()=>switchDashView("ringkasan")}):dashView==="kalender-rawan"?(0,t.jsx)(CasKalenderRawanView,{apiAuth:p.apiAuth,router:e}):dashView==="radar-berita"?(0,t.jsx)(CasRadarDampakView,{apiAuth:p.apiAuth,router:e}):(0,t.jsxs)(t.Fragment,{children:[(0,t.jsx)(CasShareseSlider,{items:casFeed,loading:casFeedLoading,onOpenFeed:()=>e.push("/cms/sharese-feed"),onOpenPost:sp=>e.push(sp)}),(0,t.jsx)(CasRingkasanIntelStrip,{apiAuth:p.apiAuth,onOpenKalender:()=>switchDashView("kalender-rawan"),onOpenRadar:()=>switchDashView("radar-berita")}),eh?(0,t.jsxs)("div",{className:"cms-card",style:{marginTop:"1rem",display:"flex",alignItems:"flex-start",gap:"0.7rem"},children:[(0,t.jsx)("i",{className:"pi pi-info-circle",style:{color:"#f59e0b",marginTop:"0.15rem"}}),(0,t.jsxs)("div",{style:{color:"#64748b"},children:["Akun Anda ",(0,t.jsx)("strong",{children:"belum ditetapkan ke satker"}),". Hubungi admin untuk menetapkan lingkup satker agar data Ringkasan & Anev CT/CC muncul."]})]}):(0,t.jsxs)(t.Fragment,{children:[ef&&(0,t.jsxs)("div",{className:"cms-card",style:{marginTop:"1rem",display:"flex",alignItems:"flex-start",gap:"0.7rem",borderLeft:"4px solid #f59e0b"},children:[(0,t.jsx)("i",{className:"pi pi-info-circle",style:{color:"#f59e0b",marginTop:"0.15rem"}}),(0,t.jsxs)("div",{style:{color:"#64748b"},children:["Belum ada Laporan Polisi pada satker ",(0,t.jsx)("strong",{children:l?.scope_satker}),". Struktur data di bawah ditampilkan sebagai acuan — angka akan terisi begitu ada LP."]})]}),(0,t.jsxs)("div",{className:"dash-section cas-hero-section",children:[(0,t.jsxs)("div",{className:"dash-hero-grid",children:[(0,t.jsx)(D,{id:"fld-dashboard-perma-31-1",name:"field_dashboard_perma_31_1",code:"CT",label:"Crime Total",value:J?"…":z(i?.ct??0),color:"#b91c1c",bg:"rgba(185, 28, 28, 0.11)",icon:"pi-file-edit",note:"Total Laporan Polisi",title:"CT — Crime Total (Total Laporan Polisi sesuai Kinerja Perkara)"}),(0,t.jsx)(D,{id:"fld-dashboard-perma-31-2",name:"field_dashboard_perma_31_2",code:"CC",label:"Crime Clearance",value:J?"…":z((i?.cc_aktual??0)+(i?.cc_tunggakan??0)),color:"#15803d",bg:"rgba(21, 128, 61, 0.12)",icon:"pi-check-circle",note:"CC Aktual + Tunggakan",title:"CC — Crime Clearance (CC Aktual + CC Tunggakan)"}),(0,t.jsx)(D,{id:"fld-dashboard-perma-31-3",name:"field_dashboard_perma_31_3",code:"CR",label:"Clearance Rate",value:J?"…":`${(i?.cr??0).toFixed(2)}%`,color:"#b45309",bg:"rgba(202, 138, 4, 0.14)",icon:"pi-percentage",note:"Rasio Penyelesaian",title:"CR — Clearance Rate (Rumus Baru Kinerja Perkara)"})]})]}),i&&(0,t.jsxs)("div",{className:"dash-section cms-card dash-panel-clickable",onClick:()=>e.push("/cms/report/kinerja-perkara"),children:[(0,t.jsxs)("div",{className:"dash-panel-head",style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem"},children:[(0,t.jsxs)("div",{className:"dash-panel-head-left",children:[(0,t.jsx)("span",{className:"dash-icon-badge",style:{background:"rgba(185, 28, 28, 0.11)"},children:(0,t.jsx)(y.Gauge,{size:17,style:{color:"#b91c1c"}})}),(0,t.jsxs)("div",{style:{minWidth:0},children:[(0,t.jsxs)("div",{className:"dash-panel-title",style:{display:"flex",alignItems:"center",gap:"0.4rem",flexWrap:"wrap"},children:["Kinerja Perkara",(0,t.jsx)("span",{style:{fontSize:"0.66rem",fontWeight:800,padding:"0.1rem 0.5rem",borderRadius:6,background:i.scoped?"rgba(185, 28, 28, 0.08)":"#f0fdf4",color:i.scoped?"#b91c1c":"#15803d",border:`1px solid ${i.scoped?"#bfdbfe":"#bbf7d0"}`},title:i.scoped?"Data dibatasi hanya untuk satker Anda.":"Data mencakup seluruh satker (akses lihat-semua).",children:i.scoped?`Satker: ${abbrSatkerName(l?.scope_satker||"Anda",!1)}`:"Nasional"})]}),(0,t.jsxs)("div",{className:"dash-panel-sub",children:["Periode ",i.from||ee," s/d ",(()=>{let td=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta"}).format(new Date()),tv=i.to||et||td;return tv>td?td:tv})()]})]})]})]}),(0,t.jsxs)("div",{className:"dash-integrasi-grid cas-kp-bento-9",children:[(0,t.jsx)(A,{id:"fld-dashboard-perma-31-4",name:"field_dashboard_perma_31_4",icon:"pi-clock",accent:"#b91c1c",label:"CP Akt",value:z(i.cp_berjalan),title:"CP Aktual — Perkara masih diproses, belum lewat jatuh tempo."}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-5",name:"field_dashboard_perma_31_5",icon:"pi-exclamation-triangle",accent:"#ca8a04",label:"CP Tgk",value:z(i.cp_tunggakan),title:"CP Tunggakan — Perkara masih diproses, sudah lewat jatuh tempo."}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-6",name:"field_dashboard_perma_31_6",icon:"pi-history",accent:"#475569",label:"PR Lama",value:`${(i.pr_lama??0).toFixed(2)}%`,title:"PR (Rumus Lama) = (CP Aktual + CP Tunggakan) / CT × 100%"}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-7",name:"field_dashboard_perma_31_7",icon:"pi-sliders-h",accent:"#334155",label:"PR Baru",value:`${(i.pr??0).toFixed(2)}%`,title:"PR (Rumus Baru) = (CP Aktual + CP Tunggakan) / (CT + CP Tunggakan) × 100%"}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-8",name:"field_dashboard_perma_31_8",icon:"pi-check-circle",accent:"#15803d",label:"CC Akt",value:z(i.cc_aktual),title:"CC Aktual — Perkara selesai sebelum/tepat jatuh tempo."}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-9",name:"field_dashboard_perma_31_9",icon:"pi-verified",accent:"#166534",label:"CC Tgk",value:z(i.cc_tunggakan),title:"CC Tunggakan — Perkara selesai setelah lewat jatuh tempo."}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-10",name:"field_dashboard_perma_31_10",icon:"pi-chart-bar",accent:"#475569",label:"CR Lama",value:`${(i.cr_lama??0).toFixed(2)}%`,title:"CR (Rumus Lama) = CC / (CT + CC) × 100% — formula modul Anev CT/CC."}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-11",name:"field_dashboard_perma_31_11",icon:"pi-bolt",accent:"#ca8a04",label:"CR Baru",value:`${(i.cr??0).toFixed(2)}%`,title:"CR (Rumus Baru) = (CC Aktual + CC Tunggakan) / (CT + CC Tunggakan) × 100%"}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-12",name:"field_dashboard_perma_31_12",icon:"pi-gauge",accent:"#991b1b",label:"Indeks",value:(0,t.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",gap:"0.42rem",whiteSpace:"nowrap"},children:[(0,t.jsx)("strong",{style:{fontSize:"1.2rem",lineHeight:1,fontWeight:850,color:"var(--cas-text-primary, #121316)"},children:(i.indeks??0).toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2})}),(0,t.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",padding:"0.2rem 0.46rem",borderRadius:"6px",background:["#b91c1c","#c2410c","#ca8a04","#16a34a","#15803d"][Math.max(0,Math.min(4,(i.level??1)-1))],color:"#fff",fontSize:"0.66rem",lineHeight:1,fontWeight:800,letterSpacing:"0.02em"},children:["Lv.",i.level??"-"]})]}),title:"Indeks Kinerja dan Level 1–5 dihitung dari CR (Rumus Baru)."})]})]}),(0,t.jsxs)("div",{className:"dash-section",style:{display:"flex",flexWrap:"wrap",gap:"1rem",alignItems:"stretch"},children:[(0,t.jsxs)("div",{className:"cms-card",style:{flex:"3 1 32rem",minWidth:0,margin:0,display:"flex",flexDirection:"column",justifyContent:"space-between"},children:[(0,t.jsx)(O,{id:"fld-dashboard-perma-31-13",name:"field_dashboard_perma_31_13",icon:(0,t.jsx)("i",{className:"pi pi-chart-line"}),title:"Profil Risiko Kejahatan",iconBg:"rgba(202, 138, 4, 0.14)",iconColor:"#b45309"}),(0,t.jsxs)("div",{
 className:"dash-integrasi-grid cas-risiko-grid",
 children:[
 
