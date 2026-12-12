@@ -167,9 +167,17 @@ export class AuthController {
         const parser = new UAParserLib.UAParser(userAgent);
         const result: any = parser.getResult();
         result.clientIp = extractClientIp(req);
-        const data = await this.authService.TotpValidation(verify, result);
-
-        return res.sendSuccess(data);
+        try {
+            const data = await this.authService.TotpValidation(verify, result);
+            const payload: any = data?.access_token ? this.jwtService.decode(data.access_token) : null;
+            const outcome = data?.access_token ? 'SUCCESS' : data?.requires_otp ? 'PARTIAL_OTP' : 'SUCCESS';
+            void this.audit.log({ userId: payload?.id ? Number(payload.id) : undefined, userName: payload?.username || verify?.email, action: 'LOGIN_TOTP', entity: 'auth', meta: { email: verify?.email, outcome, ua: userAgent || null }, ip: extractClientIp(req), outcome: 'SUCCESS' });
+            return res.sendSuccess(data);
+        } catch (e: any) {
+            const message = e?.response?.errors ? JSON.stringify(e.response.errors) : e?.message || 'Verifikasi TOTP gagal';
+            void this.audit.log({ userName: verify?.email, action: 'LOGIN_TOTP', entity: 'auth', meta: { email: verify?.email, outcome: 'ERROR', message, ua: userAgent || null }, ip: extractClientIp(req), outcome: 'ERROR' });
+            throw e;
+        }
     }
 
     @Post('verify-pin')
@@ -177,7 +185,17 @@ export class AuthController {
         const parser = new UAParserLib.UAParser(userAgent);
         const result: any = parser.getResult();
         result.clientIp = extractClientIp(req);
-        return res.sendSuccess(await this.authService.verifyPin(dto, result));
+        try {
+            const data = await this.authService.verifyPin(dto, result);
+            const payload: any = data?.access_token ? this.jwtService.decode(data.access_token) : null;
+            const outcome = data?.access_token ? 'SUCCESS' : data?.requires_totp ? 'PARTIAL_TOTP' : data?.requires_otp ? 'PARTIAL_OTP' : 'SUCCESS';
+            void this.audit.log({ userId: payload?.id ? Number(payload.id) : undefined, userName: payload?.username || dto?.email, action: 'LOGIN_PIN', entity: 'auth', meta: { email: dto?.email, outcome, ua: userAgent || null }, ip: extractClientIp(req), outcome: 'SUCCESS' });
+            return res.sendSuccess(data);
+        } catch (e: any) {
+            const message = e?.response?.errors ? JSON.stringify(e.response.errors) : e?.message || 'Verifikasi PIN gagal';
+            void this.audit.log({ userName: dto?.email, action: 'LOGIN_PIN', entity: 'auth', meta: { email: dto?.email, outcome: 'ERROR', message, ua: userAgent || null }, ip: extractClientIp(req), outcome: 'ERROR' });
+            throw e;
+        }
     }
 
     @Post('received-invitation')

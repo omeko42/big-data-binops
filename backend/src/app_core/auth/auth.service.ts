@@ -295,6 +295,13 @@ export class AuthService {
         return payload;
     }
 
+    private verifyTotpCode(token: any, secret: string | null | undefined): boolean {
+        const clean = String(token || '').replace(/\s+/g, '').trim();
+        if (!clean || !secret) return false;
+        authenticator.options = { window: [4, 4] };
+        return authenticator.check(clean, secret);
+    }
+
     private validatePinFormat(pin: any, field = 'pin'): string {
         const value = String(pin || '').trim();
         if (!/^\d{6,8}$/.test(value)) {
@@ -468,11 +475,13 @@ export class AuthService {
 
         const requiresTotp = Boolean(user.totp || user.two_factor_required);
         const requiresPin = Boolean(user.pin_required && user.security_pin_hash);
+        const hasEmailOtp = Boolean((user as any).email_otp_required && this.resolveUserEmails(user).target) || (await this.systemSetting.isLoginOtpRequired());
         if (requiresPin) {
             return {
                 requires_otp: false,
                 requires_totp: requiresTotp,
                 requires_pin: true,
+                has_email_otp: hasEmailOtp,
                 totp_secret: user.totp_secret ? true : false,
                 access_token: '',
                 refresh_token: ''
@@ -484,6 +493,7 @@ export class AuthService {
                 requires_otp: false,
                 requires_totp: true,
                 requires_pin: false,
+                has_email_otp: hasEmailOtp,
                 totp_secret: user.totp_secret ? true : false,
                 access_token: '',
                 refresh_token: ''
@@ -569,10 +579,12 @@ export class AuthService {
 
         const requiresTotp = Boolean(user.totp || user.two_factor_required);
         if (requiresTotp) {
+            const hasEmailOtp = Boolean((user as any).email_otp_required && this.resolveUserEmails(user).target) || (await this.systemSetting.isLoginOtpRequired());
             return {
                 requires_otp: false,
                 requires_totp: true,
                 requires_pin: false,
+                has_email_otp: hasEmailOtp,
                 pin_session_id: this.encryptSecurityPayload({
                     action: 'pin_verified',
                     user_id: Number(user.id),
@@ -1154,8 +1166,7 @@ export class AuthService {
                 errors: { totp_token: ['Masukkan 6 digit kode authenticator'] }
             });
         }
-        authenticator.options = { window: [4, 4] };
-        const isValid = authenticator.check(String(verifyTotp.totp_token).trim(), user.totp_secret);
+        const isValid = this.verifyTotpCode(verifyTotp.totp_token, user.totp_secret);
         if (!isValid) {
             throw new BadRequestException({
                 message: 'Kode authenticator salah atau telah kedaluwarsa',
@@ -1545,7 +1556,7 @@ export class AuthService {
                 });
             }
 
-            if (!dto?.totp_token || !authenticator.check(String(dto.totp_token).trim(), setupPayload.secret)) {
+            if (!dto?.totp_token || !this.verifyTotpCode(dto.totp_token, setupPayload.secret)) {
                 throw new BadRequestException({
                     errors: { totp_token: ['Kode authenticator (6 digit) tidak valid atau salah'] }
                 });
@@ -1562,7 +1573,7 @@ export class AuthService {
 
         // Disable TOTP: allow verification with TOTP token, Password, or PIN
         let verified = false;
-        if (dto?.totp_token && user.totp_secret && authenticator.check(String(dto.totp_token).trim(), user.totp_secret)) {
+        if (dto?.totp_token && user.totp_secret && this.verifyTotpCode(dto.totp_token, user.totp_secret)) {
             verified = true;
         } else if (dto?.password && user.password && (await bcrypt.compare(String(dto.password), String(user.password)))) {
             verified = true;
@@ -1608,7 +1619,7 @@ export class AuthService {
             let verified = false;
             if (dto?.password && user.password && (await bcrypt.compare(String(dto.password), String(user.password)))) {
                 verified = true;
-            } else if (dto?.totp_token && user.totp_secret && authenticator.check(String(dto.totp_token).trim(), user.totp_secret)) {
+            } else if (dto?.totp_token && user.totp_secret && this.verifyTotpCode(dto.totp_token, user.totp_secret)) {
                 verified = true;
             } else if (dto?.pin && user.security_pin_hash && (await bcrypt.compare(String(dto.pin), String(user.security_pin_hash)))) {
                 verified = true;
@@ -1683,7 +1694,7 @@ export class AuthService {
                 verified = true;
             } else if (dto?.pin && user.security_pin_hash && (await bcrypt.compare(String(dto.pin), String(user.security_pin_hash)))) {
                 verified = true;
-            } else if (dto?.totp_token && user.totp_secret && authenticator.check(String(dto.totp_token).trim(), user.totp_secret)) {
+            } else if (dto?.totp_token && user.totp_secret && this.verifyTotpCode(dto.totp_token, user.totp_secret)) {
                 verified = true;
             } else if (dto?.otp_id && dto?.otp_token) {
                 await this.validateSecurityOtp(user, action, dto.otp_id, dto.otp_token);
@@ -1989,7 +2000,7 @@ export class AuthService {
             if (!user.totp_secret) {
                 throw new BadRequestException({ errors: { totp_token: ['Authenticator App (TOTP) belum aktif pada akun ini.'] } });
             }
-            const okTotp = authenticator.verify({ token: totpToken, secret: user.totp_secret });
+            const okTotp = this.verifyTotpCode(totpToken, user.totp_secret);
             if (!okTotp) {
                 throw new BadRequestException({ errors: { totp_token: ['Kode Authenticator (TOTP) salah atau kedaluwarsa.'] } });
             }
@@ -2171,7 +2182,7 @@ export class AuthService {
             if (!admin.totp_secret) {
                 throw new BadRequestException({ errors: { totp_token: ['Authenticator App (TOTP) belum aktif pada akun Superadmin Anda.'] } });
             }
-            const okTotp = authenticator.verify({ token: totpToken, secret: admin.totp_secret });
+            const okTotp = this.verifyTotpCode(totpToken, admin.totp_secret);
             if (!okTotp) {
                 this.recordOverrideFailure(adminId);
                 throw new BadRequestException({ errors: { totp_token: ['Kode Authenticator (TOTP) salah atau kedaluwarsa.'] } });
@@ -2465,8 +2476,7 @@ export class AuthService {
         }
         else if (userEntity.totp_secret) {
             try {
-                const otplib = require('otplib');
-                if (otplib.authenticator.check(inputCode, userEntity.totp_secret)) {
+                if (this.verifyTotpCode(inputCode, userEntity.totp_secret)) {
                     verified = true;
                 }
             } catch(_e) {}
