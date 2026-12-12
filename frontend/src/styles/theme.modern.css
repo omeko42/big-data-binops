@@ -14878,3 +14878,392 @@ body,
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   CAS DASHBOARD COMPACT SHARESE AUTO-SLIDER — 2026-12-13
+   Single-slide compact focus (~115px height, saves ~70% vertical space)
+   Auto-slide 6s · Hover/Focus/Touch Pause · Swipe · Light & Dark · Zero CLS
+   ========================================================================== */
+.cas-sharese-slider {
+  margin-top: 0.85rem;
+  padding: 0.78rem 1rem 0.68rem;
+  border-radius: 14px;
+  border: 1px solid var(--cas-border, rgba(148, 163, 184, 0.24));
+  background: var(--cas-bg-card, #ffffff);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  position: relative;
+}
+
+.cas-sharese-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.52rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--cas-border, rgba(148, 163, 184, 0.18));
+  min-width: 0;
+}
+
+.cas-sharese-slider-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.cas-sharese-slider-title {
+  font-weight: 800;
+  font-size: 0.88rem;
+  color: var(--cas-text-primary, #0f172a);
+  letter-spacing: -0.01em;
+}
+
+.cas-sharese-slider-badge {
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 0.12rem 0.46rem;
+  border-radius: 6px;
+  background: rgba(202, 138, 4, 0.14);
+  color: #a16207;
+  border: 1px solid rgba(202, 138, 4, 0.28);
+  white-space: nowrap;
+}
+
+.cas-sharese-slider-counter {
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--cas-text-muted, #64748b);
+  white-space: nowrap;
+}
+
+.cas-sharese-slider-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  flex-shrink: 0;
+}
+
+.cas-sharese-ctrl-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  padding: 0.14rem;
+  border-radius: 8px;
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.cas-sharese-ctrl-btn {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cas-text-secondary, #475569);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cas-sharese-ctrl-btn:hover {
+  background: rgba(185, 28, 28, 0.12);
+  color: #b91c1c;
+}
+
+.cas-sharese-ctrl-btn:focus-visible {
+  outline: 2px solid #b91c1c;
+  outline-offset: 1px;
+}
+
+.cas-sharese-open-btn {
+  background: transparent;
+  border: none;
+  color: #b45309;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.25rem 0.42rem;
+  border-radius: 7px;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cas-sharese-open-btn:hover {
+  background: rgba(202, 138, 4, 0.12);
+  color: #92400e;
+}
+
+.cas-sharese-viewport {
+  width: 100%;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.cas-sharese-track {
+  display: flex;
+  width: 100%;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.cas-sharese-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.34rem;
+  padding: 0.5rem 0.68rem;
+  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.06);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.cas-sharese-slide:hover {
+  background: rgba(185, 28, 28, 0.045);
+  border-color: rgba(185, 28, 28, 0.24);
+}
+
+.cas-sharese-slide.is-official {
+  background: rgba(202, 138, 4, 0.07);
+  border-color: rgba(202, 138, 4, 0.34);
+  border-left: 3px solid #ca8a04;
+}
+
+.cas-sharese-slide.is-official:hover {
+  background: rgba(202, 138, 4, 0.12);
+}
+
+.cas-sharese-slide-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.cas-sharese-author-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.cas-sharese-callsign {
+  font-weight: 800;
+  font-size: 0.8rem;
+  color: #b45309;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cas-sharese-satker {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.06rem 0.42rem;
+  border-radius: 5px;
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--cas-text-secondary, #475569);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.cas-sharese-jukrah-pill {
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 0.08rem 0.42rem;
+  border-radius: 5px;
+  background: rgba(202, 138, 4, 0.16);
+  color: #92400e;
+  border: 1px solid rgba(202, 138, 4, 0.35);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cas-sharese-meta-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  flex-shrink: 0;
+  color: var(--cas-text-muted, #64748b);
+  font-size: 0.71rem;
+  font-weight: 600;
+}
+
+.cas-sharese-body {
+  font-size: 0.82rem;
+  line-height: 1.42;
+  color: var(--cas-text-primary, #1e293b);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  min-height: 1.42em;
+}
+
+.cas-sharese-repost-tag {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 0.38rem;
+  padding: 0.04rem 0.38rem;
+  border-radius: 4px;
+  background: rgba(202, 138, 4, 0.13);
+  border: 1px solid rgba(202, 138, 4, 0.3);
+  color: #a16207;
+  font-size: 0.66rem;
+  font-weight: 800;
+  vertical-align: middle;
+}
+
+.cas-sharese-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 0.46rem;
+}
+
+.cas-sharese-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  flex-shrink: 0;
+}
+
+.cas-sharese-dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.45);
+  cursor: pointer;
+  transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+}
+
+.cas-sharese-dot.is-active {
+  width: 20px;
+  background: #b91c1c;
+}
+
+.cas-sharese-progress-track {
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  overflow: hidden;
+}
+
+@keyframes casShareseProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.cas-sharese-progress-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #b91c1c 0%, #ca8a04 100%);
+  animation: casShareseProgress 6s linear forwards;
+}
+
+.cas-sharese-progress-fill.is-paused {
+  animation-play-state: paused !important;
+}
+
+[data-theme="dark"] .cas-sharese-slider {
+  background: var(--cas-bg-card, #181a20);
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.22);
+}
+
+[data-theme="dark"] .cas-sharese-slider-head {
+  border-bottom-color: rgba(255, 255, 255, 0.07);
+}
+
+[data-theme="dark"] .cas-sharese-slider-badge {
+  color: #facc15;
+  background: rgba(234, 179, 8, 0.14);
+}
+
+[data-theme="dark"] .cas-sharese-open-btn,
+[data-theme="dark"] .cas-sharese-callsign {
+  color: #facc15;
+}
+
+[data-theme="dark"] .cas-sharese-jukrah-pill {
+  color: #fde047;
+  background: rgba(234, 179, 8, 0.16);
+}
+
+[data-theme="dark"] .cas-sharese-repost-tag {
+  color: #facc15;
+}
+
+[data-theme="dark"] .cas-sharese-slide {
+  background: rgba(255, 255, 255, 0.025);
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+[data-theme="dark"] .cas-sharese-slide:hover {
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+[data-theme="dark"] .cas-sharese-ctrl-group {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .cas-sharese-ctrl-btn {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .cas-sharese-ctrl-btn:hover {
+  background: rgba(220, 38, 38, 0.22);
+  color: #fca5a5;
+}
+
+@media (max-width: 560px) {
+  .cas-sharese-slider {
+    padding: 0.68rem 0.78rem 0.58rem;
+  }
+  .cas-sharese-slider-badge {
+    display: none;
+  }
+  .cas-sharese-jukrah-pill {
+    display: none;
+  }
+  .cas-sharese-open-btn {
+    font-size: 0.72rem;
+    padding: 0.2rem 0.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cas-sharese-track {
+    transition: none !important;
+  }
+  .cas-sharese-progress-fill {
+    animation: none !important;
+    transform: scaleX(1) !important;
+  }
+}

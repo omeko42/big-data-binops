@@ -8701,6 +8701,315 @@ function CasPetaKejahatanView({
     ]
   });
 }
+const CasShareseSlider = (0, a.memo)(function CasShareseSlider({ items, loading, onOpenFeed, onOpenPost }) {
+  const ordered = (0, a.useMemo)(() => {
+    const arr = Array.isArray(items) ? items.slice(0, 6) : [];
+    return arr.sort((x, y) => {
+      const tx = x?.created_at ? new Date(x.created_at).getTime() : 0;
+      const ty = y?.created_at ? new Date(y.created_at).getTime() : 0;
+      return ty - tx;
+    });
+  }, [items]);
+
+  const total = ordered.length;
+  const [idx, setIdx] = (0, a.useState)(0);
+  const [paused, setPaused] = (0, a.useState)(() => {
+    try {
+      return typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch {
+      return false;
+    }
+  });
+  const [hoverPause, setHoverPause] = (0, a.useState)(false);
+  const touchRef = (0, a.useRef)({ x: 0, y: 0, active: false, swiped: false });
+
+  (0, a.useEffect)(() => {
+    if (idx >= total && total > 0) setIdx(0);
+  }, [idx, total]);
+
+  const isHeld = paused || hoverPause || total <= 1;
+
+  (0, a.useEffect)(() => {
+    if (isHeld) return;
+    const timer = setInterval(() => {
+      setIdx(cur => (cur + 1) % total);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [isHeld, total]);
+
+  const goPrev = () => { if (total > 1) setIdx(cur => (cur - 1 + total) % total); };
+  const goNext = () => { if (total > 1) setIdx(cur => (cur + 1) % total); };
+
+  const formatCallsign = (item) => {
+    let idStr = String(item.author_id || "");
+    let c = String(item.author_callsign || "").trim().replace(/^@/, "");
+    let invalid = ["personil", "null", "undefined", "admin", "user", "none", "-", "anak_serse"];
+    let u = String(item.author_username || "").trim().replace(/^@/, "");
+    if (c && !invalid.includes(c.toLowerCase()) && !c.startsWith("user_") && !/^\d{6,10}$/.test(c)) return "@" + c;
+    if (u && !invalid.includes(u.toLowerCase()) && !u.startsWith("user_") && !/^\d{6,10}$/.test(u)) return "@" + u;
+    let h = String(item.author_handle || "").trim().replace(/^@/, "");
+    if (h && !invalid.includes(h.toLowerCase()) && !h.startsWith("user_") && !/^\d{6,10}$/.test(h)) return "@" + h;
+    let nm = String(item.author_name || "").trim();
+    if (nm && !invalid.includes(nm.toLowerCase())) {
+      let ranks = ["jenderal","komjen","irjen","brigjen","kombes","akbp","kompol","akp","iptu","ipda","aiptu","aipda","bripka","brigpol","brigadir","briptu","bripda","pol","pns","pembina","penata","pengatur","dr","drs","dra","ir","h","hj"];
+      let words = nm.split(",")[0].trim().toLowerCase().replace(/[^a-z0-9\s]+/g, " ").split(/\s+/).filter(w => w && !ranks.includes(w));
+      let cleanNm = words.slice(0, 2).join(".");
+      if (cleanNm.length >= 2) return "@" + cleanNm;
+    }
+    if (u && !invalid.includes(u.toLowerCase()) && !u.startsWith("user_")) return "@" + u;
+    if (c && !invalid.includes(c.toLowerCase()) && !c.startsWith("user_")) return "@" + c;
+    let seed = idStr || "polri", num = 0;
+    for (let i = 0; i < seed.length; i++) num = (num * 31 + seed.charCodeAt(i)) % 100000;
+    return "@user_" + (idStr || "0") + Math.abs((num * 9301 + 49297) % 65536).toString(16).padStart(4, "0");
+  };
+
+  return (0, t.jsxs)("section", {
+    className: "cms-card cas-sharese-slider",
+    "aria-label": "Sorotan Sharese Terkini",
+    onMouseEnter: () => setHoverPause(true),
+    onMouseLeave: () => setHoverPause(false),
+    onFocusCapture: () => setHoverPause(true),
+    onBlurCapture: (ev) => {
+      if (!ev.currentTarget.contains(ev.relatedTarget)) setHoverPause(false);
+    },
+    children: [
+      (0, t.jsxs)("div", {
+        className: "cas-sharese-slider-head",
+        children: [
+          (0, t.jsxs)("div", {
+            className: "cas-sharese-slider-title-wrap",
+            children: [
+              (0, t.jsx)("i", { className: "pi pi-bolt", style: { fontSize: "0.9rem", color: "#b91c1c" }, "aria-hidden": "true" }),
+              (0, t.jsx)("span", { className: "cas-sharese-slider-title", children: "Sharese" }),
+              (0, t.jsx)("span", { className: "cas-sharese-slider-badge", children: "Terkini" }),
+              total > 1 && (0, t.jsx)("span", { className: "cas-sharese-slider-counter", children: `${idx + 1}/${total}` })
+            ]
+          }),
+          (0, t.jsxs)("div", {
+            className: "cas-sharese-slider-actions",
+            children: [
+              total > 1 && (0, t.jsxs)("div", {
+                className: "cas-sharese-ctrl-group",
+                role: "group",
+                "aria-label": "Kontrol slide Sharese",
+                children: [
+                  (0, t.jsx)("button", {
+                    type: "button",
+                    className: "cas-sharese-ctrl-btn",
+                    onClick: goPrev,
+                    "aria-label": "Slide sebelumnya",
+                    title: "Sebelumnya",
+                    children: (0, t.jsx)("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round", children: (0, t.jsx)("path", { d: "m15 18-6-6 6-6" }) })
+                  }),
+                  (0, t.jsx)("button", {
+                    type: "button",
+                    className: "cas-sharese-ctrl-btn",
+                    onClick: () => setPaused(p => !p),
+                    "aria-label": paused ? "Lanjutkan slide otomatis" : "Jeda slide otomatis",
+                    "aria-pressed": paused,
+                    title: paused ? "Lanjutkan otomatis" : "Jeda otomatis",
+                    children: paused
+                      ? (0, t.jsx)("svg", { width: 13, height: 13, viewBox: "0 0 24 24", fill: "currentColor", children: (0, t.jsx)("polygon", { points: "6,4 20,12 6,20" }) })
+                      : (0, t.jsxs)("svg", { width: 13, height: 13, viewBox: "0 0 24 24", fill: "currentColor", children: [(0, t.jsx)("rect", { x: 6, y: 4, width: 4, height: 16, rx: 1 }), (0, t.jsx)("rect", { x: 14, y: 4, width: 4, height: 16, rx: 1 })] })
+                  }),
+                  (0, t.jsx)("button", {
+                    type: "button",
+                    className: "cas-sharese-ctrl-btn",
+                    onClick: goNext,
+                    "aria-label": "Slide berikutnya",
+                    title: "Berikutnya",
+                    children: (0, t.jsx)("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round", children: (0, t.jsx)("path", { d: "m9 18 6-6-6-6" }) })
+                  })
+                ]
+              }),
+              (0, t.jsx)("button", {
+                type: "button",
+                className: "cas-sharese-open-btn",
+                onClick: onOpenFeed,
+                children: "Buka Feed ➔"
+              })
+            ]
+          })
+        ]
+      }),
+      loading ? (
+        (0, t.jsxs)("div", {
+          style: { display: "flex", alignItems: "center", gap: "0.7rem", padding: "0.52rem 0.65rem", borderRadius: "10px", background: "rgba(148,163,184,0.06)" },
+          children: [
+            (0, t.jsx)("div", { className: "cas-skeleton-shimmer", style: { width: "28px", height: "28px", borderRadius: "50%", flexShrink: 0 } }),
+            (0, t.jsxs)("div", {
+              style: { flex: 1, display: "flex", flexDirection: "column", gap: "0.38rem" },
+              children: [
+                (0, t.jsx)("div", { className: "cas-skeleton-shimmer", style: { width: "42%", height: "11px", borderRadius: "4px" } }),
+                (0, t.jsx)("div", { className: "cas-skeleton-shimmer", style: { width: "86%", height: "12px", borderRadius: "4px" } })
+              ]
+            })
+          ]
+        })
+      ) : total === 0 ? (
+        (0, t.jsxs)("div", {
+          style: { padding: "0.6rem", textAlign: "center", color: "var(--cas-text-muted, #64748b)", fontSize: "0.8rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" },
+          children: [
+            (0, t.jsx)("span", { children: "Belum ada informasi baru di Sharese." }),
+            (0, t.jsx)("button", {
+              type: "button",
+              onClick: onOpenFeed,
+              style: { background: "transparent", border: "none", color: "#ca8a04", fontWeight: 700, cursor: "pointer", textDecoration: "underline", fontSize: "0.8rem" },
+              children: "Buat Postingan"
+            })
+          ]
+        })
+      ) : (
+        (0, t.jsxs)(t.Fragment, {
+          children: [
+            (0, t.jsx)("div", {
+              className: "cas-sharese-viewport",
+              onTouchStart: (ev) => {
+                if (!ev.touches?.[0]) return;
+                setHoverPause(true);
+                touchRef.current = { x: ev.touches[0].clientX, y: ev.touches[0].clientY, active: true };
+              },
+              onTouchEnd: (ev) => {
+                setHoverPause(false);
+                if (!touchRef.current.active || !ev.changedTouches?.[0]) return;
+                const dx = ev.changedTouches[0].clientX - touchRef.current.x;
+                const dy = ev.changedTouches[0].clientY - touchRef.current.y;
+                touchRef.current.active = false;
+                if (Math.abs(dx) >= 38 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                  touchRef.current.swiped = true;
+                  setTimeout(() => { touchRef.current.swiped = false; }, 280);
+                  if (dx < 0) goNext(); else goPrev();
+                }
+              },
+              children: (0, t.jsx)("div", {
+                className: "cas-sharese-track",
+                style: { transform: `translate3d(-${idx * 100}%, 0, 0)` },
+                children: ordered.map(item => {
+                  let isUserOne = String(item.author_id) === "1";
+                  let roleStr = String(item.author_role || "").toLowerCase();
+                  let isSuper = isUserOne || roleStr === "superadmin";
+                  let callsign = formatCallsign(item);
+                  let bColor = isSuper ? "#f59e0b" : ((roleStr === "admin_binops" || roleStr === "binops" || roleStr === "admin binops" || roleStr === "admin") ? "#10b981" : ((roleStr === "operator" || roleStr === "viewer") ? "#0095f6" : "transparent"));
+                  let bTitle = isSuper ? "Superadmin Terverifikasi" : ((roleStr === "admin_binops" || roleStr === "binops" || roleStr === "admin binops") ? "Admin Binops Terverifikasi" : (roleStr === "operator" ? "Operator Satker Terverifikasi" : "Personel Terverifikasi"));
+                  let rawSat = String(item.author_satker || item.satker_name || item.satker || item.satker_singkat || item.satker_nama || "").trim();
+                  let rawSatLow = rawSat.toLowerCase();
+                  let satker = (isSuper || isUserOne || rawSatLow === "bareskrim polri" || rawSatLow === "badan reserse kriminal polri" || rawSatLow === "robinopsnal bareskrim polri" || rawSatLow === "mabes bareskrim" || (isSuper && rawSatLow === "polri"))
+                    ? "Robinopsnal Bareskrim Polri"
+                    : (rawSat ? abbrSatkerName(rawSat, false) : "Polri");
+                  let isOfficial = Boolean(item.is_official_jukrah);
+                  let ackCount = Number(item.acknowledged_count || 0);
+                  let sharePath = String(item.share_url || (item.share_hash ? `/cms/sharese-feed?share=${item.share_hash}` : `/cms/sharese-feed?post=${item.id}`)).replace(/^\/cms\/broadcaster/, "/cms/sharese-feed");
+                  let timeStr = item.created_at ? new Date(item.created_at).toLocaleDateString("id-ID", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }) : "Baru saja";
+                  let hasRepost = Boolean(item.parent_post_id || item.parent_post);
+                  let pPost = item.parent_post || {};
+                  let rawPH = String(pPost.author_handle || pPost.author_callsign || pPost.author_username || "").trim();
+                  let pHandle = rawPH ? ("@" + rawPH.replace(/^@+/, "")) : "@personil";
+                  let pContent = String(pPost.content || pPost.title || "").trim();
+                  let ownContent = String(item.content || item.title || "").trim();
+                  let bodyText = ownContent
+                    ? (hasRepost && pContent ? `${ownContent} — "${pContent}"` : ownContent)
+                    : (hasRepost ? (pContent ? `"${pContent}"` : `Postingan dari ${pHandle}`) : "-");
+
+                  return (0, t.jsxs)("article", {
+                    key: item.id,
+                    className: isOfficial ? "cas-sharese-slide is-official" : "cas-sharese-slide",
+                    onClick: () => { if (touchRef.current.swiped) return; onOpenPost(sharePath); },
+                    title: "Klik untuk membuka postingan di Sharese",
+                    children: [
+                      (0, t.jsxs)("div", {
+                        className: "cas-sharese-slide-top",
+                        children: [
+                          (0, t.jsxs)("div", {
+                            className: "cas-sharese-author-row",
+                            children: [
+                              (0, t.jsx)("span", { className: "cas-sharese-callsign", children: callsign }),
+                              (0, t.jsx)("span", {
+                                title: bTitle,
+                                style: { display: "inline-flex", alignItems: "center", flexShrink: 0, lineHeight: 1 },
+                                children: (0, t.jsxs)("svg", {
+                                  viewBox: "0 0 24 24", width: 14, height: 14, "aria-hidden": "true",
+                                  children: [
+                                    (0, t.jsx)("path", { d: "M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z", fill: bColor }),
+                                    (0, t.jsx)("path", { d: "M9.5 12.5l2 2 4.5-4.5", stroke: "#ffffff", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round", fill: "none" })
+                                  ]
+                                })
+                              }),
+                              (0, t.jsx)("span", { className: "cas-sharese-satker", children: satker }),
+                              isOfficial && (0, t.jsx)("span", {
+                                className: "cas-sharese-jukrah-pill",
+                                children: ackCount > 0 ? `JUKRAH RESMI · ${ackCount} konfirmasi` : "JUKRAH RESMI"
+                              })
+                            ]
+                          }),
+                          (0, t.jsxs)("div", {
+                            className: "cas-sharese-meta-row",
+                            children: [
+                              Boolean(item.total_reactions > 0) && (0, t.jsx)("span", { style: { color: "#ca8a04", fontWeight: 800 }, children: `♥ ${item.total_reactions}` }),
+                              (0, t.jsx)("span", { style: { whiteSpace: "nowrap" }, children: timeStr }),
+                              (0, t.jsx)("button", {
+                                type: "button",
+                                "aria-label": "Salin tautan postingan",
+                                title: "Salin tautan Sharese",
+                                onClick: ev => {
+                                  ev.stopPropagation();
+                                  let fullUrl = (typeof window !== "undefined" ? window.location.origin : "") + sharePath;
+                                  navigator.clipboard?.writeText(fullUrl);
+                                  let btn = ev.currentTarget;
+                                  let orig = btn.innerHTML;
+                                  btn.innerHTML = '<span style="color:#16a34a;font-size:0.72rem;font-weight:800">✓</span>';
+                                  setTimeout(() => { if (btn) btn.innerHTML = orig; }, 1600);
+                                },
+                                style: { background: "transparent", border: "none", color: "#dc2626", padding: "0.15rem", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "4px" },
+                                children: (0, t.jsxs)("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.3, strokeLinecap: "round", strokeLinejoin: "round", children: [(0, t.jsx)("path", { d: "m15 17 5-5-5-5" }), (0, t.jsx)("path", { d: "M4 18v-2a4 4 0 0 1 4-4h12" })] })
+                              })
+                            ]
+                          })
+                        ]
+                      }),
+                      (0, t.jsxs)("div", {
+                        className: "cas-sharese-body",
+                        children: [
+                          hasRepost && (0, t.jsxs)("span", { className: "cas-sharese-repost-tag", children: ["Repost ", pHandle] }),
+                          bodyText
+                        ]
+                      })
+                    ]
+                  });
+                })
+              })
+            }),
+            total > 1 && (0, t.jsxs)("div", {
+              className: "cas-sharese-footer",
+              children: [
+                (0, t.jsx)("div", {
+                  className: "cas-sharese-dots",
+                  role: "tablist",
+                  "aria-label": "Pilih slide Sharese",
+                  children: ordered.map((it, sIdx) => (0, t.jsx)("button", {
+                    key: it.id || sIdx,
+                    type: "button",
+                    role: "tab",
+                    "aria-selected": sIdx === idx,
+                    "aria-label": `Slide ${sIdx + 1} dari ${total}`,
+                    className: sIdx === idx ? "cas-sharese-dot is-active" : "cas-sharese-dot",
+                    onClick: () => setIdx(sIdx)
+                  }))
+                }),
+                (0, t.jsx)("div", {
+                  className: "cas-sharese-progress-track",
+                  "aria-hidden": "true",
+                  children: (0, t.jsx)("div", {
+                    className: isHeld ? "cas-sharese-progress-fill is-paused" : "cas-sharese-progress-fill"
+                  }, `${idx}-${total}`)
+                })
+              ]
+            })
+          ]
+        })
+      )
+    ]
+  });
+});
 e.s(["default",0,function(){let e=(0,v.useRouter)(),[r,n]=(0,a.useState)(null),[l,s]=(0,a.useState)(null),[i,o]=(0,a.useState)(null),[u,x]=(0,a.useState)([]),[k,W]=(0,a.useState)([]),[B,H]=(0,a.useState)([]),[dpoRows,setDpoRows]=(0,a.useState)([]),[casFeed,setCasFeed]=(0,a.useState)([]),[casFeedLoading,setCasFeedLoading]=(0,a.useState)(!0),[pihakJenis,setPihakJenis]=(0,a.useState)("ALL"),[pihakLoading,setPihakLoading]=(0,a.useState)(!1),[$,U]=(0,a.useState)([]),[F,K]=(0,a.useState)("ct_cc"),[J,V]=(0,a.useState)(!0),[Y,X]=(0,a.useState)("custom"),[q,G]=(0,a.useState)(()=>{let e=new Date;return N(new Date(e.getFullYear(),0,1))}),[Z,Q]=(0,a.useState)(()=>{let e=new Date,td=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta"}).format(e),eoy=N(new Date(e.getFullYear(),11,31));return td<eoy?td:eoy}),[appliedCustomFrom,setAppliedCustomFrom]=(0,a.useState)(q),[appliedCustomTo,setAppliedCustomTo]=(0,a.useState)(Z),[kejTab,setKejTab]=(0,a.useState)("semua"),[dashWelcomeOpen,setDashWelcomeOpen]=(0,a.useState)(!1),[dashKinerjaCompact,setDashKinerjaCompact]=(0,a.useState)(!1),[dashShowAllStatNums,setDashShowAllStatNums]=(0,a.useState)(!0),[dashStatTip,setDashStatTip]=(0,a.useState)(null),{from:ee,to:et}=(0,a.useMemo)(()=>(function(e,t,a){let r=new Date,n=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta"}).format(r),l=r.getFullYear();if("semua"===e)return{from:"2000-01-01",to:n};if("custom"===e){let f=t||n,toVal=a||n;return{from:f,to:toVal>n?n:toVal}}if("hari"===e)return{from:n,to:n};if("minggu"===e){let e=r.getDay()||7,t=new Date(l,r.getMonth(),r.getDate()-(e-1)),a=new Date(l,r.getMonth(),r.getDate()-(e-1)+6),na=N(a);return{from:N(t),to:na>n?n:na}}if("bulan"===e){let e=new Date(l,r.getMonth(),1),t=new Date(l,r.getMonth()+1,0),nt=N(t);return{from:N(e),to:nt>n?n:nt}}if("triwulan"===e){let e=3*Math.floor(r.getMonth()/3),t=new Date(l,e,1),a=new Date(l,e+3,0),na=N(a);return{from:N(t),to:na>n?n:na}}if("semester"===e){let e=6>r.getMonth()?0:6,t=new Date(l,e,1),a=new Date(l,e+6,0),na=N(a);return{from:N(t),to:na>n?n:na}}let eoy=`${l}-12-31`;return{from:`${l}-01-01`,to:eoy>n?n:eoy}})(Y,appliedCustomFrom,appliedCustomTo),[Y,appliedCustomFrom,appliedCustomTo]),[dashPeriodOpen,setDashPeriodOpen]=(0,a.useState)(!1),
 [dashPeriodMode,setDashPeriodMode]=(0,a.useState)("year"),
 [dashPeriodMonth,setDashPeriodMonth]=(0,a.useState)(()=>{
@@ -9175,7 +9484,7 @@ ei=(0,a.useCallback)(async()=>{
           return rows.filter(x=>{let k=String((x.raw_nik&&x.raw_nik!=="KORPORASI"?x.raw_nik:"")||(x.nik&&x.nik!=="KORPORASI"?x.nik:"")||x.nama||"").trim().toUpperCase();if(!k||_s.has(k))return!1;_s.add(k);return!0}).slice(0,5);
         }).catch(()=>staleCached?.dpo||[]),
         el(ee,et).then(rows=>Array.isArray(rows)?rows:[]).catch(()=>staleCached?.kinerja||[]),
-        p.apiAuth.get("/bdb/jukrah/feed",{params:{limit:5}}).then(r=>{let items=Array.isArray(r?.data?.data)?r.data.data.slice(0,5):[];if(e===es.current){setCasFeed(items);setCasFeedLoading(!1);}return items;}).catch(()=>{let fb=staleCached?.feed||[];if(e===es.current){setCasFeed(fb);setCasFeedLoading(!1);}return fb;})
+        p.apiAuth.get("/bdb/jukrah/feed",{params:{limit:6}}).then(r=>{let items=Array.isArray(r?.data?.data)?r.data.data.slice(0,6):[];if(e===es.current){setCasFeed(items);setCasFeedLoading(!1);}return items;}).catch(()=>{let fb=staleCached?.feed||[];if(e===es.current){setCasFeed(fb);setCasFeedLoading(!1);}return fb;})
       ]).then(([dashboard,summary,menonjol,atensi,operasi,dpo,kinerja,feed])=>({
         dashboard,
         summary,
@@ -9545,284 +9854,7 @@ children:[
     ]
   })
 ]
-})]}),dashView==="peta-kejahatan"?(0,t.jsx)(CasPetaKejahatanView,{dashboard:l,summary:i,kinerja:$,loading:J,from:ee,to:et,periodLabel:dashPeriodLabel,router:e,apiAuth:p.apiAuth,onSwitchToRingkasan:()=>switchDashView("ringkasan")}):(0,t.jsxs)(t.Fragment,{children:[(0,t.jsxs)("div",{
-  className:"cms-card",
-  style:{
-    marginTop:"1rem",
-    padding:"1rem 1.15rem",
-    borderRadius:"12px",
-    border:"1px solid var(--cas-border, rgba(255,255,255,0.1))",
-    background:"var(--cas-bg-card, #191b20)",
-    boxShadow:"0 2px 10px rgba(0,0,0,0.1)",
-    maxWidth:"100%",
-    boxSizing:"border-box",
-    overflow:"hidden"
-  },
-  children:[
-    // Header
-    (0,t.jsxs)("div",{
-      style:{
-        display:"flex",
-        justifyContent:"space-between",
-        alignItems:"center",
-        marginBottom:"0.75rem",
-        paddingBottom:"0.6rem",
-        borderBottom:"1px solid rgba(255,255,255,0.06)"
-      },
-      children:[
-        (0,t.jsxs)("div",{
-          style:{display:"flex",alignItems:"center",gap:"0.5rem"},
-          children:[
-            (0,t.jsx)("i",{className:"pi pi-bolt",style:{fontSize:"0.95rem",color:"#b91c1c"}}),
-            (0,t.jsx)("span",{
-              style:{fontWeight:800,fontSize:"0.95rem",color:"var(--cas-text-primary, #f8fafc)"},
-              children:"Sharese"
-            }),
-            (0,t.jsx)("span",{
-              style:{fontSize:"0.68rem",background:"rgba(234, 179, 8,0.15)",color:"#ca8a04",padding:"0.1rem 0.5rem",borderRadius:"6px",fontWeight:700},
-              children:"Terkini"
-            })
-          ]
-        }),
-        (0,t.jsxs)("button",{
-          type:"button",
-          onClick:()=>e.push("/cms/sharese-feed"),
-          style:{background:"transparent",border:"none",color:"#ca8a04",fontSize:"0.8rem",fontWeight:700,cursor:"pointer",display:"inline-flex",alignItems:"center",gap:"0.3rem"},
-          children:["Buka Feed ➔"]
-        })
-      ]
-    }),
-
-    // Body: Exactly 5 compact rows with ellipsis and click navigation
-    casFeedLoading ? (
-      (0,t.jsx)("div",{style:{display:"flex",flexDirection:"column",gap:"0.5rem",padding:"0.35rem 0.5rem"},children:[1,2,3,4,5].map(i=>(
-        (0,t.jsxs)("div",{key:i,style:{display:"flex",alignItems:"center",gap:"0.65rem",padding:"0.45rem 0.6rem",borderRadius:"6px",background:"rgba(255, 255, 255, 0.02)"},children:[
-          (0,t.jsx)("div",{className:"cas-skeleton-shimmer",style:{width:"28px",height:"28px",borderRadius:"50%",flexShrink:0}}),
-          (0,t.jsxs)("div",{style:{flex:1,display:"flex",flexDirection:"column",gap:"0.3rem"},children:[
-            (0,t.jsx)("div",{className:"cas-skeleton-shimmer",style:{width:i%2===0?"75%":"90%",height:"11px",borderRadius:"4px"}}),
-            (0,t.jsx)("div",{className:"cas-skeleton-shimmer",style:{width:"40%",height:"9px",borderRadius:"3px"}})
-          ]}),
-          (0,t.jsx)("div",{className:"cas-skeleton-shimmer",style:{width:"35px",height:"10px",borderRadius:"3px"}})
-        ]})
-      ))})
-    ) : casFeed.length === 0 ? (
-      (0,t.jsxs)("div",{
-        style:{padding:"0.8rem",textAlign:"center",color:"#94a3b8",fontSize:"0.82rem",display:"flex",alignItems:"center",justifyContent:"center",gap:"0.5rem"},
-        children:[
-          (0,t.jsx)("span",{children:""}),
-          (0,t.jsx)("span",{children:"Belum ada informasi baru di Sharese."}),
-          (0,t.jsx)("button",{
-            type:"button",
-            onClick:()=>e.push("/cms/sharese-feed"),
-            style:{background:"transparent",border:"none",color:"#ca8a04",fontWeight:700,cursor:"pointer",textDecoration:"underline",fontSize:"0.82rem"},
-            children:"Mulai Buat Postingan"
-          })
-        ]
-      })
-    ) : (
-      (0,t.jsx)("div",{
-        style:{display:"flex",flexDirection:"column",gap:"0.4rem"},
-        children:casFeed.slice(0, 5).map(item => {
-          let isUserOne = String(item.author_id) === '1';
-          let isSuper = isUserOne || String(item.author_role || '').toLowerCase() === 'superadmin';
-          let roleStr = String(item.author_role || '').toLowerCase();
-          let callsign = (function() {
-            let idStr = String(item.author_id || '');
-            let c = String(item.author_callsign || '').trim().replace(/^@/, '');
-            let invalid = ['personil', 'null', 'undefined', 'admin', 'user', 'none', '-', 'anak_serse'];
-            let u = String(item.author_username || '').trim().replace(/^@/, '');
-            if (c && !invalid.includes(c.toLowerCase()) && !c.startsWith('user_') && !/^\d{6,10}$/.test(c)) return '@' + c;
-            if (u && !invalid.includes(u.toLowerCase()) && !u.startsWith('user_') && !/^\d{6,10}$/.test(u)) return '@' + u;
-            let h = String(item.author_handle || '').trim().replace(/^@/, '');
-            if (h && !invalid.includes(h.toLowerCase()) && !h.startsWith('user_') && !/^\d{6,10}$/.test(h)) return '@' + h;
-            let nm = String(item.author_name || '').trim();
-            if (nm && !invalid.includes(nm.toLowerCase())) {
-              let ranks = ['jenderal','komjen','irjen','brigjen','kombes','akbp','kompol','akp','iptu','ipda','aiptu','aipda','bripka','brigpol','brigadir','briptu','bripda','pol','pns','pembina','penata','pengatur','dr','drs','dra','ir','h','hj'];
-              let words = nm.split(',')[0].trim().toLowerCase().replace(/[^a-z0-9\s]+/g, ' ').split(/\s+/).filter(w => w && !ranks.includes(w));
-              let cleanNm = words.slice(0, 2).join('.');
-              if (cleanNm.length >= 2) return '@' + cleanNm;
-            }
-            if (u && !invalid.includes(u.toLowerCase()) && !u.startsWith('user_')) return '@' + u;
-            if (c && !invalid.includes(c.toLowerCase()) && !c.startsWith('user_')) return '@' + c;
-            let seed = idStr || 'polri';
-            let num = 0;
-            for (let i = 0; i < seed.length; i++) num = (num * 31 + seed.charCodeAt(i)) % 100000;
-            let code = Math.abs((num * 9301 + 49297) % 65536).toString(16).padStart(4, '0');
-            return '@user_' + (idStr || '0') + code;
-          })();
-          let bColor = isSuper ? '#f59e0b' : ((roleStr === 'admin_binops' || roleStr === 'binops' || roleStr === 'admin binops' || roleStr === 'admin') ? '#10b981' : ((roleStr === 'operator' || roleStr === 'viewer') ? '#0095f6' : 'transparent'));
-          let bTitle = isSuper ? 'Superadmin Terverifikasi' : ((roleStr === 'admin_binops' || roleStr === 'binops' || roleStr === 'admin binops') ? 'Admin Binops Terverifikasi' : ((roleStr === 'operator') ? 'Operator Satker Terverifikasi' : 'Personel Terverifikasi'));
-          let rawSat = String(item.author_satker || item.satker_name || item.satker || item.satker_singkat || item.satker_nama || '').trim();
-          let rawSatLow = rawSat.toLowerCase();
-          let satker = (isSuper || isUserOne || rawSatLow === 'bareskrim polri' || rawSatLow === 'badan reserse kriminal polri' || rawSatLow === 'robinopsnal bareskrim polri' || rawSatLow === 'mabes bareskrim' || (isSuper && rawSatLow === 'polri'))
-            ? 'Robinopsnal Bareskrim Polri'
-            : (rawSat ? abbrSatkerName(rawSat, false) : 'Polri');
-          let isOfficial = Boolean(item.is_official_jukrah);
-          let isPinned = Boolean(item.is_pinned);
-          let ackCount = Number(item.acknowledged_count || 0);
-          let sharePath = String(item.share_url || (item.share_hash ? `/cms/sharese-feed?share=${item.share_hash}` : `/cms/sharese-feed?post=${item.id}`)).replace(/^\/cms\/broadcaster/, '/cms/sharese-feed');
-          let timeStr = item.created_at ? new Date(item.created_at).toLocaleDateString("id-ID", { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : 'Baru saja';
-          return (0,t.jsxs)("div",{
-            key:item.id,
-            onClick:()=>e.push(sharePath),
-            title:"Klik untuk membuka postingan ini di Sharese",
-            style:{
-              display:"flex",
-              flexDirection:"column",
-              gap:"0.32rem",
-              padding:"0.55rem 0.75rem",
-              borderRadius:"8px",
-              background:isOfficial ? "rgba(245, 158, 11, 0.06)" : "rgba(255,255,255,0.02)",
-              border:isOfficial ? "1px solid rgba(245, 158, 11, 0.35)" : "1px solid rgba(255,255,255,0.05)",
-              cursor:"pointer",
-              fontSize:"0.82rem",
-              maxWidth:"100%",
-              boxSizing:"border-box",
-              overflow:"hidden",
-              transition:"background 0.15s ease"
-            },
-            onMouseEnter:ev => ev.currentTarget.style.background = isOfficial ? "rgba(245, 158, 11, 0.11)" : "rgba(255,255,255,0.05)",
-            onMouseLeave:ev => ev.currentTarget.style.background = isOfficial ? "rgba(245, 158, 11, 0.06)" : "rgba(255,255,255,0.02)",
-            children:[
-              // Top row: Author & satker & Jukrah Resmi badge on left, reactions & time & share icon on right
-              (0,t.jsxs)("div",{
-                style:{
-                  display:"flex",
-                  alignItems:"center",
-                  justifyContent:"space-between",
-                  gap:"0.5rem",
-                  width:"100%",
-                  minWidth:0
-                },
-                children:[
-                  (0,t.jsxs)("div",{
-                    style:{display:"inline-flex",alignItems:"center",gap:"0.35rem",minWidth:0,flex:"1 1 auto",overflow:"hidden",flexWrap:"wrap"},
-                    children:[
-                      (0,t.jsx)("span",{style:{fontWeight:800,color:"#ca8a04",whiteSpace:"nowrap",flexShrink:0},children:callsign}),
-                      (0,t.jsx)("span",{
-                        title:bTitle,
-                        style:{display:"inline-flex",alignItems:"center",justifyContent:"center",flexShrink:0,lineHeight:1},
-                        children:[
-                          (0,t.jsxs)("svg",{viewBox:"0 0 24 24",width:15,height:15,children:[
-                            (0,t.jsx)("path",{d:"M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z",fill:bColor}),
-                            (0,t.jsx)("path",{d:"M9.5 12.5l2 2 4.5-4.5",stroke:"#ffffff",strokeWidth:2.4,strokeLinecap:"round",strokeLinejoin:"round",fill:"none"})
-                          ]})
-                        ]
-                      }),
-                      (0,t.jsx)("span",{
-                        style:{
-                          fontSize:"0.68rem",
-                          background:"rgba(148,163,184,0.14)",
-                          color:"var(--cas-text-secondary, #cbd5e1)",
-                          padding:"0.05rem 0.45rem",
-                          borderRadius:"4px",
-                          maxWidth:"none",
-                          flex:"0 1 auto",
-                          minWidth:0,
-                          overflow:"hidden",
-                          textOverflow:"ellipsis",
-                          whiteSpace:"nowrap"
-                        },
-                        children:satker
-                      }),
-                      isPinned && (0,t.jsx)("span",{
-                        style:{fontSize:"0.64rem",fontWeight:800,padding:"0.05rem 0.4rem",borderRadius:"4px",background:"rgba(234, 179, 8,0.16)",color:"#ca8a04",border:"1px solid rgba(234, 179, 8,0.35)",whiteSpace:"nowrap"},
-                        children:"Disematkan"
-                      }),
-                      isOfficial && (0,t.jsxs)("span",{
-                        style:{fontSize:"0.65rem",fontWeight:800,padding:"0.06rem 0.45rem",borderRadius:"4px",background:"rgba(245,158,11,0.18)",color:"#fbbf24",border:"1px solid rgba(245,158,11,0.45)",whiteSpace:"nowrap",display:"inline-flex",alignItems:"center",gap:"0.25rem"},
-                        children:["JUKRAH RESMI KEDINASAN", ackCount > 0 ? ` (${ackCount} personil telah konfirmasi)` : ""]
-                      })
-                    ]
-                  }),
-                  (0,t.jsxs)("div",{
-                    style:{display:"inline-flex",alignItems:"center",gap:"0.45rem",flexShrink:0,color:"var(--cas-text-secondary, #94a3b8)",fontSize:"0.72rem"},
-                    children:[
-                      Boolean(item.total_reactions > 0) && (0,t.jsxs)("span",{style:{color:"#ca8a04",fontWeight:700,display:"inline-flex",alignItems:"center",gap:"0.2rem",fontSize:"0.72rem"},children:["", item.total_reactions]}),
-                      (0,t.jsx)("span",{style:{whiteSpace:"nowrap"},children:timeStr}),
-                      (0,t.jsx)("button",{
-                        type:"button",
-                        title:"Salin Link Share Terenkripsi (Buka dengan Verifikasi di Luar Sistem)",
-                        onClick:ev => {
-                          ev.stopPropagation();
-                          let fullUrl = (typeof window !== 'undefined' ? window.location.origin : '') + sharePath;
-                          navigator.clipboard?.writeText(fullUrl);
-                          let btn = ev.currentTarget;
-                          let orig = btn.innerHTML;
-                          btn.innerHTML = '<span style="color:#16a34a;font-size:0.7rem;font-weight:800">✓</span>';
-                          setTimeout(() => { if (btn) btn.innerHTML = orig; }, 1800);
-                        },
-                        style:{background:"transparent",border:"none",color:"#dc2626",padding:"0.15rem",cursor:"pointer",display:"inline-flex",alignItems:"center",justifyContent:"center",borderRadius:"4px"},
-                        children:(0,t.jsxs)("svg",{width:14,height:14,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.3,strokeLinecap:"round",strokeLinejoin:"round",children:[(0,t.jsx)("path",{d:"m15 17 5-5-5-5"}),(0,t.jsx)("path",{d:"M4 18v-2a4 4 0 0 1 4-4h12"})]})
-                      })
-                    ]
-                  })
-                ]
-              }),
-              // Content row: Truncated without spilling out of card on mobile
-              (()=>{
-                let hasRepost = Boolean(item.parent_post_id || item.parent_post);
-                let pPost = item.parent_post || {};
-                let rawPH = String(pPost.author_handle || pPost.author_callsign || pPost.author_username || "").trim();
-                let pHandle = rawPH ? ("@" + rawPH.replace(/^@+/, "")) : "@personil";
-                let pContent = String(pPost.content || pPost.title || "").trim();
-                let ownContent = String(item.content || item.title || "").trim();
-                return (0,t.jsxs)("div",{
-                  style:{
-                    width:"100%",
-                    minWidth:0,
-                    overflow:"hidden",
-                    textOverflow:"ellipsis",
-                    whiteSpace:"nowrap",
-                    color:"var(--cas-text-primary, #e2e8f0)",
-                    fontSize:"0.82rem",
-                    lineHeight:1.4,
-                    display:"flex",
-                    alignItems:"center",
-                    gap:"0.38rem"
-                  },
-                  children:[
-                    hasRepost && (0,t.jsxs)("span",{
-                      style:{
-                        display:"inline-flex",
-                        alignItems:"center",
-                        gap:"0.24rem",
-                        padding:"0.06rem 0.42rem",
-                        borderRadius:"4px",
-                        background:"rgba(202, 138, 4, 0.14)",
-                        border:"1px solid rgba(202, 138, 4, 0.32)",
-                        color:"#ca8a04",
-                        fontSize:"0.68rem",
-                        fontWeight:800,
-                        flexShrink:0,
-                        whiteSpace:"nowrap"
-                      },
-                      children:["Repost dari ", pHandle]
-                    }),
-                    (0,t.jsx)("span",{
-                      style:{
-                        overflow:"hidden",
-                        textOverflow:"ellipsis",
-                        whiteSpace:"nowrap",
-                        minWidth:0,
-                        flex:"1 1 auto",
-                        color:(!ownContent && hasRepost) ? "var(--cas-text-secondary, #cbd5e1)" : "var(--cas-text-primary, #e2e8f0)",
-                        fontStyle:(!ownContent && hasRepost) ? "italic" : "normal"
-                      },
-                      children: ownContent
-                        ? (hasRepost && pContent ? `${ownContent} — "${pContent}"` : ownContent)
-                        : (hasRepost ? (pContent ? `"${pContent}"` : `Postingan dari ${pHandle}`) : "-")
-                    })
-                  ]
-                });
-              })()
-            ]
-          });
-        })
-      })
-    )
-  ]
-}),eh?(0,t.jsxs)("div",{className:"cms-card",style:{marginTop:"1rem",display:"flex",alignItems:"flex-start",gap:"0.7rem"},children:[(0,t.jsx)("i",{className:"pi pi-info-circle",style:{color:"#f59e0b",marginTop:"0.15rem"}}),(0,t.jsxs)("div",{style:{color:"#64748b"},children:["Akun Anda ",(0,t.jsx)("strong",{children:"belum ditetapkan ke satker"}),". Hubungi admin untuk menetapkan lingkup satker agar data Ringkasan & Anev CT/CC muncul."]})]}):(0,t.jsxs)(t.Fragment,{children:[ef&&(0,t.jsxs)("div",{className:"cms-card",style:{marginTop:"1rem",display:"flex",alignItems:"flex-start",gap:"0.7rem",borderLeft:"4px solid #f59e0b"},children:[(0,t.jsx)("i",{className:"pi pi-info-circle",style:{color:"#f59e0b",marginTop:"0.15rem"}}),(0,t.jsxs)("div",{style:{color:"#64748b"},children:["Belum ada Laporan Polisi pada satker ",(0,t.jsx)("strong",{children:l?.scope_satker}),". Struktur data di bawah ditampilkan sebagai acuan — angka akan terisi begitu ada LP."]})]}),(0,t.jsxs)("div",{className:"dash-section cas-hero-section",children:[(0,t.jsxs)("div",{className:"dash-hero-grid",children:[(0,t.jsx)(D,{id:"fld-dashboard-perma-31-1",name:"field_dashboard_perma_31_1",code:"CT",label:"Crime Total",value:J?"…":z(i?.ct??0),color:"#b91c1c",bg:"rgba(185, 28, 28, 0.11)",icon:"pi-file-edit",note:"Total Laporan Polisi",title:"CT — Crime Total (Total Laporan Polisi sesuai Kinerja Perkara)"}),(0,t.jsx)(D,{id:"fld-dashboard-perma-31-2",name:"field_dashboard_perma_31_2",code:"CC",label:"Crime Clearance",value:J?"…":z((i?.cc_aktual??0)+(i?.cc_tunggakan??0)),color:"#15803d",bg:"rgba(21, 128, 61, 0.12)",icon:"pi-check-circle",note:"CC Aktual + Tunggakan",title:"CC — Crime Clearance (CC Aktual + CC Tunggakan)"}),(0,t.jsx)(D,{id:"fld-dashboard-perma-31-3",name:"field_dashboard_perma_31_3",code:"CR",label:"Clearance Rate",value:J?"…":`${(i?.cr??0).toFixed(2)}%`,color:"#b45309",bg:"rgba(202, 138, 4, 0.14)",icon:"pi-percentage",note:"Rasio Penyelesaian",title:"CR — Clearance Rate (Rumus Baru Kinerja Perkara)"})]})]}),i&&(0,t.jsxs)("div",{className:"dash-section cms-card dash-panel-clickable",onClick:()=>e.push("/cms/report/kinerja-perkara"),children:[(0,t.jsxs)("div",{className:"dash-panel-head",style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem"},children:[(0,t.jsxs)("div",{className:"dash-panel-head-left",children:[(0,t.jsx)("span",{className:"dash-icon-badge",style:{background:"rgba(185, 28, 28, 0.11)"},children:(0,t.jsx)(y.Gauge,{size:17,style:{color:"#b91c1c"}})}),(0,t.jsxs)("div",{style:{minWidth:0},children:[(0,t.jsxs)("div",{className:"dash-panel-title",style:{display:"flex",alignItems:"center",gap:"0.4rem",flexWrap:"wrap"},children:["Kinerja Perkara",(0,t.jsx)("span",{style:{fontSize:"0.66rem",fontWeight:800,padding:"0.1rem 0.5rem",borderRadius:6,background:i.scoped?"rgba(185, 28, 28, 0.08)":"#f0fdf4",color:i.scoped?"#b91c1c":"#15803d",border:`1px solid ${i.scoped?"#bfdbfe":"#bbf7d0"}`},title:i.scoped?"Data dibatasi hanya untuk satker Anda.":"Data mencakup seluruh satker (akses lihat-semua).",children:i.scoped?`Satker: ${abbrSatkerName(l?.scope_satker||"Anda",!1)}`:"Nasional"})]}),(0,t.jsxs)("div",{className:"dash-panel-sub",children:["Periode ",i.from||ee," s/d ",(()=>{let td=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta"}).format(new Date()),tv=i.to||et||td;return tv>td?td:tv})()]})]})]})]}),(0,t.jsxs)("div",{className:"dash-integrasi-grid cas-kp-bento-9",children:[(0,t.jsx)(A,{id:"fld-dashboard-perma-31-4",name:"field_dashboard_perma_31_4",icon:"pi-clock",accent:"#b91c1c",label:"CP Akt",value:z(i.cp_berjalan),title:"CP Aktual — Perkara masih diproses, belum lewat jatuh tempo."}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-5",name:"field_dashboard_perma_31_5",icon:"pi-exclamation-triangle",accent:"#ca8a04",label:"CP Tgk",value:z(i.cp_tunggakan),title:"CP Tunggakan — Perkara masih diproses, sudah lewat jatuh tempo."}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-6",name:"field_dashboard_perma_31_6",icon:"pi-history",accent:"#475569",label:"PR Lama",value:`${(i.pr_lama??0).toFixed(2)}%`,title:"PR (Rumus Lama) = (CP Aktual + CP Tunggakan) / CT × 100%"}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-7",name:"field_dashboard_perma_31_7",icon:"pi-sliders-h",accent:"#334155",label:"PR Baru",value:`${(i.pr??0).toFixed(2)}%`,title:"PR (Rumus Baru) = (CP Aktual + CP Tunggakan) / (CT + CP Tunggakan) × 100%"}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-8",name:"field_dashboard_perma_31_8",icon:"pi-check-circle",accent:"#15803d",label:"CC Akt",value:z(i.cc_aktual),title:"CC Aktual — Perkara selesai sebelum/tepat jatuh tempo."}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-9",name:"field_dashboard_perma_31_9",icon:"pi-verified",accent:"#166534",label:"CC Tgk",value:z(i.cc_tunggakan),title:"CC Tunggakan — Perkara selesai setelah lewat jatuh tempo."}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-10",name:"field_dashboard_perma_31_10",icon:"pi-chart-bar",accent:"#475569",label:"CR Lama",value:`${(i.cr_lama??0).toFixed(2)}%`,title:"CR (Rumus Lama) = CC / (CT + CC) × 100% — formula modul Anev CT/CC."}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-11",name:"field_dashboard_perma_31_11",icon:"pi-bolt",accent:"#ca8a04",label:"CR Baru",value:`${(i.cr??0).toFixed(2)}%`,title:"CR (Rumus Baru) = (CC Aktual + CC Tunggakan) / (CT + CC Tunggakan) × 100%"}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-12",name:"field_dashboard_perma_31_12",icon:"pi-gauge",accent:"#991b1b",label:"Indeks",value:(0,t.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",gap:"0.42rem",whiteSpace:"nowrap"},children:[(0,t.jsx)("strong",{style:{fontSize:"1.2rem",lineHeight:1,fontWeight:850,color:"var(--cas-text-primary, #121316)"},children:(i.indeks??0).toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2})}),(0,t.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",padding:"0.2rem 0.46rem",borderRadius:"6px",background:["#b91c1c","#c2410c","#ca8a04","#16a34a","#15803d"][Math.max(0,Math.min(4,(i.level??1)-1))],color:"#fff",fontSize:"0.66rem",lineHeight:1,fontWeight:800,letterSpacing:"0.02em"},children:["Lv.",i.level??"-"]})]}),title:"Indeks Kinerja dan Level 1–5 dihitung dari CR (Rumus Baru)."})]})]}),(0,t.jsxs)("div",{className:"dash-section",style:{display:"flex",flexWrap:"wrap",gap:"1rem",alignItems:"stretch"},children:[(0,t.jsxs)("div",{className:"cms-card",style:{flex:"3 1 32rem",minWidth:0,margin:0,display:"flex",flexDirection:"column",justifyContent:"space-between"},children:[(0,t.jsx)(O,{id:"fld-dashboard-perma-31-13",name:"field_dashboard_perma_31_13",icon:(0,t.jsx)("i",{className:"pi pi-chart-line"}),title:"Profil Risiko Kejahatan",iconBg:"rgba(202, 138, 4, 0.14)",iconColor:"#b45309"}),(0,t.jsxs)("div",{
+})]}),dashView==="peta-kejahatan"?(0,t.jsx)(CasPetaKejahatanView,{dashboard:l,summary:i,kinerja:$,loading:J,from:ee,to:et,periodLabel:dashPeriodLabel,router:e,apiAuth:p.apiAuth,onSwitchToRingkasan:()=>switchDashView("ringkasan")}):(0,t.jsxs)(t.Fragment,{children:[(0,t.jsx)(CasShareseSlider,{items:casFeed,loading:casFeedLoading,onOpenFeed:()=>e.push("/cms/sharese-feed"),onOpenPost:sp=>e.push(sp)}),eh?(0,t.jsxs)("div",{className:"cms-card",style:{marginTop:"1rem",display:"flex",alignItems:"flex-start",gap:"0.7rem"},children:[(0,t.jsx)("i",{className:"pi pi-info-circle",style:{color:"#f59e0b",marginTop:"0.15rem"}}),(0,t.jsxs)("div",{style:{color:"#64748b"},children:["Akun Anda ",(0,t.jsx)("strong",{children:"belum ditetapkan ke satker"}),". Hubungi admin untuk menetapkan lingkup satker agar data Ringkasan & Anev CT/CC muncul."]})]}):(0,t.jsxs)(t.Fragment,{children:[ef&&(0,t.jsxs)("div",{className:"cms-card",style:{marginTop:"1rem",display:"flex",alignItems:"flex-start",gap:"0.7rem",borderLeft:"4px solid #f59e0b"},children:[(0,t.jsx)("i",{className:"pi pi-info-circle",style:{color:"#f59e0b",marginTop:"0.15rem"}}),(0,t.jsxs)("div",{style:{color:"#64748b"},children:["Belum ada Laporan Polisi pada satker ",(0,t.jsx)("strong",{children:l?.scope_satker}),". Struktur data di bawah ditampilkan sebagai acuan — angka akan terisi begitu ada LP."]})]}),(0,t.jsxs)("div",{className:"dash-section cas-hero-section",children:[(0,t.jsxs)("div",{className:"dash-hero-grid",children:[(0,t.jsx)(D,{id:"fld-dashboard-perma-31-1",name:"field_dashboard_perma_31_1",code:"CT",label:"Crime Total",value:J?"…":z(i?.ct??0),color:"#b91c1c",bg:"rgba(185, 28, 28, 0.11)",icon:"pi-file-edit",note:"Total Laporan Polisi",title:"CT — Crime Total (Total Laporan Polisi sesuai Kinerja Perkara)"}),(0,t.jsx)(D,{id:"fld-dashboard-perma-31-2",name:"field_dashboard_perma_31_2",code:"CC",label:"Crime Clearance",value:J?"…":z((i?.cc_aktual??0)+(i?.cc_tunggakan??0)),color:"#15803d",bg:"rgba(21, 128, 61, 0.12)",icon:"pi-check-circle",note:"CC Aktual + Tunggakan",title:"CC — Crime Clearance (CC Aktual + CC Tunggakan)"}),(0,t.jsx)(D,{id:"fld-dashboard-perma-31-3",name:"field_dashboard_perma_31_3",code:"CR",label:"Clearance Rate",value:J?"…":`${(i?.cr??0).toFixed(2)}%`,color:"#b45309",bg:"rgba(202, 138, 4, 0.14)",icon:"pi-percentage",note:"Rasio Penyelesaian",title:"CR — Clearance Rate (Rumus Baru Kinerja Perkara)"})]})]}),i&&(0,t.jsxs)("div",{className:"dash-section cms-card dash-panel-clickable",onClick:()=>e.push("/cms/report/kinerja-perkara"),children:[(0,t.jsxs)("div",{className:"dash-panel-head",style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem"},children:[(0,t.jsxs)("div",{className:"dash-panel-head-left",children:[(0,t.jsx)("span",{className:"dash-icon-badge",style:{background:"rgba(185, 28, 28, 0.11)"},children:(0,t.jsx)(y.Gauge,{size:17,style:{color:"#b91c1c"}})}),(0,t.jsxs)("div",{style:{minWidth:0},children:[(0,t.jsxs)("div",{className:"dash-panel-title",style:{display:"flex",alignItems:"center",gap:"0.4rem",flexWrap:"wrap"},children:["Kinerja Perkara",(0,t.jsx)("span",{style:{fontSize:"0.66rem",fontWeight:800,padding:"0.1rem 0.5rem",borderRadius:6,background:i.scoped?"rgba(185, 28, 28, 0.08)":"#f0fdf4",color:i.scoped?"#b91c1c":"#15803d",border:`1px solid ${i.scoped?"#bfdbfe":"#bbf7d0"}`},title:i.scoped?"Data dibatasi hanya untuk satker Anda.":"Data mencakup seluruh satker (akses lihat-semua).",children:i.scoped?`Satker: ${abbrSatkerName(l?.scope_satker||"Anda",!1)}`:"Nasional"})]}),(0,t.jsxs)("div",{className:"dash-panel-sub",children:["Periode ",i.from||ee," s/d ",(()=>{let td=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta"}).format(new Date()),tv=i.to||et||td;return tv>td?td:tv})()]})]})]})]}),(0,t.jsxs)("div",{className:"dash-integrasi-grid cas-kp-bento-9",children:[(0,t.jsx)(A,{id:"fld-dashboard-perma-31-4",name:"field_dashboard_perma_31_4",icon:"pi-clock",accent:"#b91c1c",label:"CP Akt",value:z(i.cp_berjalan),title:"CP Aktual — Perkara masih diproses, belum lewat jatuh tempo."}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-5",name:"field_dashboard_perma_31_5",icon:"pi-exclamation-triangle",accent:"#ca8a04",label:"CP Tgk",value:z(i.cp_tunggakan),title:"CP Tunggakan — Perkara masih diproses, sudah lewat jatuh tempo."}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-6",name:"field_dashboard_perma_31_6",icon:"pi-history",accent:"#475569",label:"PR Lama",value:`${(i.pr_lama??0).toFixed(2)}%`,title:"PR (Rumus Lama) = (CP Aktual + CP Tunggakan) / CT × 100%"}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-7",name:"field_dashboard_perma_31_7",icon:"pi-sliders-h",accent:"#334155",label:"PR Baru",value:`${(i.pr??0).toFixed(2)}%`,title:"PR (Rumus Baru) = (CP Aktual + CP Tunggakan) / (CT + CP Tunggakan) × 100%"}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-8",name:"field_dashboard_perma_31_8",icon:"pi-check-circle",accent:"#15803d",label:"CC Akt",value:z(i.cc_aktual),title:"CC Aktual — Perkara selesai sebelum/tepat jatuh tempo."}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-9",name:"field_dashboard_perma_31_9",icon:"pi-verified",accent:"#166534",label:"CC Tgk",value:z(i.cc_tunggakan),title:"CC Tunggakan — Perkara selesai setelah lewat jatuh tempo."}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-10",name:"field_dashboard_perma_31_10",icon:"pi-chart-bar",accent:"#475569",label:"CR Lama",value:`${(i.cr_lama??0).toFixed(2)}%`,title:"CR (Rumus Lama) = CC / (CT + CC) × 100% — formula modul Anev CT/CC."}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-11",name:"field_dashboard_perma_31_11",icon:"pi-bolt",accent:"#ca8a04",label:"CR Baru",value:`${(i.cr??0).toFixed(2)}%`,title:"CR (Rumus Baru) = (CC Aktual + CC Tunggakan) / (CT + CC Tunggakan) × 100%"}),(0,t.jsx)(A,{id:"fld-dashboard-perma-31-12",name:"field_dashboard_perma_31_12",icon:"pi-gauge",accent:"#991b1b",label:"Indeks",value:(0,t.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",gap:"0.42rem",whiteSpace:"nowrap"},children:[(0,t.jsx)("strong",{style:{fontSize:"1.2rem",lineHeight:1,fontWeight:850,color:"var(--cas-text-primary, #121316)"},children:(i.indeks??0).toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2})}),(0,t.jsxs)("span",{style:{display:"inline-flex",alignItems:"center",padding:"0.2rem 0.46rem",borderRadius:"6px",background:["#b91c1c","#c2410c","#ca8a04","#16a34a","#15803d"][Math.max(0,Math.min(4,(i.level??1)-1))],color:"#fff",fontSize:"0.66rem",lineHeight:1,fontWeight:800,letterSpacing:"0.02em"},children:["Lv.",i.level??"-"]})]}),title:"Indeks Kinerja dan Level 1–5 dihitung dari CR (Rumus Baru)."})]})]}),(0,t.jsxs)("div",{className:"dash-section",style:{display:"flex",flexWrap:"wrap",gap:"1rem",alignItems:"stretch"},children:[(0,t.jsxs)("div",{className:"cms-card",style:{flex:"3 1 32rem",minWidth:0,margin:0,display:"flex",flexDirection:"column",justifyContent:"space-between"},children:[(0,t.jsx)(O,{id:"fld-dashboard-perma-31-13",name:"field_dashboard_perma_31_13",icon:(0,t.jsx)("i",{className:"pi pi-chart-line"}),title:"Profil Risiko Kejahatan",iconBg:"rgba(202, 138, 4, 0.14)",iconColor:"#b45309"}),(0,t.jsxs)("div",{
 className:"dash-integrasi-grid cas-risiko-grid",
 children:[
 
