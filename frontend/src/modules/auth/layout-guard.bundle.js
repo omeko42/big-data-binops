@@ -8903,9 +8903,17 @@ function CasMaintenanceWatcher({user:curUser}){
         }
       }catch{}
     };
-    checkStatus();
-    const pollIv=setInterval(checkStatus,5000);
-    return()=>{alive=!1;clearInterval(pollIv);};
+    const safeCheck=()=>{
+      if(typeof document!=="undefined"&&document.visibilityState==="hidden")return;
+      checkStatus();
+    };
+    const onVis=()=>{
+      if(typeof document!=="undefined"&&document.visibilityState==="visible")checkStatus();
+    };
+    safeCheck();
+    const pollIv=setInterval(safeCheck,20000);
+    if(typeof document!=="undefined")document.addEventListener("visibilitychange",onVis);
+    return()=>{alive=!1;clearInterval(pollIv);if(typeof document!=="undefined")document.removeEventListener("visibilitychange",onVis);};
   },[isSuper]);
 
   (0,t.useEffect)(()=>{
