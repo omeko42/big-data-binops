@@ -173,28 +173,64 @@ export class MailService {
         return { primary, secondary, failoverMode };
     }
 
-    private async dispatchWithConfig(cfg: SmtpConfig, to: string, subject: string, text: string, htmlContent: string) {
+    /** Pisahkan Display Name pengirim otomatis (No-Reply) namun tetap memakai alamat SMTP terautentikasi agar lolos SPF/DKIM/Zimbra. */
+    private resolveRoleFromHeader(baseFrom: string, smtpUser: string | undefined, subject: string, overrideName?: string): string {
+        const emailMatch = String(smtpUser || '').trim().includes('@')
+            ? String(smtpUser).trim()
+            : (String(baseFrom || '').match(/<([^>]+@[^>]+)>/)?.[1] || (String(baseFrom || '').includes('@') ? String(baseFrom).trim() : ''));
+        if (!emailMatch) return baseFrom;
+
+        const cleanOverride = String(overrideName || '').replace(/["<>]/g, '').trim();
+        if (cleanOverride) return `${cleanOverride} <${emailMatch}>`;
+
+        const s = String(subject || '');
+        if (/\b(otp|reset password|verifikasi|keamanan|sandi)\b/i.test(s)) {
+            return `Keamanan CAS Bareskrim - No-Reply <${emailMatch}>`;
+        }
+        if (/\b(kredensial|undangan|akun)\b/i.test(s)) {
+            return `Akun CAS Bareskrim - No-Reply <${emailMatch}>`;
+        }
+        return baseFrom;
+    }
+
+    private async dispatchWithConfig(
+        cfg: SmtpConfig,
+        to: string,
+        subject: string,
+        text: string,
+        htmlContent: string,
+        opts?: { senderName?: string; noReply?: boolean }
+    ) {
         const sendOnce = async (c: SmtpConfig) => {
             const client = this.buildSmtpClient(c);
-            const domain = this.extractSenderDomain(c.from, c.user);
+            const effectiveFrom = this.resolveRoleFromHeader(c.from, c.user, subject, opts?.senderName);
+            const domain = this.extractSenderDomain(effectiveFrom, c.user);
             const msgId = `<${Date.now()}.${crypto.randomBytes(6).toString('hex')}@${domain}>`;
             const cleanSubject = String(subject || '').replace(/[\u2013\u2014]/g, '-');
-            const sent = await client.sendAsync({
-                from: c.from,
+            const isNoReply = opts?.noReply !== false;
+            const msgHeaders: Record<string, any> = {
+                from: effectiveFrom,
                 to,
                 subject: cleanSubject,
                 text,
                 'message-id': msgId,
-                'reply-to': c.user && c.user.includes('@') ? c.user : undefined,
-                'x-mailer': 'CAS-Bareskrim-Mailer/2.0',
+                'x-mailer': 'CAS-Bareskrim-Mailer/2.1',
                 attachment: [
                     {
                         data: htmlContent,
                         alternative: true
                     }
                 ]
-            } as any);
-            this.logger.log(`Sent OK to=${to} via=${c.host}:${c.port} msgId=${sent?.header?.['message-id'] || msgId}`);
+            };
+            if (!isNoReply && c.user && c.user.includes('@')) {
+                msgHeaders['reply-to'] = c.user;
+            }
+            if (isNoReply) {
+                msgHeaders['auto-submitted'] = 'auto-generated';
+                msgHeaders['x-auto-response-suppress'] = 'All';
+            }
+            const sent = await client.sendAsync(msgHeaders as any);
+            this.logger.log(`Sent OK to=${to} from="${effectiveFrom}" via=${c.host}:${c.port} msgId=${sent?.header?.['message-id'] || msgId}`);
             return sent;
         };
         try {
@@ -210,13 +246,13 @@ export class MailService {
         }
     }
 
-    async sendEmail(to: string, subject: string, text: string, htmlContent: string) {
+    async sendEmail(to: string, subject: string, text: string, htmlContent: string, opts?: { senderName?: string; noReply?: boolean }) {
         const { primary, secondary, failoverMode } = await this.resolveConfigs();
 
         if (failoverMode === 'PARALLEL' && primary && secondary) {
             const results = await Promise.allSettled([
-                this.dispatchWithConfig(primary, to, subject, text, htmlContent),
-                this.dispatchWithConfig(secondary, to, subject, text, htmlContent)
+                this.dispatchWithConfig(primary, to, subject, text, htmlContent, opts),
+                this.dispatchWithConfig(secondary, to, subject, text, htmlContent, opts)
             ]);
             const ok = results.find((r) => r.status === 'fulfilled') as PromiseFulfilledResult<any> | undefined;
             if (ok) {
@@ -259,7 +295,7 @@ export class MailService {
         for (let i = 0; i < chain.length; i++) {
             const cfg = chain[i];
             try {
-                const res = await this.dispatchWithConfig(cfg, to, subject, text, htmlContent);
+                const res = await this.dispatchWithConfig(cfg, to, subject, text, htmlContent, opts);
                 if (i > 0) {
                     this.logger.log(`Failover sukses: ${cfg.label} (${cfg.host}:${cfg.port}) berhasil kirim ke ${to}`);
                 }
@@ -373,7 +409,8 @@ export class MailService {
                                 <div style="display: inline-block; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 14px 28px; font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #b91c1c; margin: 4px 0 12px;">${otp}</div>${magicBlock}
                                 <p style="font-size: 13px; color: #64748b; margin: 12px 0 18px;">Kode ini berlaku selama <strong>${ttl} menit</strong>. <strong>Jangan bagikan</strong> kode atau tautan ini kepada siapa pun termasuk pihak yang mengaku admin.</p>
                                 <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;">
-                                <p style="font-size: 12px; color: #94a3b8; margin: 0;">Jika Anda tidak merasa meminta kode ini, segera ganti password akun CAS Anda dan hubungi Pusat Bantuan.</p>
+                                <p style="font-size: 12px; color: #94a3b8; margin: 0 0 6px;">Jika Anda tidak merasa meminta kode ini, segera ganti password akun CAS Anda.</p>
+                                <p style="font-size: 11px; color: #94a3b8; margin: 0;">Email otomatis (No-Reply) · Bantuan resmi: <a href="mailto:cas.bareskrim@polri.go.id" style="color: #64748b;">cas.bareskrim@polri.go.id</a></p>
                               </td>
                             </tr>
                           </table>
@@ -416,7 +453,8 @@ export class MailService {
                                   <li>Jangan menyimpan password di browser PC kantor/bersama.</li>
                                 </ul>
                                 <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 18px 0;">
-                                <p style="font-size: 12px; color: #94a3b8; margin: 0;">Jika Anda tidak merasa meminta ini, segera hubungi Admin Binops / Pusat Bantuan CAS Bareskrim Polri.</p>
+                                <p style="font-size: 12px; color: #94a3b8; margin: 0 0 6px;">Jika Anda tidak merasa meminta ini, segera hubungi Admin Binops / Pusat Bantuan CAS Bareskrim Polri.</p>
+                                <p style="font-size: 11px; color: #94a3b8; margin: 0;">Email otomatis (No-Reply) · Bantuan resmi: <a href="mailto:cas.bareskrim@polri.go.id" style="color: #64748b;">cas.bareskrim@polri.go.id</a></p>
                               </td>
                             </tr>
                           </table>
