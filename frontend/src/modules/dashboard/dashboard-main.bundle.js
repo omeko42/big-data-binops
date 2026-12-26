@@ -8703,7 +8703,7 @@ function CasPetaKejahatanView({
 }
 const CasShareseSlider = (0, a.memo)(function CasShareseSlider({ items, loading, onOpenFeed, onOpenPost }) {
   const ordered = (0, a.useMemo)(() => {
-    const arr = Array.isArray(items) ? items.slice(0, 6) : [];
+    const arr = Array.isArray(items) ? items.slice(0, 7) : [];
     return arr.sort((x, y) => {
       const tx = x?.created_at ? new Date(x.created_at).getTime() : 0;
       const ty = y?.created_at ? new Date(y.created_at).getTime() : 0;
@@ -10078,7 +10078,7 @@ ei=(0,a.useCallback)(async()=>{
           return rows.filter(x=>{let k=String((x.raw_nik&&x.raw_nik!=="KORPORASI"?x.raw_nik:"")||(x.nik&&x.nik!=="KORPORASI"?x.nik:"")||x.nama||"").trim().toUpperCase();if(!k||_s.has(k))return!1;_s.add(k);return!0}).slice(0,5);
         }).catch(()=>staleCached?.dpo||[]),
         el(ee,et).then(rows=>Array.isArray(rows)?rows:[]).catch(()=>staleCached?.kinerja||[]),
-        p.apiAuth.get("/bdb/jukrah/feed",{params:{limit:6}}).then(r=>{let items=Array.isArray(r?.data?.data)?r.data.data.slice(0,6):[];if(e===es.current){setCasFeed(items);setCasFeedLoading(!1);}return items;}).catch(()=>{let fb=staleCached?.feed||[];if(e===es.current){setCasFeed(fb);setCasFeedLoading(!1);}return fb;})
+        p.apiAuth.get("/bdb/jukrah/feed",{params:{limit:7}}).then(r=>{let items=Array.isArray(r?.data?.data)?r.data.data.slice(0,7):[];if(e===es.current){setCasFeed(items);setCasFeedLoading(!1);}return items;}).catch(()=>{let fb=staleCached?.feed||[];if(e===es.current){setCasFeed(fb);setCasFeedLoading(!1);}return fb;})
       ]).then(([dashboard,summary,menonjol,atensi,operasi,dpo,kinerja,feed])=>({
         dashboard,
         summary,
