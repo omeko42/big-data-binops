@@ -154,7 +154,7 @@ function ForgotPasswordAbcdPage(){
         ]}),
         (0,a.jsxs)("div",{className:"bdb-field",children:[
           (0,a.jsx)("label",{htmlFor:"email",children:"Email Dinas / Email Google / Username / NRP"}),
-          (0,a.jsx)("input",{id:"email",className:"bdb-input",type:"text",placeholder:"contoh: 85080731@polri.go.id atau @username",autoComplete:"username",value:email,onChange:ev=>setEmail(ev.target.value)}),
+          (0,a.jsx)("input",{id:"email",className:"bdb-input",type:"text",placeholder:"Email Dinas / Gmail / @username / NRP",autoComplete:"username",value:email,onChange:ev=>setEmail(ev.target.value)}),
           errOf("email")&&(0,a.jsx)("small",{className:"bdb-error",children:errOf("email")})
         ]}),
         (0,a.jsxs)("div",{className:"bdb-field",children:[
@@ -175,13 +175,13 @@ function ForgotPasswordAbcdPage(){
         errOf("email")&&(0,a.jsx)("div",{style:{padding:"0.6rem 0.75rem",borderRadius:8,background:"#fef2f2",border:"1px solid #fecaca",color:"#b91c1c",fontSize:"0.8rem",fontWeight:600},children:errOf("email")}),
 
         /* B: GOOGLE AUTHENTICATOR (INSTAN TANPA EMAIL) */
-        opts.has_totp&&(0,a.jsxs)("div",{style:{...cardRowStyle(!0),borderColor:"#86efac",background:"#f0fdf4"},children:[
+        (0,a.jsxs)("div",{style:opts.has_totp?{...cardRowStyle(!0),borderColor:"#86efac",background:"#f0fdf4"}:cardRowStyle(!1),children:[
           (0,a.jsxs)("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:"0.5rem"},children:[
             (0,a.jsx)("strong",{style:{fontSize:"0.86rem",color:"#0f172a"},children:"Google Authenticator (TOTP)"}),
-            (0,a.jsx)("span",{style:badgeStyle("#dcfce7","#166534"),children:"Tercepat · Tanpa Email"})
+            (0,a.jsx)("span",{style:opts.has_totp?badgeStyle("#dcfce7","#166534"):badgeStyle("#f1f5f9","#64748b"),children:opts.has_totp?"Tercepat · Tanpa Email":"Belum Aktif"})
           ]}),
-          (0,a.jsx)("div",{style:{fontSize:"0.76rem",color:"#475569"},children:"Langsung masukkan kode 6 digit dari aplikasi Authenticator Anda tanpa perlu menunggu email masuk."}),
-          (0,a.jsx)("button",{type:"button",disabled:busy,onClick:()=>{setErrs(null);setStep("confirm_totp");},style:subBtnStyle("#15803d","#ffffff","#166534"),children:"Reset Langsung Pakai Authenticator"})
+          (0,a.jsx)("div",{style:{fontSize:"0.76rem",color:"#475569"},children:opts.has_totp?"Langsung masukkan kode 6 digit dari aplikasi Authenticator Anda tanpa perlu menunggu email masuk.":"Google Authenticator belum diaktifkan pada akun ini. Aktifkan di menu Keamanan Akun → 2FA agar bisa reset sandi instan tanpa email."}),
+          opts.has_totp&&(0,a.jsx)("button",{type:"button",disabled:busy,onClick:()=>{setErrs(null);setStep("confirm_totp");},style:subBtnStyle("#15803d","#ffffff","#166534"),children:"Reset Langsung Pakai Authenticator"})
         ]}),
 
         /* A2: EMAIL GOOGLE SEKUNDER */
