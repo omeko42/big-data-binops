@@ -763,6 +763,27 @@ export class UserService {
             }
         }
 
+        const rawSecFilter = request?.query?.securityFilter ?? request?.query?.security_filter;
+        const secFilterVal = String(Array.isArray(rawSecFilter) ? rawSecFilter[0] : rawSecFilter || '').trim().toLowerCase();
+        if (secFilterVal) {
+            const protectedExpr = `(
+                coalesce(user.totp, false) = true
+                or nullif(trim(coalesce(user.totp_secret, '')), '') is not null
+                or coalesce(user.pin_required, false) = true
+                or coalesce(user.email_otp_required, false) = true
+                or exists (select 1 from auth_passkeys pk where pk.user_id = user.id)
+            )`;
+            if (secFilterVal === 'vulnerable' || secFilterVal === 'rentan') {
+                queryBuilder.andWhere(`not ${protectedExpr}`);
+            } else if (secFilterVal === 'protected' || secFilterVal === 'aman') {
+                queryBuilder.andWhere(protectedExpr);
+            } else if (secFilterVal === 'telegram') {
+                queryBuilder.andWhere(`nullif(trim(coalesce(user.telegram_chat_id, '')), '') is not null`);
+            } else if (secFilterVal === 'locked') {
+                queryBuilder.andWhere(`user.locked_until is not null and user.locked_until > NOW()`);
+            }
+        }
+
         const rawSearchAll = request?.query?.searchAll;
         const masterUserKeyword = String(Array.isArray(rawSearchAll) ? rawSearchAll[0] : rawSearchAll || '').trim().toLowerCase();
         if (masterUserKeyword) {
@@ -825,6 +846,8 @@ export class UserService {
         const filterQuery = { ...request?.query };
         delete filterQuery.roleFilter;
         delete filterQuery.role_bdb;
+        delete filterQuery.securityFilter;
+        delete filterQuery.security_filter;
         delete filterQuery.sortBy;
         delete filterQuery['sortBy[]'];
         delete filterQuery['sortBy[0]'];
@@ -850,6 +873,7 @@ export class UserService {
         await this.enrichUserScopes(result.data || []);
         await this.enrichPoliceProfiles(result.data || []);
         await this.enrichUserActivity(result.data || []);
+        await this.enrichUserSecurity(result.data || []);
         return result;
     }
 
@@ -2668,6 +2692,48 @@ export class UserService {
     }
 
     
+    private async enrichUserSecurity(users: any[]) {
+        if (!Array.isArray(users) || users.length === 0) return;
+        const userIds = Array.from(new Set(users.map((u) => Number(u.id)).filter(Boolean)));
+        if (!userIds.length) return;
+        try {
+            const [uRows, pkRows] = await Promise.all([
+                this.dataSource.query(
+                    `SELECT id,
+                            coalesce(totp, false) AS totp,
+                            (nullif(trim(coalesce(totp_secret, '')), '') IS NOT NULL) AS has_totp_secret,
+                            coalesce(pin_required, false) AS pin_required,
+                            coalesce(email_otp_required, false) AS email_otp_required,
+                            (nullif(trim(coalesce(telegram_chat_id, '')), '') IS NOT NULL) AS has_telegram,
+                            (nullif(trim(coalesce(whatsapp_number, '')), '') IS NOT NULL) AS has_whatsapp
+                     FROM auth_users
+                     WHERE id = ANY($1::bigint[])`,
+                    [userIds]
+                ),
+                this.dataSource
+                    .query(`SELECT user_id, COUNT(*)::int AS cnt FROM auth_passkeys WHERE user_id = ANY($1::bigint[]) GROUP BY user_id`, [userIds])
+                    .catch(() => [])
+            ]);
+            const uMap = new Map<number, any>(uRows.map((r: any) => [Number(r.id), r]));
+            const pkMap = new Map<number, number>(pkRows.map((r: any) => [Number(r.user_id), Number(r.cnt || 0)]));
+            users.forEach((u) => {
+                const row = uMap.get(Number(u.id)) || {};
+                const pkCnt = pkMap.get(Number(u.id)) || 0;
+                const methods: string[] = [];
+                if (row.pin_required) methods.push('PIN');
+                if (row.totp || row.has_totp_secret) methods.push('TOTP');
+                if (pkCnt > 0) methods.push('Passkey');
+                if (row.email_otp_required) methods.push('Email OTP');
+                const isProtected = methods.length > 0;
+                u.security_protected = isProtected;
+                u.security_status = isProtected ? 'AMAN' : 'RENTAN';
+                u.security_methods = methods;
+                u.has_telegram = Boolean(row.has_telegram);
+                u.has_whatsapp = Boolean(row.has_whatsapp);
+            });
+        } catch {}
+    }
+
     private async enrichUserActivity(users: any[]) {
         if (!Array.isArray(users) || users.length === 0) return;
         const userIds = Array.from(new Set(users.map((u) => Number(u.id)).filter(Boolean)));

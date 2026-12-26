@@ -374,7 +374,18 @@ export class AuthService {
         const expiresAt = new Date(Date.now() + (impersonatedBy ? 29 : 230) * 60 * 1000).toISOString();
         const refreshToken = device.refresh_token;
         // Jangan timpa histori login asli target saat cuma di-impersonate oleh superadmin.
-        if (!impersonatedBy) await this.usersService.markLogin(user.id, method);
+        if (!impersonatedBy) {
+            await this.usersService.markLogin(user.id, method);
+            void this.notifyTelegramLoginIfNew(user, {
+                deviceId: Number(device.id),
+                ip: clientIp,
+                location: geo?.label || null,
+                isp: geo?.isp || null,
+                os: result?.os?.name || 'Unknown OS',
+                browser: (result?.browser?.name || 'Browser') + (result?.browser?.version ? ` ${result.browser.version}` : ''),
+                method
+            }).catch(() => {});
+        }
         return {
             requires_otp: false,
             requires_totp: false,
@@ -457,6 +468,14 @@ export class AuthService {
 
         if (!(await bcrypt.compare(userDto.password, user.password))) {
             const r = await this.usersService.registerFailedLogin(user);
+            if (r.locked || r.remaining <= 1) {
+                void this.sendTelegramSecurityAlert(Number(user.id), '⚠️ PERINGATAN KEAMANAN — Percobaan Login Gagal', [
+                    `Akun: @${user.username || user.email}`,
+                    `Status: ${r.locked ? `Akun dikunci ${r.minutes} menit (3× gagal)` : `Password salah (sisa ${r.remaining} percobaan)`}`,
+                    `IP: ${result?.clientIp || '-'}`,
+                    'Jika bukan Anda yang mencoba masuk, segera perkuat 2FA dan ganti kata sandi.'
+                ]).catch(() => {});
+            }
             throw new BadRequestException({
                 errors: {
                     password: [r.locked ? `Password salah. Akun dikunci ${r.minutes} menit karena 3x gagal.` : `Password salah. Sisa percobaan: ${r.remaining}.`]
@@ -1780,6 +1799,72 @@ export class AuthService {
         return Boolean(res.ok && json?.ok);
     }
 
+    private formatWibNow(): string {
+        return (
+            new Intl.DateTimeFormat('id-ID', {
+                timeZone: 'Asia/Jakarta',
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            })
+                .format(new Date())
+                .replace(/\./g, ':') + ' WIB'
+        );
+    }
+
+    private async sendTelegramSecurityAlert(userId: number, heading: string, lines: string[]): Promise<void> {
+        if (!userId) return;
+        const sys = await this.systemSetting.getOtpChannelsConfigInternal().catch(() => null);
+        if (!sys?.telegram?.ready || !sys.telegram.bot_token) return;
+        const rows = await this.dataSource
+            .query(`SELECT telegram_chat_id FROM auth_users WHERE id = $1`, [Number(userId)])
+            .catch(() => []);
+        const chatId = rows?.[0]?.telegram_chat_id;
+        if (!chatId) return;
+        const body = [heading, `Waktu: ${this.formatWibNow()}`, '', ...lines.filter(Boolean)].join('\n');
+        await this.sendTelegramText(sys.telegram.bot_token, String(chatId), body).catch(() => {});
+    }
+
+    private async notifyTelegramLoginIfNew(
+        user: User,
+        info: { deviceId: number; ip: string | null; location: string | null; isp: string | null; os: string; browser: string; method: string }
+    ): Promise<void> {
+        const sys = await this.systemSetting.getOtpChannelsConfigInternal().catch(() => null);
+        if (!sys?.telegram?.ready || !sys.telegram.bot_token) return;
+        const rows = await this.dataSource
+            .query(`SELECT telegram_chat_id FROM auth_users WHERE id = $1`, [Number(user.id)])
+            .catch(() => []);
+        const chatId = rows?.[0]?.telegram_chat_id;
+        if (!chatId) return;
+
+        // Cek apakah kombinasi IP + OS/Browser sudah pernah login 30 hari terakhir (kecuali sesi baru ini)
+        const prev = await this.dataSource
+            .query(
+                `SELECT 1 FROM auth_devices
+                 WHERE user_id = $1 AND id <> $2
+                   AND created_at > NOW() - INTERVAL '30 days'
+                   AND COALESCE(ip_address, '') = COALESCE($3, '')
+                   AND COALESCE(os, '') = COALESCE($4, '')
+                 LIMIT 1`,
+                [Number(user.id), Number(info.deviceId || 0), info.ip || '', info.os || '']
+            )
+            .catch(() => []);
+        if (prev?.length) return;
+
+        const locStr = [info.location, info.isp].filter(Boolean).join(' • ');
+        const lines = [
+            `Akun: @${user.username || user.email}`,
+            `IP: ${info.ip || 'Tidak diketahui'}${locStr ? ` (${locStr})` : ''}`,
+            `Perangkat: ${info.browser} • ${info.os}`,
+            `Metode: ${info.method}`,
+            '',
+            'Jika ini BUKAN Anda, segera ganti kata sandi & cabut seluruh sesi di menu Keamanan Akun CAS.'
+        ];
+        await this.sendTelegramSecurityAlert(Number(user.id), '🛡️ ALERT KEAMANAN CAS — Login Perangkat/IP Baru', lines);
+    }
+
     private async sendWhatsAppText(phoneNumberId: string, accessToken: string, toDigits62: string, bodyText: string): Promise<boolean> {
         const res = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(phoneNumberId)}/messages`, {
             method: 'POST',
@@ -2118,6 +2203,11 @@ export class AuthService {
             meta: { method: 'TOTP_SELF_SERVICE' },
             outcome: 'SUCCESS'
         });
+        void this.sendTelegramSecurityAlert(Number(user.id), '🔑 NOTIFIKASI KEAMANAN CAS — Kata Sandi Direset', [
+            `Akun: @${user.username || user.email}`,
+            'Metode: Google Authenticator (TOTP)',
+            'Seluruh sesi perangkat lama telah dicabut otomatis. Jika bukan Anda, segera hubungi Admin Pusat.'
+        ]).catch(() => {});
         return { message: 'Password berhasil direset menggunakan Google Authenticator.' };
     }
 
@@ -2493,6 +2583,11 @@ export class AuthService {
             await queryRunner.commitTransaction();
             await this.deviceService.revokeAllByUserId(Number(user.id)).catch(() => {});
             this.clearUserSecurityRateLimits(user.id);
+            void this.sendTelegramSecurityAlert(Number(user.id), '🔑 NOTIFIKASI KEAMANAN CAS — Kata Sandi Direset', [
+                `Akun: @${user.username || user.email}`,
+                'Metode: Reset Password OTP / Tautan 1-Klik',
+                'Seluruh sesi perangkat lama telah dicabut otomatis. Jika bukan Anda, segera hubungi Admin Pusat.'
+            ]).catch(() => {});
             return { message: 'Password berhasil direset' };
         } catch (error) {
             await queryRunner.rollbackTransaction();
@@ -2599,6 +2694,11 @@ export class AuthService {
             sessionRevoked = false;
         }
         await this.usersService.logOwnPasswordChange(authUser, sessionRevoked, revokedCount);
+        void this.sendTelegramSecurityAlert(Number(authUser.id), '🔑 NOTIFIKASI KEAMANAN CAS — Kata Sandi Diubah', [
+            `Akun: @${authUser.username || authUser.email}`,
+            'Metode: Ubah Kata Sandi Mandiri',
+            `Sesi perangkat dicabut: ${revokedCount} sesi. Jika bukan Anda, segera reset sandi & hubungi Admin.`
+        ]).catch(() => {});
         return { message: 'Password berhasil diubah. Seluruh sesi perangkat telah dicabut.' };
     }
 
@@ -2690,6 +2790,11 @@ export class AuthService {
             entityId: Number(user.id),
             meta: { method, without_old_password: true, revoked_other_devices: revokedOtherDevices }
         });
+        void this.sendTelegramSecurityAlert(Number(user.id), '🔑 NOTIFIKASI KEAMANAN CAS — Kata Sandi Diubah (MFA)', [
+            `Akun: @${user.username || user.email}`,
+            `Metode Verifikasi: ${method}`,
+            `Sesi perangkat lain dicabut: ${revokedOtherDevices} sesi. Jika bukan Anda, segera hubungi Admin.`
+        ]).catch(() => {});
         return { message: 'Password berhasil diubah melalui verifikasi ' + method };
     }
 
