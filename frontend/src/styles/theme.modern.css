@@ -6717,9 +6717,9 @@ div[style*="margin-top:-1.6rem"] > span {
     gap: 0.38rem !important;
   }
 
-  .dash-integrasi-grid > .dash-minicard:last-child:nth-child(odd),
-  .dash-integrasi-grid > .dash-integrasi-card:last-child:nth-child(odd),
-  .dash-integrasi-grid > *:last-child:nth-child(odd) {
+  .dash-integrasi-grid:not(.cas-kp-bento-9):not(.cas-risiko-grid) > .dash-minicard:last-child:nth-child(odd),
+  .dash-integrasi-grid:not(.cas-kp-bento-9):not(.cas-risiko-grid) > .dash-integrasi-card:last-child:nth-child(odd),
+  .dash-integrasi-grid:not(.cas-kp-bento-9):not(.cas-risiko-grid) > *:last-child:nth-child(odd) {
     grid-column: 1 / -1 !important;
   }
 
@@ -9540,6 +9540,8 @@ body {
   .dash-hero-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
+  .dash-hero-grid > .dash-hero-card:last-child:nth-child(odd),
+  .dash-hero-grid > *:last-child:nth-child(odd),
   .dash-hero-grid > .dash-hero-card,
   .dash-hero-grid > * {
     grid-column: auto !important;
@@ -9747,8 +9749,10 @@ body {
 }
 
 @media (min-width: 600px) {
-  .dash-integrasi-grid.cas-risiko-grid > .cas-risiko-card,
-  .dash-integrasi-grid.cas-risiko-grid > .dash-minicard,
+  .dash-integrasi-grid.cas-risiko-grid > .dash-minicard.cas-risiko-card:last-child:nth-child(odd),
+  .dash-integrasi-grid.cas-risiko-grid > .cas-risiko-card:last-child:nth-child(odd),
+  .dash-integrasi-grid.cas-risiko-grid > .dash-minicard:last-child:nth-child(odd),
+  .dash-integrasi-grid.cas-risiko-grid > *:last-child:nth-child(odd),
   .dash-integrasi-grid.cas-risiko-grid > * {
     grid-column: auto !important;
   }
