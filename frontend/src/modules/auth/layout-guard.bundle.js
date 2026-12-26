@@ -8273,6 +8273,31 @@ function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,rout
   const[sentTo,setSentTo]=(0,t.useState)("");
   const[targetEmail,setTargetEmail]=(0,t.useState)("dinas");
   const[resendWait,setResendWait]=(0,t.useState)(0);
+  const[tgChan,setTgChan]=(0,t.useState)(null);
+  const[tgLinkUrl,setTgLinkUrl]=(0,t.useState)(null);
+  const[tgBusy,setTgBusy]=(0,t.useState)(!1);
+  const[tgErr,setTgErr]=(0,t.useState)(null);
+
+  const loadTgChan=(0,t.useCallback)(async()=>{
+    try{
+      const r=await M.apiAuth.get("/Authentication/profile/security/channels");
+      setTgChan(r?.data?.data?.telegram||null);
+    }catch{}
+  },[]);
+
+  (0,t.useEffect)(()=>{if(open)loadTgChan();},[open,loadTgChan]);
+
+  const startTgInPopup=async()=>{
+    setTgBusy(!0);setTgErr(null);
+    try{
+      const r=await M.apiAuth.post("/Authentication/profile/security/telegram/link-start",{});
+      const url=r?.data?.data?.link_url||null;
+      setTgLinkUrl(url);
+      if(url)window.open(url,"_blank","noopener,noreferrer");
+    }catch(ex){
+      setTgErr(ex?.response?.data?.errors?.telegram?.[0]||ex?.response?.data?.message||"Gagal memulai tautan Telegram.");
+    }finally{setTgBusy(!1);}
+  };
 
   const roleStr=String(curUser?.role_bdb||curUser?.requested_role_bdb||"").toLowerCase();
   const isExemptRole=["testing","vendor_mitra","vendor","mitra"].includes(roleStr);
@@ -8713,37 +8738,76 @@ function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,rout
               (0,a.jsx)("div",{style:{fontSize:"0.92rem",fontWeight:800,color:"#059669"},children:"✅ "+doneMsg}),
               (0,a.jsx)("div",{children:(0,a.jsx)("button",{type:"button",onClick:()=>{setOpen(!1);resetInline(null);},style:{padding:"0.5rem 1.2rem",borderRadius:"8px",border:"none",background:"#059669",color:"#fff",fontWeight:800,fontSize:"0.8rem",cursor:"pointer"},children:"Selesai & Lanjutkan"})})
             ]
-          }):!activeMethod?(0,a.jsx)("div",{
-            className:"cas-2fa-grid",
-            style:{display:"grid",gridTemplateColumns:"repeat(2, minmax(0, 1fr))",gap:"0.68rem"},
-            children:methods.map(m=>(0,a.jsxs)("button",{
-              key:m.id,
-              type:"button",
-              className:"cas-2fa-opt-btn",
-              onClick:()=>resetInline(m.id),
+          }):!activeMethod?(0,a.jsxs)("div",{style:{display:"grid",gap:"0.7rem"},children:[
+            (0,a.jsx)("div",{
+              className:"cas-2fa-grid",
+              style:{display:"grid",gridTemplateColumns:"repeat(2, minmax(0, 1fr))",gap:"0.68rem"},
+              children:methods.map(m=>(0,a.jsxs)("button",{
+                key:m.id,
+                type:"button",
+                className:"cas-2fa-opt-btn",
+                onClick:()=>resetInline(m.id),
+                style:{
+                  textAlign:"left",
+                  padding:"0.82rem 0.9rem",
+                  borderRadius:"10px",
+                  border:"1px solid var(--cas-border-strong, rgba(148,163,184,0.32))",
+                  background:"var(--cas-surface-subtle, rgba(15,23,42,0.02))",
+                  color:"var(--cas-text-primary, #0f172a)",
+                  cursor:"pointer",
+                  display:"grid",
+                  gap:"0.38rem",
+                  alignContent:"start"
+                },
+                children:[
+                  (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.4rem"},children:[
+                    (0,a.jsx)("span",{style:{width:"2rem",height:"2rem",borderRadius:"8px",background:"rgba(185,28,28,0.1)",color:"#b91c1c",display:"inline-flex",alignItems:"center",justifyContent:"center",flexShrink:0},children:m.icon}),
+                    (0,a.jsx)("span",{style:{fontSize:"0.65rem",fontWeight:800,padding:"0.12rem 0.46rem",borderRadius:"6px",background:`${m.badgeTone}18`,color:m.badgeTone,border:`1px solid ${m.badgeTone}40`,whiteSpace:"nowrap"},children:m.badge})
+                  ]}),
+                  (0,a.jsx)("div",{style:{fontSize:"0.84rem",fontWeight:800,lineHeight:1.25,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",color:"var(--cas-text-primary, #0f172a)"},children:m.title}),
+                  (0,a.jsx)("div",{style:{fontSize:"0.73rem",lineHeight:1.4,color:"var(--cas-text-muted, #64748b)",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"},children:m.desc}),
+                  (0,a.jsx)("div",{style:{fontSize:"0.72rem",fontWeight:800,color:"#b91c1c",marginTop:"0.1rem"},children:"Aktifkan Sekarang →"})
+                ]
+              }))
+            }),
+            tgChan?.system_ready&&(0,a.jsxs)("div",{
+              "data-cas-tg-nudge":"1",
               style:{
-                textAlign:"left",
-                padding:"0.82rem 0.9rem",
+                padding:"0.72rem 0.9rem",
                 borderRadius:"10px",
-                border:"1px solid var(--cas-border-strong, rgba(148,163,184,0.32))",
-                background:"var(--cas-surface-subtle, rgba(15,23,42,0.02))",
-                color:"var(--cas-text-primary, #0f172a)",
-                cursor:"pointer",
-                display:"grid",
-                gap:"0.38rem",
-                alignContent:"start"
+                border:"1px solid "+(tgChan.linked?"rgba(5,150,105,0.34)":"rgba(2,132,199,0.34)"),
+                background:tgChan.linked?"rgba(5,150,105,0.08)":"rgba(2,132,199,0.07)",
+                display:"grid",gap:"0.45rem"
               },
               children:[
-                (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.4rem"},children:[
-                  (0,a.jsx)("span",{style:{width:"2rem",height:"2rem",borderRadius:"8px",background:"rgba(185,28,28,0.1)",color:"#b91c1c",display:"inline-flex",alignItems:"center",justifyContent:"center",flexShrink:0},children:m.icon}),
-                  (0,a.jsx)("span",{style:{fontSize:"0.65rem",fontWeight:800,padding:"0.12rem 0.46rem",borderRadius:"6px",background:`${m.badgeTone}18`,color:m.badgeTone,border:`1px solid ${m.badgeTone}40`,whiteSpace:"nowrap"},children:m.badge})
+                (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.65rem",flexWrap:"wrap"},children:[
+                  (0,a.jsxs)("div",{style:{minWidth:0,flex:"1 1 14rem"},children:[
+                    (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.4rem",flexWrap:"wrap"},children:[
+                      (0,a.jsx)("span",{style:{fontSize:"0.79rem",fontWeight:800,color:"var(--cas-text-primary, #0f172a)"},children:"Telegram Bot OTP (@"+(tgChan.bot_username||"CasBareskrimOtpBot")+")"}),
+                      (0,a.jsx)("span",{style:{fontSize:"0.64rem",fontWeight:800,padding:"0.1rem 0.42rem",borderRadius:"6px",background:tgChan.linked?"rgba(5,150,105,0.16)":"rgba(2,132,199,0.15)",color:tgChan.linked?"#059669":"#0284c7"},children:tgChan.linked?"✓ Terhubung":"Gratis · <1 Detik"})
+                    ]}),
+                    (0,a.jsx)("div",{style:{fontSize:"0.71rem",color:"var(--cas-text-muted, #64748b)",marginTop:"0.14rem",lineHeight:1.38},children:tgChan.linked?("OTP lupa password instan aktif ke "+(tgChan.username||"Telegram terhubung")+"."):"Tautkan 1-klik agar saat lupa sandi kode OTP langsung masuk ke Telegram tanpa tunggu email Zimbra."})
+                  ]}),
+                  !tgChan.linked&&(0,a.jsx)("button",{
+                    type:"button",
+                    disabled:tgBusy,
+                    onClick:startTgInPopup,
+                    style:{
+                      padding:"0.44rem 0.85rem",borderRadius:"8px",border:"none",flexShrink:0,
+                      background:"#0284c7",color:"#ffffff",fontSize:"0.74rem",fontWeight:800,
+                      cursor:tgBusy?"wait":"pointer",whiteSpace:"nowrap"
+                    },
+                    children:tgBusy?"Menyiapkan…":"Hubungkan Telegram ↗"
+                  })
                 ]}),
-                (0,a.jsx)("div",{style:{fontSize:"0.84rem",fontWeight:800,lineHeight:1.25,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",color:"var(--cas-text-primary, #0f172a)"},children:m.title}),
-                (0,a.jsx)("div",{style:{fontSize:"0.73rem",lineHeight:1.4,color:"var(--cas-text-muted, #64748b)",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"},children:m.desc}),
-                (0,a.jsx)("div",{style:{fontSize:"0.72rem",fontWeight:800,color:"#b91c1c",marginTop:"0.1rem"},children:"Aktifkan Sekarang →"})
+                tgErr&&(0,a.jsx)("div",{style:{fontSize:"0.71rem",color:"#dc2626",fontWeight:700},children:"⚠️ "+tgErr}),
+                tgLinkUrl&&!tgChan.linked&&(0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.55rem",flexWrap:"wrap",fontSize:"0.72rem"},children:[
+                  (0,a.jsx)("a",{href:tgLinkUrl,target:"_blank",rel:"noopener noreferrer",style:{color:"#0284c7",fontWeight:800,textDecoration:"underline"},children:"Buka Bot & Tekan START ↗"}),
+                  (0,a.jsx)("button",{type:"button",onClick:loadTgChan,style:{padding:"0.24rem 0.58rem",borderRadius:"6px",border:"1px solid var(--cas-border-strong)",background:"var(--cas-card-bg)",color:"var(--cas-text-primary)",fontSize:"0.7rem",fontWeight:700,cursor:"pointer"},children:"Cek Status Tautan"})
+                ]})
               ]
-            }))
-          }):(0,a.jsxs)("div",{
+            })
+          ]}):(0,a.jsxs)("div",{
             style:{display:"grid",gap:"0.75rem"},
             children:[
               errMsg&&(0,a.jsx)("div",{style:{padding:"0.62rem 0.85rem",borderRadius:"8px",background:"rgba(220,38,38,0.11)",border:"1px solid rgba(220,38,38,0.35)",color:"#dc2626",fontSize:"0.77rem",fontWeight:700,lineHeight:1.4},children:"⚠️ "+errMsg}),

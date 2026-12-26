@@ -26,7 +26,16 @@ async function bootstrap() {
     appCoreModule.setApplication(app);
     dotenv.config();
 
-    app.use(express.json({ limit: '50mb' }));
+    app.use(
+        express.json({
+            limit: '50mb',
+            verify: (req: any, _res: any, buf: Buffer) => {
+                if (req?.originalUrl && String(req.originalUrl).includes('/webhook/whatsapp')) {
+                    req.rawBody = buf;
+                }
+            }
+        })
+    );
     app.use(express.urlencoded({ limit: '50mb', extended: true }));
     app.use(cookieParser());
     app.useGlobalFilters(new ErrorExceptionFilter());

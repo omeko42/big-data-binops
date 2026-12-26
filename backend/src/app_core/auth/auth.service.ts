@@ -2329,7 +2329,10 @@ export class AuthService {
         if (!sys.whatsapp.enabled || !sys.whatsapp.phone_number_id || !sys.whatsapp.access_token) {
             return { ok: true, ignored: 'not_configured' };
         }
-        if (sys.whatsapp.app_secret && rawBody) {
+        if (sys.whatsapp.app_secret) {
+            if (!rawBody) {
+                throw new UnauthorizedException('Invalid WhatsApp signature');
+            }
             const expectedSig = 'sha256=' + crypto.createHmac('sha256', sys.whatsapp.app_secret).update(rawBody).digest('hex');
             const recBuf = Buffer.from(String(signatureHeader || ''));
             const expBuf = Buffer.from(expectedSig);
