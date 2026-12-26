@@ -9535,6 +9535,17 @@ body {
   flex-shrink: 0;
 }
 
+/* Desktop / Wide Tablet Hero (>= 741px): 3-Col Solid (Reset any <=768px odd-span) */
+@media (min-width: 741px) {
+  .dash-hero-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  .dash-hero-grid > .dash-hero-card,
+  .dash-hero-grid > * {
+    grid-column: auto !important;
+  }
+}
+
 /* Tablet Hero (480px–740px): 2-Col + Full-Width 3rd Card */
 @media (min-width: 480px) and (max-width: 740px) {
   .dash-hero-grid {
@@ -9582,6 +9593,17 @@ body {
   display: grid !important;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   gap: 0.72rem !important;
+}
+
+/* Prevent <=768px 2-col odd-child span from breaking 3x3 solid bento at 560px–768px */
+@media (min-width: 560px) {
+  .dash-integrasi-grid.cas-kp-bento-9 > .cas-kpi-tile,
+  .dash-integrasi-grid.cas-kp-bento-9 > .dash-minicard,
+  .dash-integrasi-grid.cas-kp-bento-9 > *,
+  .dash-integrasi-grid:has(> :nth-child(9):last-child) > .dash-minicard,
+  .dash-integrasi-grid:has(> :nth-child(9):last-child) > * {
+    grid-column: auto !important;
+  }
 }
 
 /* Ultrawide Desktop (>= 1560px) OR Sidebar Collapsed (>= 1300px): Spacious 9-Col Single Row */
@@ -9717,17 +9739,38 @@ body {
   color: #f8fafc !important;
 }
 
-/* --- 5. Profil Risiko Kejahatan — Clean Non-Breaking Bento Cards --- */
+/* --- 5. Profil Risiko Kejahatan — Clean Non-Breaking Solid Bento Cards (ZERO Orphan Holes) --- */
 .dash-integrasi-grid.cas-risiko-grid {
   display: grid !important;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.25rem), 1fr)) !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   gap: 0.72rem !important;
 }
 
-@media (max-width: 559px) {
+@media (min-width: 600px) {
+  .dash-integrasi-grid.cas-risiko-grid > .cas-risiko-card,
+  .dash-integrasi-grid.cas-risiko-grid > .dash-minicard,
+  .dash-integrasi-grid.cas-risiko-grid > * {
+    grid-column: auto !important;
+  }
+}
+
+@media (min-width: 440px) and (max-width: 599px) {
+  .dash-integrasi-grid.cas-risiko-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.58rem !important;
+  }
+  .dash-integrasi-grid.cas-risiko-grid > *:last-child:nth-child(odd) {
+    grid-column: 1 / -1 !important;
+  }
+}
+
+@media (max-width: 439px) {
   .dash-integrasi-grid.cas-risiko-grid {
     grid-template-columns: 1fr !important;
     gap: 0.55rem !important;
+  }
+  .dash-integrasi-grid.cas-risiko-grid > * {
+    grid-column: auto !important;
   }
 }
 
@@ -9743,7 +9786,7 @@ body {
 }
 
 .cas-risiko-val {
-  font-size: clamp(1.1rem, 1.55vw, 1.34rem) !important;
+  font-size: clamp(0.96rem, 2.0vw, 1.32rem) !important;
   font-weight: 850 !important;
   letter-spacing: -0.025em !important;
   line-height: 1.15 !important;
