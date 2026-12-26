@@ -5,6 +5,18 @@ import { resolveScope } from '../common/scope.util';
 const DATE_EXPR = 'coalesce(parse_tgl_laporan(lp.tgl_laporan), lp.synced_at::date)';
 
 const DOW_LABELS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const DOW_SHORT_LABELS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+function shiftIsoDate(iso: string, deltaDays: number): string {
+    const [y, m, d] = iso.split('-').map(Number);
+    const dt = new Date(Date.UTC(y || 2026, (m || 1) - 1, (d || 1) + deltaDays));
+    return dt.toISOString().slice(0, 10);
+}
+
+function isoDow(iso: string): number {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(Date.UTC(y || 2026, (m || 1) - 1, d || 1)).getUTCDay();
+}
 const SLOT_LABELS = [
     '00.00–02.59',
     '03.00–05.59',
@@ -264,15 +276,18 @@ export class CrimeIntelService {
         }
 
         const jenisId = q?.jenis_kejahatan_id ? Number(q.jenis_kejahatan_id) : null;
+        const rawWin = Number(q?.window_days ?? q?.days ?? 7);
+        const windowDays = Number.isFinite(rawWin) ? Math.min(30, Math.max(3, Math.round(rawWin))) : 7;
         const force = String(q?.refresh || q?.force || '') === '1';
         const scope = await resolveScope(this.ds, userId);
 
         const cacheKey = [
-            'KALENDER_V1',
+            'KALENDER_V2',
             scope.all ? 'ALL' : (scope.satkerId || 'NONE'),
             dateFrom,
             dateTo,
-            jenisId || 'ALL'
+            jenisId || 'ALL',
+            windowDays
         ].join(':');
 
         if (!force) {
@@ -288,10 +303,10 @@ export class CrimeIntelService {
             return { status: 1, data, cached: true };
         }
 
-        const task = this.computeKalenderRawan(scope, dateFrom, dateTo, jenisId)
+        const task = this.computeKalenderRawan(scope, dateFrom, dateTo, jenisId, windowDays, nowJkt, Boolean(month))
             .then((data) => {
                 this.calendarCache.set(cacheKey, { at: Date.now(), data });
-                if (this.calendarCache.size > 80) {
+                if (this.calendarCache.size > 100) {
                     const firstKey = this.calendarCache.keys().next().value;
                     if (firstKey) this.calendarCache.delete(firstKey);
                 }
@@ -306,7 +321,39 @@ export class CrimeIntelService {
         return { status: 1, data, cached: false };
     }
 
-    private async computeKalenderRawan(scope: { all: boolean; satkerId: number | null }, dateFrom: string, dateTo: string, jenisId: number | null) {
+    private async computeKalenderRawan(
+        scope: { all: boolean; satkerId: number | null },
+        dateFrom: string,
+        dateTo: string,
+        jenisId: number | null,
+        windowDays = 7,
+        nowJkt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date()),
+        isMonthScope = true
+    ) {
+        const anchorDate = dateTo;
+        const windowFrom = shiftIsoDate(anchorDate, -(windowDays - 1));
+        const prevTo = shiftIsoDate(windowFrom, -1);
+        const prevFrom = shiftIsoDate(prevTo, -(windowDays - 1));
+        const dailyTopFrom = isMonthScope ? dateFrom : windowFrom;
+        const crimeQueryFrom = dailyTopFrom < prevFrom ? dailyTopFrom : prevFrom;
+
+        const windowDates: Array<{ iso: string; day_num: number; dow: number; dow_short: string; dow_label: string; is_today: boolean; total_lp: number }> = [];
+        const windowDateIndex = new Map<string, number>();
+        for (let i = 0; i < windowDays; i++) {
+            const iso = shiftIsoDate(windowFrom, i);
+            const dow = isoDow(iso);
+            windowDateIndex.set(iso, i);
+            windowDates.push({
+                iso,
+                day_num: Number(iso.slice(8, 10)),
+                dow,
+                dow_short: DOW_SHORT_LABELS[dow] || '-',
+                dow_label: DOW_LABELS[dow] || '-',
+                is_today: iso === nowJkt,
+                total_lp: 0
+            });
+        }
+
         const params: any[] = [dateFrom, dateTo];
         const wh: string[] = [
             'lp.deleted_at IS NULL',
@@ -315,20 +362,45 @@ export class CrimeIntelService {
             `${DATE_EXPR} <= $2::date`
         ];
 
+        const crimeParams: any[] = [crimeQueryFrom, anchorDate];
+        const crimeWh: string[] = [
+            'lp.deleted_at IS NULL',
+            'coalesce(lp.dilimpahkan_eksternal, false) = false',
+            `${DATE_EXPR} >= $1::date`,
+            `${DATE_EXPR} <= $2::date`
+        ];
+
         let scopeCte = '';
+        let crimeScopeCte = '';
         if (!scope.all) {
             if (!scope.satkerId) {
                 return {
                     from: dateFrom,
                     to: dateTo,
+                    today_iso: nowJkt,
                     scoped: true,
+                    selected_crime: null,
                     total_lp: 0,
                     daily: [],
+                    daily_top_crimes: {},
                     matrix: [],
                     dow_totals: DOW_LABELS.map((label, dow) => ({ dow, label, count: 0 })),
                     slot_totals: SLOT_LABELS.map((label, slot) => ({ slot, label, count: 0 })),
                     peak: null,
                     top_crimes: [],
+                    crime_window: {
+                        window_days: windowDays,
+                        from: windowFrom,
+                        to: anchorDate,
+                        prev_from: prevFrom,
+                        prev_to: prevTo,
+                        total_lp: 0,
+                        prev_total_lp: 0,
+                        max_cell_lp: 0,
+                        peak_cell: null,
+                        dates: windowDates,
+                        rows: []
+                    },
                     operations: []
                 };
             }
@@ -342,6 +414,17 @@ export class CrimeIntelService {
                 )
             `;
             wh.push('(lp.satker_id IN (SELECT id FROM sat_tree) OR lp.unit_satker_id IN (SELECT id FROM sat_tree))');
+
+            crimeParams.push(scope.satkerId);
+            const csp = `$${crimeParams.length}`;
+            crimeScopeCte = `
+                WITH RECURSIVE sat_tree AS (
+                    SELECT id FROM bdb_satker WHERE id = ${csp}
+                    UNION ALL
+                    SELECT s.id FROM bdb_satker s JOIN sat_tree st ON s.parent_id = st.id
+                )
+            `;
+            crimeWh.push('(lp.satker_id IN (SELECT id FROM sat_tree) OR lp.unit_satker_id IN (SELECT id FROM sat_tree))');
         }
 
         if (jenisId && Number.isFinite(jenisId)) {
@@ -350,6 +433,7 @@ export class CrimeIntelService {
         }
 
         const whereSql = wh.join(' AND ');
+        const crimeWhereSql = crimeWh.join(' AND ');
 
         // Extract occurrence hour safely from payload_json->>'waktu_kejadian' ("YYYY-MM-DD HH:MM:SS") fallback tgl_laporan ("DD-MM-YYYY HH:MM:SS")
         const hourExpr = `
@@ -362,7 +446,7 @@ export class CrimeIntelService {
             END
         `;
 
-        const [dailyRows, matrixRows, topCrimeRows, opsRows] = await Promise.all([
+        const [dailyRows, matrixRows, topCrimeRows, opsRows, crimeDailyRows] = await Promise.all([
             this.ds.query(
                 `
                 ${scopeCte}
@@ -427,8 +511,160 @@ export class CrimeIntelService {
                 LIMIT 15
                 `,
                 [dateFrom, dateTo]
+            ),
+            // Single query powering rolling N-day crime concentration matrix + previous-window trend + per-day top crimes
+            this.ds.query(
+                `
+                ${crimeScopeCte}
+                SELECT
+                    to_char(${DATE_EXPR}, 'YYYY-MM-DD') as tanggal,
+                    lp.jenis_kejahatan_id as id,
+                    coalesce(nullif(trim(jk.keterangan), ''), nullif(trim(lp.kategori), ''), 'Lainnya') as nama,
+                    count(*)::int as cnt
+                FROM bdb_laporan_polisi lp
+                LEFT JOIN cm_jenis_kejahatan jk ON jk.id = lp.jenis_kejahatan_id
+                WHERE ${crimeWhereSql}
+                  AND coalesce(jk.keterangan, '') NOT ILIKE '%kecelakaan%'
+                  AND coalesce(jk.keterangan, '') NOT ILIKE '%lalu lintas%'
+                  AND coalesce(jk.keterangan, '') NOT ILIKE '%laka%'
+                GROUP BY 1, 2, 3
+                `,
+                crimeParams
             )
         ]);
+
+        // Aggregate rolling crime-by-day concentration + per-date top crimes
+        type CrimeAgg = {
+            key: string;
+            nama: string;
+            idCounts: Map<number, number>;
+            daily: number[];
+            total: number;
+            prevTotal: number;
+        };
+        const crimeMap = new Map<string, CrimeAgg>();
+        const perDateCrimeMap = new Map<string, Map<string, { id: number | null; nama: string; count: number }>>();
+        let windowTotalLp = 0;
+        let prevWindowTotalLp = 0;
+        let selectedCrimeName: string | null = null;
+
+        for (const r of crimeDailyRows) {
+            const tgl = String(r.tanggal || '');
+            const cnt = Number(r.cnt || 0);
+            if (!tgl || cnt <= 0) continue;
+            const idNum = r.id ? Number(r.id) : null;
+            const nama = String(r.nama || 'Lainnya').trim() || 'Lainnya';
+            const key = nama.toLowerCase();
+
+            if (jenisId && idNum === jenisId && !selectedCrimeName) {
+                selectedCrimeName = nama;
+            }
+
+            if (tgl >= dateFrom && tgl <= dateTo) {
+                let dm = perDateCrimeMap.get(tgl);
+                if (!dm) {
+                    dm = new Map();
+                    perDateCrimeMap.set(tgl, dm);
+                }
+                const ex = dm.get(key);
+                if (ex) {
+                    ex.count += cnt;
+                    if (!ex.id && idNum) ex.id = idNum;
+                } else {
+                    dm.set(key, { id: idNum, nama, count: cnt });
+                }
+            }
+
+            const wIdx = windowDateIndex.get(tgl);
+            const inPrev = tgl >= prevFrom && tgl <= prevTo;
+            if (wIdx === undefined && !inPrev) continue;
+
+            let agg = crimeMap.get(key);
+            if (!agg) {
+                agg = {
+                    key,
+                    nama,
+                    idCounts: new Map(),
+                    daily: new Array(windowDays).fill(0),
+                    total: 0,
+                    prevTotal: 0
+                };
+                crimeMap.set(key, agg);
+            }
+            if (idNum) agg.idCounts.set(idNum, (agg.idCounts.get(idNum) || 0) + cnt);
+
+            if (wIdx !== undefined) {
+                agg.daily[wIdx] += cnt;
+                agg.total += cnt;
+                windowDates[wIdx].total_lp += cnt;
+                windowTotalLp += cnt;
+            } else if (inPrev) {
+                agg.prevTotal += cnt;
+                prevWindowTotalLp += cnt;
+            }
+        }
+
+        const rankedCrimes = [...crimeMap.values()]
+            .filter((c) => c.total > 0)
+            .sort((a, b) => b.total - a.total || a.nama.localeCompare(b.nama))
+            .slice(0, 10);
+
+        let maxCellLp = 0;
+        let peakWindowCell: { id: number | null; nama: string; tanggal: string; count: number } | null = null;
+
+        const crimeWindowRows = rankedCrimes.map((c) => {
+            let primaryId: number | null = null;
+            let bestIdCnt = -1;
+            for (const [cid, ccnt] of c.idCounts.entries()) {
+                if (ccnt > bestIdCnt) {
+                    bestIdCnt = ccnt;
+                    primaryId = cid;
+                }
+            }
+            let rowMax = 0;
+            let rowPeakDate: string | null = null;
+            for (let i = 0; i < c.daily.length; i++) {
+                const v = c.daily[i];
+                if (v > rowMax) {
+                    rowMax = v;
+                    rowPeakDate = windowDates[i]?.iso || null;
+                }
+                if (v > maxCellLp) {
+                    maxCellLp = v;
+                    peakWindowCell = {
+                        id: primaryId,
+                        nama: c.nama,
+                        tanggal: windowDates[i]?.iso || anchorDate,
+                        count: v
+                    };
+                }
+            }
+            const deltaPct =
+                c.prevTotal > 0 ? Math.round(((c.total - c.prevTotal) / c.prevTotal) * 100) : null;
+            return {
+                id: primaryId,
+                nama: c.nama,
+                total_lp: c.total,
+                prev_total_lp: c.prevTotal,
+                delta_pct: deltaPct,
+                avg_per_day: Math.round((c.total / windowDays) * 10) / 10,
+                max_day_lp: rowMax,
+                peak_date: rowPeakDate,
+                share_pct: windowTotalLp > 0 ? Math.round((c.total / windowTotalLp) * 1000) / 10 : 0,
+                daily: c.daily
+            };
+        });
+
+        const dailyTopCrimes: Record<string, Array<{ id: number | null; nama: string; count: number }>> = {};
+        for (const [tgl, dm] of perDateCrimeMap.entries()) {
+            dailyTopCrimes[tgl] = [...dm.values()]
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 3);
+        }
+
+        if (jenisId && !selectedCrimeName && topCrimeRows[0]?.nama) {
+            selectedCrimeName = String(topCrimeRows[0].nama);
+        }
 
         let totalLp = 0;
         let maxDayCount = 0;
@@ -510,7 +746,9 @@ export class CrimeIntelService {
         return {
             from: dateFrom,
             to: dateTo,
+            today_iso: nowJkt,
             scoped: !scope.all,
+            selected_crime: jenisId ? { id: jenisId, nama: selectedCrimeName || `ID #${jenisId}` } : null,
             total_lp: totalLp,
             timed_lp: timedTotal,
             active_days: daily.length,
@@ -530,12 +768,26 @@ export class CrimeIntelService {
             dow_totals: DOW_LABELS.map((label, dow) => ({ dow, label, count: dowMap[dow] })),
             slot_totals: SLOT_LABELS.map((label, slot) => ({ slot, label, count: slotTotals[slot] })),
             daily,
+            daily_top_crimes: dailyTopCrimes,
             matrix,
             top_crimes: topCrimeRows.map((r: any) => ({
                 id: r.id ? Number(r.id) : null,
                 nama: r.nama,
                 total_lp: Number(r.total_lp || 0)
             })),
+            crime_window: {
+                window_days: windowDays,
+                from: windowFrom,
+                to: anchorDate,
+                prev_from: prevFrom,
+                prev_to: prevTo,
+                total_lp: windowTotalLp,
+                prev_total_lp: prevWindowTotalLp,
+                max_cell_lp: maxCellLp,
+                peak_cell: peakWindowCell,
+                dates: windowDates,
+                rows: crimeWindowRows
+            },
             operations: opsRows.map((o: any) => ({
                 id: Number(o.id),
                 nama: o.nama,

@@ -9095,29 +9095,50 @@ const CasKalenderRawanView = (0, a.memo)(function CasKalenderRawanView({ apiAuth
   const today = new Date();
   const [year, setYear] = (0, a.useState)(() => today.getFullYear());
   const [month, setMonth] = (0, a.useState)(() => today.getMonth() + 1);
+  const [windowDays, setWindowDays] = (0, a.useState)(7);
+  const [selectedJenisId, setSelectedJenisId] = (0, a.useState)(null);
   const [data, setData] = (0, a.useState)(null);
   const [loading, setLoading] = (0, a.useState)(true);
   const [err, setErr] = (0, a.useState)("");
   const [selDate, setSelDate] = (0, a.useState)(null);
 
   const MONTHS = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+  const MONTHS_SHORT = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
   const DOW_SHORT = ["Sen","Sel","Rab","Kam","Jum","Sab","Min"];
   const DOW_MAP_ORDER = [1, 2, 3, 4, 5, 6, 0];
   const SLOT_SHORT = ["00–03","03–06","06–09","09–12","12–15","15–18","18–21","21–24"];
+  const WINDOW_PRESETS = [
+    { days: 3, label: "3 Hari" },
+    { days: 7, label: "7 Hari" },
+    { days: 14, label: "14 Hari" },
+    { days: 30, label: "30 Hari" }
+  ];
+
+  const fmtShortDate = (iso) => {
+    if (!iso || iso.length < 10) return iso || "-";
+    const d = Number(iso.slice(8, 10));
+    const m = Number(iso.slice(5, 7)) - 1;
+    return `${d} ${MONTHS_SHORT[m] || ""}`.trim();
+  };
 
   const loadData = (0, a.useCallback)((force = false) => {
     setLoading(true);
     setErr("");
-    apiAuth.get("/bdb/anev/kalender-rawan", { params: { year, month, ...(force ? { refresh: 1 } : {}) } })
+    const params = { year, month, window_days: windowDays };
+    if (selectedJenisId) params.jenis_kejahatan_id = selectedJenisId;
+    if (force) params.refresh = 1;
+    apiAuth.get("/bdb/anev/kalender-rawan", { params })
       .then(r => {
         const d = r?.data?.data || null;
         setData(d);
-        if (d?.peak?.date?.tanggal) setSelDate(d.peak.date.tanggal);
-        else setSelDate(null);
+        setSelDate(prev => {
+          if (prev && (d?.daily || []).some(x => x.tanggal === prev)) return prev;
+          return d?.peak?.date?.tanggal || null;
+        });
       })
       .catch(e => setErr(e?.response?.data?.message || "Gagal memuat data Kalender Rawan."))
       .finally(() => setLoading(false));
-  }, [apiAuth, year, month]);
+  }, [apiAuth, year, month, windowDays, selectedJenisId]);
 
   (0, a.useEffect)(() => { loadData(false); }, [loadData]);
 
@@ -9135,6 +9156,23 @@ const CasKalenderRawanView = (0, a.memo)(function CasKalenderRawanView({ apiAuth
     if (ratio >= 0.3) return "cas-heat-2";
     return "cas-heat-1";
   };
+
+  // Build real LP/hari numeric cutoffs matching heatClass ratios (0.30 / 0.55 / 0.80)
+  const cwScaleLabels = (0, a.useMemo)(() => {
+    const mx = Number(data?.crime_window?.max_cell_lp || 0);
+    if (!mx) return ["0", "Rendah", "Sedang", "Tinggi", "Puncak"];
+    if (mx <= 4) return ["0", "1", String(Math.min(2, mx)), String(Math.min(3, mx)), `${mx}`];
+    const b1 = Math.max(1, Math.ceil(mx * 0.3) - 1);
+    const b2 = Math.max(b1 + 1, Math.ceil(mx * 0.55) - 1);
+    const b3 = Math.max(b2 + 1, Math.ceil(mx * 0.8) - 1);
+    return [
+      "0",
+      b1 <= 1 ? "1" : `1–${b1}`,
+      b1 + 1 >= b2 ? `${b2}` : `${b1 + 1}–${b2}`,
+      b2 + 1 >= b3 ? `${b3}` : `${b2 + 1}–${b3}`,
+      `≥ ${b3 + 1}`
+    ];
+  }, [data]);
 
   const calCells = (0, a.useMemo)(() => {
     const firstDow = new Date(year, month - 1, 1).getDay();
@@ -9168,6 +9206,9 @@ const CasKalenderRawanView = (0, a.memo)(function CasKalenderRawanView({ apiAuth
   }, [data]);
 
   const selectedCell = calCells.find(c => !c.empty && c.iso === selDate) || null;
+  const selectedDayCrimes = selectedCell ? (data?.daily_top_crimes?.[selectedCell.iso] || []) : [];
+  const crimeWin = data?.crime_window || null;
+  const activeCrimeName = data?.selected_crime?.nama || null;
 
   const shiftMonth = (delta) => {
     let nm = month + delta, ny = year;
@@ -9177,17 +9218,63 @@ const CasKalenderRawanView = (0, a.memo)(function CasKalenderRawanView({ apiAuth
     setMonth(nm);
   };
 
+  const toggleCrimeFilter = (id) => {
+    if (!id) return;
+    setSelectedJenisId(prev => prev === id ? null : id);
+  };
+
+  const openLpList = (dateIso, crimeName) => {
+    const sp = new URLSearchParams();
+    if (dateIso) { sp.set("date_from", dateIso); sp.set("date_to", dateIso); }
+    if (crimeName) sp.set("jenis_kejahatan", crimeName);
+    router.push("/cms/laporan-polisi?" + sp.toString());
+  };
+
+  const renderTrendBadge = (deltaPct, prevTotal) => {
+    if (deltaPct === null || deltaPct === undefined) {
+      return (0, t.jsx)("span", { className: "cas-cw-trend is-flat", title: "Belum ada pembanding periode sebelumnya", children: "Baru" });
+    }
+    if (deltaPct > 0) {
+      return (0, t.jsxs)("span", { className: "cas-cw-trend is-up", title: `Naik ${deltaPct}% dibanding ${windowDays} hari sebelumnya (${Number(prevTotal || 0).toLocaleString("id-ID")} LP)`, children: ["▲ +", deltaPct, "%"] });
+    }
+    if (deltaPct < 0) {
+      return (0, t.jsxs)("span", { className: "cas-cw-trend is-down", title: `Turun ${Math.abs(deltaPct)}% dibanding ${windowDays} hari sebelumnya (${Number(prevTotal || 0).toLocaleString("id-ID")} LP)`, children: ["▼ ", deltaPct, "%"] });
+    }
+    return (0, t.jsx)("span", { className: "cas-cw-trend is-flat", title: "Stabil dibanding periode sebelumnya", children: "0%" });
+  };
+
+  const cwOverallDelta = crimeWin && crimeWin.prev_total_lp > 0
+    ? Math.round(((crimeWin.total_lp - crimeWin.prev_total_lp) / crimeWin.prev_total_lp) * 100)
+    : null;
+
   return (0, t.jsxs)("div", {
     className: "cas-intel-root",
+    style: loading && data ? { opacity: 0.72, transition: "opacity 0.15s ease" } : void 0,
     children: [
       (0, t.jsxs)("div", {
         className: "cms-card",
         style: { padding: "0.75rem 1rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.65rem", flexWrap: "wrap" },
         children: [
           (0, t.jsxs)("div", {
+            style: { minWidth: 0 },
             children: [
-              (0, t.jsx)("div", { style: { fontWeight: 850, fontSize: "0.94rem", color: "var(--cas-text-primary, #0f172a)" }, children: "Kalender Rawan Kejadian & Pola Waktu Kriminalitas" }),
-              (0, t.jsx)("div", { style: { fontSize: "0.74rem", color: "var(--cas-text-muted, #64748b)" }, children: "Analisis tanggal, hari, dan blok 3 jam rawan berbasis data LP CAS + overlay jadwal Operasi Satgas Polri." })
+              (0, t.jsxs)("div", {
+                style: { display: "flex", alignItems: "center", gap: "0.45rem", flexWrap: "wrap" },
+                children: [
+                  (0, t.jsx)("div", { style: { fontWeight: 850, fontSize: "0.94rem", color: "var(--cas-text-primary, #0f172a)" }, children: "Kalender Rawan Kejadian & Pola Waktu Kriminalitas" }),
+                  activeCrimeName && (0, t.jsxs)("button", {
+                    type: "button",
+                    className: "cas-cw-active-chip",
+                    onClick: () => setSelectedJenisId(null),
+                    title: "Klik untuk hapus filter jenis kejahatan",
+                    children: [
+                      (0, t.jsx)("span", { children: `Filter: ${activeCrimeName}` }),
+                      (0, t.jsx)("span", { "aria-hidden": "true", style: { fontWeight: 900, marginLeft: "0.2rem" }, children: "×" })
+                    ]
+                  })
+                ]
+              }),
+              (0, t.jsx)("div", { style: { fontSize: "0.74rem", color: "var(--cas-text-muted, #64748b)" }, children: "Konsentrasi kejahatan tertinggi per hari, heatmap tanggal, blok 3 jam rawan, dan overlay jadwal Operasi Satgas." })
             ]
           }),
           (0, t.jsxs)("div", {
@@ -9206,25 +9293,193 @@ const CasKalenderRawanView = (0, a.memo)(function CasKalenderRawanView({ apiAuth
         className: "cas-intel-kpi-row",
         children: [
           (0, t.jsxs)("div", { className: "cas-intel-kpi", children: [
-            (0, t.jsx)("span", { className: "cas-intel-kpi-label", children: "Total LP Periode" }),
-            (0, t.jsx)("span", { className: "cas-intel-kpi-val", children: loading ? "…" : Number(data?.total_lp || 0).toLocaleString("id-ID") }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-label", children: activeCrimeName ? "Total LP (Terfilter)" : "Total LP Periode" }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-val", children: loading && !data ? "…" : Number(data?.total_lp || 0).toLocaleString("id-ID") }),
             (0, t.jsx)("span", { className: "cas-intel-kpi-sub", children: data ? `Rata-rata ${data.daily_avg} LP / hari` : "Menghitung…" })
           ]}),
           (0, t.jsxs)("div", { className: "cas-intel-kpi", children: [
             (0, t.jsx)("span", { className: "cas-intel-kpi-label", children: "Puncak Hari × Jam" }),
-            (0, t.jsx)("span", { className: "cas-intel-kpi-val", style: { color: "#b91c1c" }, children: loading ? "…" : (data?.peak?.cell_label || "-") }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-val", style: { color: "#b91c1c" }, children: loading && !data ? "…" : (data?.peak?.cell_label || "-") }),
             (0, t.jsx)("span", { className: "cas-intel-kpi-sub", children: data?.peak?.cell_count ? `${Number(data.peak.cell_count).toLocaleString("id-ID")} LP pada slot ini` : "Data jam kejadian" })
           ]}),
           (0, t.jsxs)("div", { className: "cas-intel-kpi", children: [
             (0, t.jsx)("span", { className: "cas-intel-kpi-label", children: "Tanggal Paling Rawan" }),
-            (0, t.jsx)("span", { className: "cas-intel-kpi-val", children: loading ? "…" : (data?.peak?.date?.tanggal || "-") }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-val", children: loading && !data ? "…" : (data?.peak?.date?.tanggal ? fmtShortDate(data.peak.date.tanggal) + " " + data.peak.date.tanggal.slice(0, 4) : "-") }),
             (0, t.jsx)("span", { className: "cas-intel-kpi-sub", children: data?.peak?.date ? `${data.peak.date.dow_label} · ${Number(data.peak.date.total_lp).toLocaleString("id-ID")} LP` : "Belum ada data" })
           ]}),
           (0, t.jsxs)("div", { className: "cas-intel-kpi", children: [
             (0, t.jsx)("span", { className: "cas-intel-kpi-label", children: "Akhir Pekan vs Hari Kerja" }),
-            (0, t.jsx)("span", { className: "cas-intel-kpi-val", children: loading ? "…" : `${data?.weekend_avg ?? 0} vs ${data?.weekday_avg ?? 0}` }),
+            (0, t.jsx)("span", { className: "cas-intel-kpi-val", children: loading && !data ? "…" : `${data?.weekend_avg ?? 0} vs ${data?.weekday_avg ?? 0}` }),
             (0, t.jsx)("span", { className: "cas-intel-kpi-sub", children: "Rata-rata LP per hari" })
           ]})
+        ]
+      }),
+      (0, t.jsxs)("div", {
+        className: "cms-card cas-cw-card",
+        children: [
+          (0, t.jsxs)("div", {
+            className: "cas-cw-head",
+            children: [
+              (0, t.jsxs)("div", {
+                style: { minWidth: 0 },
+                children: [
+                  (0, t.jsxs)("div", {
+                    style: { display: "flex", alignItems: "center", gap: "0.45rem", flexWrap: "wrap" },
+                    children: [
+                      (0, t.jsx)("strong", { style: { fontSize: "0.88rem", color: "var(--cas-text-primary, #0f172a)" }, children: `Konsentrasi Kejahatan Tertinggi (${windowDays} Hari Terakhir)` }),
+                      crimeWin && (0, t.jsx)("span", {
+                        className: "cas-cw-range-pill",
+                        children: `${fmtShortDate(crimeWin.from)} – ${fmtShortDate(crimeWin.to)} ${crimeWin.to.slice(0, 4)}`
+                      })
+                    ]
+                  }),
+                  (0, t.jsx)("div", {
+                    style: { fontSize: "0.72rem", color: "var(--cas-text-muted, #64748b)", marginTop: "0.14rem" },
+                    children: "Kejahatan yang sama dikelompokkan dari LP · konsentrasi warna mengikuti jumlah LP per hari · klik nama untuk filter kalender."
+                  })
+                ]
+              }),
+              (0, t.jsx)("div", {
+                className: "cas-cw-seg",
+                role: "group",
+                "aria-label": "Rentang hari konsentrasi kejahatan",
+                children: WINDOW_PRESETS.map(p => (0, t.jsx)("button", {
+                  type: "button",
+                  className: `cas-cw-seg-btn${windowDays === p.days ? " is-active" : ""}`,
+                  onClick: () => setWindowDays(p.days),
+                  "aria-pressed": windowDays === p.days,
+                  children: p.label
+                }, p.days))
+              })
+            ]
+          }),
+          loading && !crimeWin ? (0, t.jsx)("div", {
+            className: "cas-cw-skeleton",
+            children: [1, 2, 3, 4, 5].map(n => (0, t.jsx)("div", { className: "cas-cw-skel-row" }, n))
+          }) : (!crimeWin || !crimeWin.rows || crimeWin.rows.length === 0) ? (0, t.jsx)("div", {
+            style: { padding: "1.1rem", textAlign: "center", fontSize: "0.78rem", color: "var(--cas-text-muted, #64748b)" },
+            children: `Belum ada data LP non-laka pada rentang ${windowDays} hari terakhir.`
+          }) : (0, t.jsxs)(t.Fragment, {
+            children: [
+              (0, t.jsx)("div", {
+                className: "cas-cw-wrap",
+                children: (0, t.jsxs)("table", {
+                  className: `cas-cw-table${windowDays >= 14 ? " is-compact" : ""}${windowDays >= 30 ? " is-micro" : ""}`,
+                  children: [
+                    (0, t.jsx)("thead", {
+                      children: (0, t.jsxs)("tr", {
+                        children: [
+                          (0, t.jsx)("th", { className: "cas-cw-sticky-col", children: "Jenis Kejahatan (Top 10)" }),
+                          ...crimeWin.dates.map(d => (0, t.jsxs)("th", {
+                            className: `cas-cw-day-th${d.is_today ? " is-today" : ""}${d.dow === 0 || d.dow === 6 ? " is-wknd" : ""}`,
+                            title: `${d.dow_label}, ${fmtShortDate(d.iso)} ${d.iso.slice(0, 4)}${d.is_today ? " (hari ini · berjalan)" : ""} · Total ${d.total_lp.toLocaleString("id-ID")} LP`,
+                            children: [
+                              windowDays < 30 && (0, t.jsx)("span", { className: "cas-cw-th-dow", children: windowDays >= 14 ? d.dow_short.slice(0, 1) : d.dow_short }),
+                              (0, t.jsxs)("span", { className: "cas-cw-th-num", children: [d.day_num, d.is_today && (0, t.jsx)("i", { className: "cas-cw-today-dot", "aria-hidden": "true" })] })
+                            ]
+                          }, d.iso)),
+                          (0, t.jsx)("th", { className: "cas-cw-sum-th", children: "Total" }),
+                          (0, t.jsx)("th", { className: "cas-cw-trend-th", title: `Tren vs ${windowDays} hari sebelumnya (${fmtShortDate(crimeWin.prev_from)} – ${fmtShortDate(crimeWin.prev_to)})`, children: "Tren" })
+                        ]
+                      })
+                    }),
+                    (0, t.jsx)("tbody", {
+                      children: crimeWin.rows.map((row, rIdx) => {
+                        const isPicked = Boolean(selectedJenisId && row.id && selectedJenisId === row.id);
+                        return (0, t.jsxs)("tr", {
+                          className: isPicked ? "is-picked" : void 0,
+                          children: [
+                            (0, t.jsx)("td", {
+                              className: "cas-cw-sticky-col",
+                              children: (0, t.jsxs)("button", {
+                                type: "button",
+                                className: `cas-cw-crime-btn${isPicked ? " is-picked" : ""}`,
+                                onClick: () => toggleCrimeFilter(row.id),
+                                disabled: !row.id,
+                                title: `${row.nama} · ${row.total_lp.toLocaleString("id-ID")} LP (${row.avg_per_day}/hr · ${row.share_pct}%)${row.id ? " · Klik untuk filter kalender" : ""}`,
+                                children: [
+                                  (0, t.jsx)("span", { className: `cas-cw-rank${rIdx < 3 ? " is-top" : ""}`, children: rIdx + 1 }),
+                                  (0, t.jsx)("span", { className: "cas-cw-crime-name", children: row.nama })
+                                ]
+                              })
+                            }),
+                            ...row.daily.map((cnt, dIdx) => {
+                              const dObj = crimeWin.dates[dIdx];
+                              const tip = `${row.nama} · ${dObj.dow_label}, ${fmtShortDate(dObj.iso)} ${dObj.iso.slice(0, 4)}: ${cnt.toLocaleString("id-ID")} LP${dObj.is_today ? " (hari ini berjalan)" : ""}${cnt > 0 ? " · Klik untuk buka LP" : ""}`;
+                              return (0, t.jsx)("td", {
+                                className: "cas-cw-cell-td",
+                                children: (0, t.jsx)("button", {
+                                  type: "button",
+                                  className: `cas-cw-cell ${heatClass(cnt, crimeWin.max_cell_lp)}${dObj.is_today ? " is-today" : ""}`,
+                                  onClick: () => cnt > 0 && openLpList(dObj.iso, row.nama),
+                                  disabled: cnt <= 0,
+                                  title: tip,
+                                  "aria-label": tip,
+                                  children: windowDays >= 30 ? "" : (cnt > 0 ? cnt.toLocaleString("id-ID") : "·")
+                                })
+                              }, dObj.iso);
+                            }),
+                            (0, t.jsxs)("td", {
+                              className: "cas-cw-sum-td",
+                              title: `Rata-rata ${row.avg_per_day} LP/hari · Puncak ${row.max_day_lp.toLocaleString("id-ID")} LP (${fmtShortDate(row.peak_date)})`,
+                              children: [
+                                (0, t.jsx)("strong", { children: row.total_lp.toLocaleString("id-ID") }),
+                                (0, t.jsx)("span", { className: "cas-cw-sum-sub", children: `${row.avg_per_day}/hr` })
+                              ]
+                            }),
+                            (0, t.jsx)("td", {
+                              className: "cas-cw-trend-td",
+                              children: renderTrendBadge(row.delta_pct, row.prev_total_lp)
+                            })
+                          ]
+                        }, `${row.id || "c"}-${row.nama}`);
+                      })
+                    }),
+                    (0, t.jsx)("tfoot", {
+                      children: (0, t.jsxs)("tr", {
+                        children: [
+                          (0, t.jsx)("th", { className: "cas-cw-sticky-col cas-cw-foot-label", children: "Total LP / Hari (Semua Pidana)" }),
+                          ...crimeWin.dates.map(d => (0, t.jsx)("td", {
+                            className: "cas-cw-foot-day",
+                            title: `${d.dow_label}, ${fmtShortDate(d.iso)}: ${d.total_lp.toLocaleString("id-ID")} LP`,
+                            children: windowDays >= 30 ? (d.total_lp > 0 ? "▪" : "·") : d.total_lp.toLocaleString("id-ID")
+                          }, d.iso)),
+                          (0, t.jsx)("td", { className: "cas-cw-sum-td", children: (0, t.jsx)("strong", { children: crimeWin.total_lp.toLocaleString("id-ID") }) }),
+                          (0, t.jsx)("td", { className: "cas-cw-trend-td", children: renderTrendBadge(cwOverallDelta, crimeWin.prev_total_lp) })
+                        ]
+                      })
+                    })
+                  ]
+                })
+              }),
+              (0, t.jsxs)("div", {
+                className: "cas-cw-footer",
+                children: [
+                  (0, t.jsxs)("div", {
+                    className: "cas-cw-legend",
+                    children: [
+                      (0, t.jsx)("span", { style: { fontWeight: 700 }, children: "Konsentrasi LP/hari:" }),
+                      [0, 1, 2, 3, 4].map(lv => (0, t.jsxs)("span", {
+                        className: "cas-cw-legend-item",
+                        children: [
+                          (0, t.jsx)("span", { className: `cas-cal-legend-box cas-heat-${lv}` }),
+                          (0, t.jsx)("span", { children: cwScaleLabels[lv] })
+                        ]
+                      }, lv))
+                    ]
+                  }),
+                  crimeWin.peak_cell && (0, t.jsxs)("div", {
+                    className: "cas-cw-peak-note",
+                    children: [
+                      "Puncak: ",
+                      (0, t.jsx)("strong", { children: `${crimeWin.peak_cell.count.toLocaleString("id-ID")} LP/hari` }),
+                      ` · ${crimeWin.peak_cell.nama} (${fmtShortDate(crimeWin.peak_cell.tanggal)})`
+                    ]
+                  })
+                ]
+              })
+            ]
+          })
         ]
       }),
       (0, t.jsxs)("div", {
@@ -9237,7 +9492,7 @@ const CasKalenderRawanView = (0, a.memo)(function CasKalenderRawanView({ apiAuth
               (0, t.jsxs)("div", {
                 className: "cas-cal-toolbar",
                 children: [
-                  (0, t.jsx)("strong", { style: { fontSize: "0.86rem", color: "var(--cas-text-primary, #0f172a)" }, children: `Heatmap Tanggal · ${MONTHS[month - 1]} ${year}` }),
+                  (0, t.jsx)("strong", { style: { fontSize: "0.86rem", color: "var(--cas-text-primary, #0f172a)" }, children: `Heatmap Tanggal · ${MONTHS[month - 1]} ${year}${activeCrimeName ? ` (${activeCrimeName})` : ""}` }),
                   (0, t.jsx)("span", { style: { fontSize: "0.7rem", color: "var(--cas-text-muted, #64748b)" }, children: "Klik tanggal untuk detail · titik kuning = operasi aktif" })
                 ]
               }),
@@ -9279,18 +9534,31 @@ const CasKalenderRawanView = (0, a.memo)(function CasKalenderRawanView({ apiAuth
                 style: { marginTop: "0.75rem", padding: "0.68rem 0.8rem", borderRadius: 10, background: "rgba(185, 28, 28, 0.06)", border: "1px solid rgba(185, 28, 28, 0.22)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.6rem", flexWrap: "wrap" },
                 children: [
                   (0, t.jsxs)("div", {
-                    style: { fontSize: "0.78rem" },
+                    style: { fontSize: "0.78rem", minWidth: 0, flex: "1 1 220px" },
                     children: [
                       (0, t.jsx)("strong", { style: { color: "var(--cas-text-primary, #0f172a)" }, children: selectedCell.iso }),
                       ` · ${selectedCell.count.toLocaleString("id-ID")} LP (${selectedCell.cc.toLocaleString("id-ID")} CC)`,
-                      selectedCell.ops.length > 0 && (0, t.jsx)("div", { style: { fontSize: "0.71rem", color: "#b45309", fontWeight: 700, marginTop: "0.18rem" }, children: "Operasi/Satgas: " + selectedCell.ops.slice(0, 3).map(o => o.nama).join(" · ") })
+                      selectedDayCrimes.length > 0 && (0, t.jsx)("div", {
+                        className: "cas-day-top-pills",
+                        children: selectedDayCrimes.map((dc, idx) => (0, t.jsxs)("button", {
+                          type: "button",
+                          className: `cas-day-top-pill${selectedJenisId && dc.id === selectedJenisId ? " is-active" : ""}`,
+                          onClick: () => dc.id ? toggleCrimeFilter(dc.id) : openLpList(selectedCell.iso, dc.nama),
+                          title: `${dc.nama}: ${dc.count.toLocaleString("id-ID")} LP pada ${selectedCell.iso}`,
+                          children: [
+                            (0, t.jsx)("span", { className: "cas-day-top-name", children: dc.nama }),
+                            (0, t.jsx)("strong", { children: dc.count.toLocaleString("id-ID") })
+                          ]
+                        }, dc.nama + idx))
+                      }),
+                      selectedCell.ops.length > 0 && (0, t.jsx)("div", { style: { fontSize: "0.71rem", color: "#b45309", fontWeight: 700, marginTop: "0.22rem" }, children: "Operasi/Satgas: " + selectedCell.ops.slice(0, 3).map(o => o.nama).join(" · ") })
                     ]
                   }),
                   (0, t.jsx)("button", {
                     type: "button",
                     className: "att-btn",
                     style: { height: 30, fontSize: "0.72rem", padding: "0 0.6rem" },
-                    onClick: () => router.push(`/cms/laporan-polisi?date_from=${selectedCell.iso}&date_to=${selectedCell.iso}`),
+                    onClick: () => openLpList(selectedCell.iso, activeCrimeName),
                     children: "Lihat LP Tanggal Ini →"
                   })
                 ]
@@ -9307,7 +9575,7 @@ const CasKalenderRawanView = (0, a.memo)(function CasKalenderRawanView({ apiAuth
                   (0, t.jsxs)("div", {
                     className: "cas-cal-toolbar",
                     children: [
-                      (0, t.jsx)("strong", { style: { fontSize: "0.86rem", color: "var(--cas-text-primary, #0f172a)" }, children: "Matriks Hari × Blok Jam Rawan (WIB)" }),
+                      (0, t.jsx)("strong", { style: { fontSize: "0.86rem", color: "var(--cas-text-primary, #0f172a)" }, children: `Matriks Hari × Blok Jam Rawan (WIB)${activeCrimeName ? ` · ${activeCrimeName}` : ""}` }),
                       (0, t.jsx)("span", { style: { fontSize: "0.7rem", color: "var(--cas-text-muted, #64748b)" }, children: "Basis waktu kejadian LP" })
                     ]
                   }),
@@ -9348,18 +9616,34 @@ const CasKalenderRawanView = (0, a.memo)(function CasKalenderRawanView({ apiAuth
                 className: "cms-card",
                 style: { padding: "0.9rem 1.05rem" },
                 children: [
-                  (0, t.jsx)("strong", { style: { fontSize: "0.84rem", color: "var(--cas-text-primary, #0f172a)", display: "block", marginBottom: "0.55rem" }, children: "Dominasi Jenis Kejahatan & Operasi Aktif" }),
+                  (0, t.jsxs)("div", {
+                    style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", marginBottom: "0.55rem" },
+                    children: [
+                      (0, t.jsx)("strong", { style: { fontSize: "0.84rem", color: "var(--cas-text-primary, #0f172a)" }, children: `Dominasi Bulan ${MONTHS[month - 1]} & Operasi Aktif` }),
+                      activeCrimeName && (0, t.jsx)("button", {
+                        type: "button",
+                        onClick: () => setSelectedJenisId(null),
+                        style: { border: "none", background: "transparent", color: "#b91c1c", fontSize: "0.7rem", fontWeight: 700, cursor: "pointer", padding: 0 },
+                        children: "Reset Filter"
+                      })
+                    ]
+                  }),
                   (0, t.jsx)("div", {
-                    style: { display: "flex", flexDirection: "column", gap: "0.42rem" },
+                    style: { display: "flex", flexDirection: "column", gap: "0.32rem" },
                     children: (data?.top_crimes || []).slice(0, 5).map((cr, idx) => {
                       const topMax = data?.top_crimes?.[0]?.total_lp || 1;
                       const pct = Math.max(4, Math.round((cr.total_lp / topMax) * 100));
-                      return (0, t.jsxs)("div", {
-                        style: { display: "flex", alignItems: "center", gap: "0.55rem", fontSize: "0.76rem" },
+                      const isPicked = Boolean(selectedJenisId && cr.id && selectedJenisId === cr.id);
+                      return (0, t.jsxs)("button", {
+                        type: "button",
+                        className: `cas-top-crime-row${isPicked ? " is-picked" : ""}`,
+                        onClick: () => toggleCrimeFilter(cr.id),
+                        disabled: !cr.id,
+                        title: `${cr.nama}: ${cr.total_lp.toLocaleString("id-ID")} LP${cr.id ? " · Klik untuk filter kalender" : ""}`,
                         children: [
-                          (0, t.jsx)("span", { style: { width: "44%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 700, color: "var(--cas-text-primary, #1e293b)" }, title: cr.nama, children: cr.nama }),
+                          (0, t.jsx)("span", { style: { width: "44%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 700, color: "var(--cas-text-primary, #1e293b)", textAlign: "left" }, children: cr.nama }),
                           (0, t.jsx)("div", { style: { flex: 1, height: 7, borderRadius: 999, background: "rgba(148,163,184,0.18)", overflow: "hidden" }, children: (0, t.jsx)("div", { style: { width: pct + "%", height: "100%", borderRadius: 999, background: idx === 0 ? "#b91c1c" : idx === 1 ? "#ea580c" : "#ca8a04" } }) }),
-                          (0, t.jsx)("strong", { style: { minWidth: 46, textAlign: "right", fontVariantNumeric: "tabular-nums" }, children: cr.total_lp.toLocaleString("id-ID") })
+                          (0, t.jsx)("strong", { style: { minWidth: 46, textAlign: "right", fontVariantNumeric: "tabular-nums", color: "var(--cas-text-primary, #0f172a)" }, children: cr.total_lp.toLocaleString("id-ID") })
                         ]
                       }, cr.nama + idx);
                     })
