@@ -4,6 +4,34 @@ import { resolveScope } from '../common/scope.util';
 
 const DATE_EXPR = 'coalesce(parse_tgl_laporan(lp.tgl_laporan), lp.synced_at::date)';
 
+// Resolve real crime ID/name from master link first, falling back to DORS payload_json when freshly synced LP is not yet master-linked (never lp.kategori, which holds model code like lp_model_a)
+const RESOLVED_CRIME_ID_EXPR = `
+    coalesce(
+        lp.jenis_kejahatan_id,
+        CASE WHEN (lp.payload_json->'kategori_gk'->>'id') ~ '^[0-9]+$' THEN (lp.payload_json->'kategori_gk'->>'id')::int END,
+        CASE WHEN (lp.payload_json->'tindak_pidana'->0->>'id_kategori_kejahatan') ~ '^[0-9]+$' THEN (lp.payload_json->'tindak_pidana'->0->>'id_kategori_kejahatan')::int END
+    )
+`;
+
+const RESOLVED_CRIME_NAME_EXPR = `
+    coalesce(
+        nullif(trim(jk.keterangan), ''),
+        nullif(trim(lp.payload_json->'kategori_gk'->>'keterangan'), ''),
+        nullif(trim(lp.payload_json->'tindak_pidana'->0->>'nama_kategori_kejahatan'), ''),
+        nullif(trim(lp.payload_json->>'apa_terjadi'), ''),
+        'Belum Terklasifikasi'
+    )
+`;
+
+const EXCLUDE_NON_CRIME_SQL = `
+    coalesce(id, 0) <> 516
+    AND nama NOT ILIKE '%kecelakaan%'
+    AND nama NOT ILIKE '%lalu lintas%'
+    AND nama NOT ILIKE '%laka%'
+    AND nama NOT ILIKE 'lp_model_%'
+    AND nama NOT IN ('-', '(Tanpa kategori)')
+`;
+
 const DOW_LABELS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const DOW_SHORT_LABELS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
@@ -282,7 +310,7 @@ export class CrimeIntelService {
         const scope = await resolveScope(this.ds, userId);
 
         const cacheKey = [
-            'KALENDER_V2',
+            'KALENDER_V3',
             scope.all ? 'ALL' : (scope.satkerId || 'NONE'),
             dateFrom,
             dateTo,
@@ -429,7 +457,8 @@ export class CrimeIntelService {
 
         if (jenisId && Number.isFinite(jenisId)) {
             params.push(jenisId);
-            wh.push(`lp.jenis_kejahatan_id = $${params.length}`);
+            const jp = `$${params.length}`;
+            wh.push(`(lp.jenis_kejahatan_id = ${jp} OR (lp.jenis_kejahatan_id IS NULL AND ((lp.payload_json->'kategori_gk'->>'id') = (${jp})::text OR (lp.payload_json->'tindak_pidana'->0->>'id_kategori_kejahatan') = (${jp})::text)))`);
         }
 
         const whereSql = wh.join(' AND ');
@@ -479,16 +508,16 @@ export class CrimeIntelService {
             this.ds.query(
                 `
                 ${scopeCte}
-                SELECT
-                    lp.jenis_kejahatan_id as id,
-                    coalesce(nullif(trim(jk.keterangan), ''), nullif(trim(lp.kategori), ''), 'Lainnya') as nama,
-                    count(*)::int as total_lp
-                FROM bdb_laporan_polisi lp
-                LEFT JOIN cm_jenis_kejahatan jk ON jk.id = lp.jenis_kejahatan_id
-                WHERE ${whereSql}
-                  AND coalesce(jk.keterangan, '') NOT ILIKE '%kecelakaan%'
-                  AND coalesce(jk.keterangan, '') NOT ILIKE '%lalu lintas%'
-                  AND coalesce(jk.keterangan, '') NOT ILIKE '%laka%'
+                SELECT id, nama, count(*)::int as total_lp
+                FROM (
+                    SELECT
+                        ${RESOLVED_CRIME_ID_EXPR} as id,
+                        ${RESOLVED_CRIME_NAME_EXPR} as nama
+                    FROM bdb_laporan_polisi lp
+                    LEFT JOIN cm_jenis_kejahatan jk ON jk.id = lp.jenis_kejahatan_id
+                    WHERE ${whereSql}
+                ) sub
+                WHERE ${EXCLUDE_NON_CRIME_SQL}
                 GROUP BY 1, 2
                 ORDER BY total_lp DESC
                 LIMIT 8
@@ -516,17 +545,17 @@ export class CrimeIntelService {
             this.ds.query(
                 `
                 ${crimeScopeCte}
-                SELECT
-                    to_char(${DATE_EXPR}, 'YYYY-MM-DD') as tanggal,
-                    lp.jenis_kejahatan_id as id,
-                    coalesce(nullif(trim(jk.keterangan), ''), nullif(trim(lp.kategori), ''), 'Lainnya') as nama,
-                    count(*)::int as cnt
-                FROM bdb_laporan_polisi lp
-                LEFT JOIN cm_jenis_kejahatan jk ON jk.id = lp.jenis_kejahatan_id
-                WHERE ${crimeWhereSql}
-                  AND coalesce(jk.keterangan, '') NOT ILIKE '%kecelakaan%'
-                  AND coalesce(jk.keterangan, '') NOT ILIKE '%lalu lintas%'
-                  AND coalesce(jk.keterangan, '') NOT ILIKE '%laka%'
+                SELECT tanggal, id, nama, count(*)::int as cnt
+                FROM (
+                    SELECT
+                        to_char(${DATE_EXPR}, 'YYYY-MM-DD') as tanggal,
+                        ${RESOLVED_CRIME_ID_EXPR} as id,
+                        ${RESOLVED_CRIME_NAME_EXPR} as nama
+                    FROM bdb_laporan_polisi lp
+                    LEFT JOIN cm_jenis_kejahatan jk ON jk.id = lp.jenis_kejahatan_id
+                    WHERE ${crimeWhereSql}
+                ) sub
+                WHERE ${EXCLUDE_NON_CRIME_SQL}
                 GROUP BY 1, 2, 3
                 `,
                 crimeParams
