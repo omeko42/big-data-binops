@@ -116,6 +116,183 @@ function FieldWrap({label:e,hint:h,children:n}){
   ]});
 }
 
+
+function OtpFieldRow({label:e,input:n,help:h}){
+  return(0,t.jsx)(FieldWrap,{label:e,hint:h,children:n});
+}
+
+function OtpChannelsSettingsCard({toastRef}){
+  let [loading,setLoading]=(0,n.useState)(!0),
+    [savingTg,setSavingTg]=(0,n.useState)(!1),
+    [savingWa,setSavingWa]=(0,n.useState)(!1),
+    [testingTg,setTestingTg]=(0,n.useState)(!1),
+    [testingWa,setTestingWa]=(0,n.useState)(!1),
+    [tg,setTg]=(0,n.useState)({enabled:!1,bot_username:"",bot_token:"",has_bot_token:!1,has_webhook_secret:!1,ready:!1,webhook_url:"https://cas.bareskrim.polri.go.id/api/Authentication/webhook/telegram",test_chat_id:""}),
+    [wa,setWa]=(0,n.useState)({enabled:!1,phone_number:"",phone_number_id:"",access_token:"",has_access_token:!1,verify_token:"",app_secret:"",has_app_secret:!1,mode:"USER_INITIATED",ready:!1,webhook_url:"https://cas.bareskrim.polri.go.id/api/Authentication/webhook/whatsapp"});
+
+  (0,n.useEffect)(()=>{
+    let alive=!0;
+    u.apiAuth.get("/bdb/system-setting/otp-channels").then(res=>{
+      if(!alive)return;
+      let d=res.data?.data;
+      if(d?.telegram)setTg(prev=>({...prev,...d.telegram,bot_token:""}));
+      if(d?.whatsapp)setWa(prev=>({...prev,...d.whatsapp,access_token:"",app_secret:""}));
+    }).catch(()=>{}).finally(()=>{if(alive)setLoading(!1);});
+    return()=>{alive=!1;};
+  },[]);
+
+  function copyTxt(v,lbl){
+    try{navigator.clipboard.writeText(v);toastRef.current?.show({severity:"info",summary:"Disalin",detail:lbl+" berhasil disalin.",life:2500});}catch{}
+  }
+
+  async function saveTelegram(){
+    setSavingTg(!0);
+    try{
+      let payload={telegram:{enabled:Boolean(tg.enabled),bot_username:tg.bot_username}};
+      if(tg.bot_token)payload.telegram.bot_token=tg.bot_token;
+      let res=await u.apiAuth.patch("/bdb/system-setting/otp-channels",payload);
+      let d=res.data?.data?.telegram;
+      if(d)setTg(prev=>({...prev,...d,bot_token:""}));
+      toastRef.current?.show({severity:"success",summary:"Telegram OTP Disimpan",detail:"Konfigurasi Bot Telegram berhasil disimpan.",life:4000});
+    }catch(err){
+      toastRef.current?.show({severity:"error",summary:"Gagal Simpan Telegram",detail:err?.response?.data?.message||"Gagal menyimpan konfigurasi Telegram.",life:4500});
+    }finally{setSavingTg(!1);}
+  }
+
+  async function testTelegram(registerWh){
+    setTestingTg(!0);
+    try{
+      let res=await u.apiAuth.post("/bdb/system-setting/otp-channels/test-telegram",{
+        bot_token:tg.bot_token||undefined,
+        register_webhook:Boolean(registerWh),
+        test_chat_id:tg.test_chat_id||undefined
+      });
+      let d=res.data?.data;
+      if(d?.bot_username)setTg(prev=>({...prev,bot_username:d.bot_username}));
+      toastRef.current?.show({
+        severity:"success",
+        summary:"Bot Telegram Terhubung (@"+(d?.bot_username||tg.bot_username)+")",
+        detail:(d?.webhook_registered?"Webhook resmi berhasil didaftarkan otomatis! ":"Koneksi getMe sukses. ")+(d?.test_message_sent?"Pesan uji terkirim ke Chat ID.":""),
+        life:5500
+      });
+    }catch(err){
+      toastRef.current?.show({severity:"error",summary:"Tes Telegram Gagal",detail:err?.response?.data?.message||"Periksa Token Bot dari @BotFather.",life:5000});
+    }finally{setTestingTg(!1);}
+  }
+
+  async function saveWhatsApp(){
+    setSavingWa(!0);
+    try{
+      let payload={whatsapp:{enabled:Boolean(wa.enabled),phone_number:wa.phone_number,phone_number_id:wa.phone_number_id,verify_token:wa.verify_token,mode:wa.mode||"USER_INITIATED"}};
+      if(wa.access_token)payload.whatsapp.access_token=wa.access_token;
+      if(wa.app_secret)payload.whatsapp.app_secret=wa.app_secret;
+      let res=await u.apiAuth.patch("/bdb/system-setting/otp-channels",payload);
+      let d=res.data?.data?.whatsapp;
+      if(d)setWa(prev=>({...prev,...d,access_token:"",app_secret:""}));
+      toastRef.current?.show({severity:"success",summary:"WhatsApp OTP Disimpan",detail:"Konfigurasi Nomor WA OTP & Meta Cloud API berhasil disimpan.",life:4000});
+    }catch(err){
+      toastRef.current?.show({severity:"error",summary:"Gagal Simpan WhatsApp",detail:err?.response?.data?.message||"Gagal menyimpan konfigurasi WhatsApp.",life:4500});
+    }finally{setSavingWa(!1);}
+  }
+
+  async function testWhatsApp(){
+    setTestingWa(!0);
+    try{
+      let res=await u.apiAuth.post("/bdb/system-setting/otp-channels/test-whatsapp",{
+        phone_number_id:wa.phone_number_id||undefined,
+        access_token:wa.access_token||undefined
+      });
+      let d=res.data?.data;
+      toastRef.current?.show({
+        severity:"success",
+        summary:"Meta WhatsApp Cloud API Terhubung",
+        detail:"Nomor: "+(d?.display_phone_number||wa.phone_number)+" · Nama: "+(d?.verified_name||"-")+" · Kualitas: "+(d?.quality_rating||"OK"),
+        life:5500
+      });
+    }catch(err){
+      toastRef.current?.show({severity:"error",summary:"Tes WhatsApp API Gagal",detail:err?.response?.data?.message||"Periksa Phone Number ID & Access Token Meta.",life:5000});
+    }finally{setTestingWa(!1);}
+  }
+
+  let cardSt={padding:"1.1rem 1.2rem",display:"grid",gap:"0.8rem"};
+  let badge=(ok,okTxt,offTxt)=>(0,t.jsx)("span",{style:{fontSize:"0.7rem",fontWeight:800,padding:"0.18rem 0.55rem",borderRadius:6,background:ok?"rgba(16,185,129,0.14)":"rgba(148,163,184,0.16)",color:ok?"#059669":"#64748b"},children:ok?okTxt:offTxt});
+
+  return(0,t.jsxs)("div",{style:{marginTop:"1.25rem",display:"grid",gap:"1rem"},children:[
+    (0,t.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:"0.5rem"},children:[
+      (0,t.jsxs)("div",{children:[
+        (0,t.jsx)("h3",{style:{margin:0,fontSize:"1rem",fontWeight:800,color:"var(--cas-text-primary)"},children:"Kanal OTP Tambahan — Telegram Bot & WhatsApp Resmi (Gratis Rp 0)"}),
+        (0,t.jsx)("div",{style:{fontSize:"0.76rem",color:"var(--cas-text-muted)",marginTop:"0.2rem"},children:"Wadah konfigurasi kanal pemulihan password tanpa delay email. Isi kredensial saat siap di kantor lalu aktifkan."})
+      ]})
+    ]}),
+
+    (0,t.jsxs)("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(22rem,1fr))",gap:"1rem",alignItems:"start"},children:[
+
+      /* CARD C: TELEGRAM BOT */
+      (0,t.jsxs)("div",{className:"cms-card",style:cardSt,children:[
+        (0,t.jsxs)("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:"0.5rem"},children:[
+          (0,t.jsxs)("div",{children:[
+            (0,t.jsx)("div",{style:{fontWeight:800,fontSize:"0.9rem",color:"var(--cas-text-primary)"},children:"Telegram Bot OTP (Gratis · <1 Detik)"}),
+            (0,t.jsx)("div",{style:{fontSize:"0.73rem",color:"var(--cas-text-muted)"},children:"Buat bot di @BotFather, tempel token di sini, lalu klik Tes & Set Webhook."})
+          ]}),
+          badge(tg.ready,"Aktif & Siap",tg.enabled?"Belum Lengkap":"Nonaktif")
+        ]}),
+
+        (0,t.jsxs)("label",{style:{display:"inline-flex",alignItems:"center",gap:"0.5rem",fontSize:"0.8rem",fontWeight:700,cursor:"pointer"},children:[
+          (0,t.jsx)("input",{type:"checkbox",checked:Boolean(tg.enabled),onChange:ev=>setTg(p=>({...p,enabled:ev.target.checked}))}),
+          "Aktifkan Kanal OTP Telegram Bot di Lupa Password & Keamanan Akun"
+        ]}),
+
+        (0,t.jsx)(OtpFieldRow,{label:"Username Bot Telegram (tanpa @)",input:(0,t.jsx)(r.InputText,{value:tg.bot_username,onChange:ev=>setTg(p=>({...p,bot_username:ev.target.value.replace(/^@+/,"")})),placeholder:"mis. CasBareskrimBot",style:{width:"100%"}})}),
+        (0,t.jsx)(OtpFieldRow,{label:"Bot Token (@BotFather) "+(tg.has_bot_token?"· ✓ Tersimpan":""),input:(0,t.jsx)(r.InputText,{type:"password",value:tg.bot_token,onChange:ev=>setTg(p=>({...p,bot_token:ev.target.value})),placeholder:tg.has_bot_token?"Biarkan kosong jika tidak ingin mengganti token":"Tempel token 123456:ABC-DEF...",style:{width:"100%"}})}),
+        (0,t.jsx)(OtpFieldRow,{label:"Webhook URL Telegram (Otomatis Terdaftar Saat Klik Set Webhook)",input:(0,t.jsxs)("div",{style:{display:"flex",gap:"0.4rem"},children:[
+          (0,t.jsx)(r.InputText,{value:tg.webhook_url,readOnly:!0,style:{flex:1,fontSize:"0.75rem"}}),
+          (0,t.jsx)(l.Button,{icon:"pi pi-copy",outlined:!0,size:"small",onClick:()=>copyTxt(tg.webhook_url,"Webhook URL Telegram")})
+        ]})}),
+        (0,t.jsx)(OtpFieldRow,{label:"Chat ID Uji Coba (Opsional)",input:(0,t.jsx)(r.InputText,{value:tg.test_chat_id,onChange:ev=>setTg(p=>({...p,test_chat_id:ev.target.value})),placeholder:"Kosongkan jika hanya ingin cek getMe & setWebhook",style:{width:"100%"}})}),
+
+        (0,t.jsxs)("div",{style:{display:"flex",gap:"0.5rem",flexWrap:"wrap"},children:[
+          (0,t.jsx)(l.Button,{label:"Simpan Telegram",icon:"pi pi-save",onClick:saveTelegram,loading:savingTg,disabled:loading}),
+          (0,t.jsx)(l.Button,{label:"Tes & Set Webhook Otomatis",icon:"pi pi-send",severity:"info",outlined:!0,onClick:()=>testTelegram(!0),loading:testingTg,disabled:loading})
+        ]})
+      ]}),
+
+      /* CARD D: WHATSAPP CLOUD API (USER-INITIATED RP 0) */
+      (0,t.jsxs)("div",{className:"cms-card",style:cardSt,children:[
+        (0,t.jsxs)("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:"0.5rem"},children:[
+          (0,t.jsxs)("div",{children:[
+            (0,t.jsx)("div",{style:{fontWeight:800,fontSize:"0.9rem",color:"var(--cas-text-primary)"},children:"WhatsApp Cloud API Resmi (User-Initiated · Rp 0)"}),
+            (0,t.jsx)("div",{style:{fontSize:"0.73rem",color:"var(--cas-text-muted)"},children:"User chat duluan ke Nomor WA khusus ini -> server balas OTP di jendela 24 jam gratis Meta."})
+          ]}),
+          badge(wa.ready,"Aktif & Siap",wa.enabled?"Menunggu Kredensial":"Nonaktif")
+        ]}),
+
+        (0,t.jsxs)("label",{style:{display:"inline-flex",alignItems:"center",gap:"0.5rem",fontSize:"0.8rem",fontWeight:700,cursor:"pointer"},children:[
+          (0,t.jsx)("input",{type:"checkbox",checked:Boolean(wa.enabled),onChange:ev=>setWa(p=>({...p,enabled:ev.target.checked}))}),
+          "Aktifkan Kanal OTP WhatsApp (Gratis Rp 0) di Lupa Password & Keamanan Akun"
+        ]}),
+
+        (0,t.jsx)(OtpFieldRow,{label:"Nomor WA Khusus Pengirim/Penerima OTP (Format 628...)",help:"Dipakai untuk tautan wa.me/... saat personel mengirim pesan verifikasi & reset password.",input:(0,t.jsx)(r.InputText,{value:wa.phone_number,onChange:ev=>setWa(p=>({...p,phone_number:ev.target.value})),placeholder:"contoh: 6281112345678",style:{width:"100%"}})}),
+        (0,t.jsx)(OtpFieldRow,{label:"Meta Phone Number ID",input:(0,t.jsx)(r.InputText,{value:wa.phone_number_id,onChange:ev=>setWa(p=>({...p,phone_number_id:ev.target.value})),placeholder:"ID angka dari Meta Developers → WhatsApp → API Setup",style:{width:"100%"}})}),
+        (0,t.jsx)(OtpFieldRow,{label:"Meta Permanent Access Token "+(wa.has_access_token?"· ✓ Tersimpan":""),input:(0,t.jsx)(r.InputText,{type:"password",value:wa.access_token,onChange:ev=>setWa(p=>({...p,access_token:ev.target.value})),placeholder:wa.has_access_token?"Biarkan kosong jika tidak ingin mengganti token":"Tempel System User Access Token Meta (EAAG...)",style:{width:"100%"}})}),
+        (0,t.jsx)(OtpFieldRow,{label:"Webhook Verify Token (Isikan sama di Dashboard Meta)",input:(0,t.jsxs)("div",{style:{display:"flex",gap:"0.4rem"},children:[
+          (0,t.jsx)(r.InputText,{value:wa.verify_token,onChange:ev=>setWa(p=>({...p,verify_token:ev.target.value})),placeholder:"Otomatis dibuat saat Simpan jika dikosongkan",style:{flex:1}}),
+          wa.verify_token&&(0,t.jsx)(l.Button,{icon:"pi pi-copy",outlined:!0,size:"small",onClick:()=>copyTxt(wa.verify_token,"Verify Token WA")})
+        ]})}),
+        (0,t.jsx)(OtpFieldRow,{label:"Meta App Secret (Opsional — Verifikasi Signature Webhook) "+(wa.has_app_secret?"· ✓ Tersimpan":""),input:(0,t.jsx)(r.InputText,{type:"password",value:wa.app_secret,onChange:ev=>setWa(p=>({...p,app_secret:ev.target.value})),placeholder:wa.has_app_secret?"Biarkan kosong jika tidak diubah":"App Secret dari Meta App Settings → Basic",style:{width:"100%"}})}),
+        (0,t.jsx)(OtpFieldRow,{label:"Webhook Callback URL (Tempel di Meta Developers → WhatsApp → Configuration)",input:(0,t.jsxs)("div",{style:{display:"flex",gap:"0.4rem"},children:[
+          (0,t.jsx)(r.InputText,{value:wa.webhook_url,readOnly:!0,style:{flex:1,fontSize:"0.75rem"}}),
+          (0,t.jsx)(l.Button,{icon:"pi pi-copy",outlined:!0,size:"small",onClick:()=>copyTxt(wa.webhook_url,"Webhook URL WhatsApp")})
+        ]})}),
+
+        (0,t.jsxs)("div",{style:{display:"flex",gap:"0.5rem",flexWrap:"wrap"},children:[
+          (0,t.jsx)(l.Button,{label:"Simpan WhatsApp",icon:"pi pi-save",onClick:saveWhatsApp,loading:savingWa,disabled:loading}),
+          (0,t.jsx)(l.Button,{label:"Tes Koneksi Meta API",icon:"pi pi-check-circle",severity:"success",outlined:!0,onClick:testWhatsApp,loading:testingWa,disabled:loading})
+        ]})
+      ]})
+    ]})
+  ]});
+}
+
 e.s(["default",0,function(){
   let toastRef=(0,n.useRef)(null),
     [primaryCfg,setPrimaryCfg]=(0,n.useState)(DEFAULT_PRIMARY),
@@ -651,7 +828,8 @@ EMAIL_FAILOVER_MODE=${secondaryCfg.failover_mode}`;
             ]
           })
         ]
-      })
+      }),
+      (0,t.jsx)(OtpChannelsSettingsCard,{toastRef})
     ]
   });
 }])}]);

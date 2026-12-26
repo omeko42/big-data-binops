@@ -11,7 +11,7 @@ import { AuthLoginGuard } from './auth-login.guard';
 import { CurrentUserInterceptor } from '@app_core/helper/interceptor/current-user.interceptor';
 import { CurrentUser } from '@app_core/helper/decoration/current-user.decorator';
 import { ControllerTag } from './route/route-name.decorator';
-import { ForgotPasswordConfirmDto, ForgotPasswordRequestDto, ResetPasswordDto, sendOtpEmailDto } from './user/dto/updateUser.dto';
+import { ForgotPasswordConfirmDto, ForgotPasswordRequestDto, ForgotPasswordTotpConfirmDto, ResetPasswordDto, sendOtpEmailDto } from './user/dto/updateUser.dto';
 import { AuditService } from 'src/bdb/audit/audit.service';
 import { SystemSettingService } from 'src/bdb/system-setting/system-setting.service';
 import { extractClientIp } from '@app_core/helper/util/client-ip.util';
@@ -285,6 +285,11 @@ export class AuthController {
         return res.sendSuccess(await this.authService.superadminOverrideUserPassword(authUser, parseInt(id, 10), dto));
     }
 
+    @Post('forgot-password/options')
+    async forgotPasswordOptions(@Body() dto: any, @Res() res) {
+        return res.sendSuccess(await this.authService.forgotPasswordOptions(dto));
+    }
+
     @Post('forgot-password/request')
     async forgotPasswordRequest(@Body() dto: ForgotPasswordRequestDto, @Res() res) {
         return res.sendSuccess(await this.authService.forgotPasswordRequest(dto));
@@ -293,6 +298,81 @@ export class AuthController {
     @Post('forgot-password/confirm')
     async forgotPasswordConfirm(@Body() dto: ForgotPasswordConfirmDto, @Res() res) {
         return res.sendSuccess(await this.authService.forgotPasswordConfirm(dto));
+    }
+
+    @Post('forgot-password/confirm-totp')
+    async forgotPasswordConfirmTotp(@Body() dto: ForgotPasswordTotpConfirmDto, @Res() res) {
+        return res.sendSuccess(await this.authService.forgotPasswordConfirmTotp(dto));
+    }
+
+    @Get('profile/security/channels')
+    @UseGuards(AuthGuard)
+    @UseInterceptors(CurrentUserInterceptor)
+    async getProfileSecurityChannels(@CurrentUser() authUser, @Res() res) {
+        return res.sendSuccess(await this.authService.getProfileSecurityChannels(authUser));
+    }
+
+    @Post('profile/security/telegram/link-start')
+    @UseGuards(AuthGuard)
+    @UseInterceptors(CurrentUserInterceptor)
+    async startTelegramLink(@CurrentUser() authUser, @Res() res) {
+        return res.sendSuccess(await this.authService.startTelegramLink(authUser));
+    }
+
+    @Delete('profile/security/telegram')
+    @UseGuards(AuthGuard)
+    @UseInterceptors(CurrentUserInterceptor)
+    async unlinkTelegram(@CurrentUser() authUser, @Res() res) {
+        return res.sendSuccess(await this.authService.unlinkTelegram(authUser));
+    }
+
+    @Post('profile/security/whatsapp/link-start')
+    @UseGuards(AuthGuard)
+    @UseInterceptors(CurrentUserInterceptor)
+    async startWhatsAppLink(@CurrentUser() authUser, @Body() dto: any, @Res() res) {
+        return res.sendSuccess(await this.authService.startWhatsAppLink(authUser, dto || {}));
+    }
+
+    @Delete('profile/security/whatsapp')
+    @UseGuards(AuthGuard)
+    @UseInterceptors(CurrentUserInterceptor)
+    async unlinkWhatsApp(@CurrentUser() authUser, @Res() res) {
+        return res.sendSuccess(await this.authService.unlinkWhatsApp(authUser));
+    }
+
+    @Post('webhook/telegram')
+    async telegramWebhook(@Headers('x-telegram-bot-api-secret-token') secretHeader: string, @Body() body: any, @Res() res) {
+        try {
+            return res.status(200).json(await this.authService.handleTelegramWebhook(secretHeader, body));
+        } catch (err: any) {
+            const code = typeof err?.getStatus === 'function' ? err.getStatus() : 401;
+            return res.status(code).json({ ok: false, message: err?.message || 'Unauthorized' });
+        }
+    }
+
+    @Get('webhook/whatsapp')
+    async whatsappWebhookVerify(
+        @Query('hub.mode') mode: string,
+        @Query('hub.verify_token') verifyToken: string,
+        @Query('hub.challenge') challenge: string,
+        @Res() res
+    ) {
+        try {
+            const result = await this.authService.verifyWhatsAppWebhookChallenge(mode, verifyToken, challenge);
+            return res.status(200).type('text/plain').send(result);
+        } catch {
+            return res.status(403).type('text/plain').send('Forbidden');
+        }
+    }
+
+    @Post('webhook/whatsapp')
+    async whatsappWebhook(@Headers('x-hub-signature-256') signatureHeader: string, @Req() req: any, @Body() body: any, @Res() res) {
+        try {
+            return res.status(200).json(await this.authService.handleWhatsAppWebhook(signatureHeader, req?.rawBody, body));
+        } catch (err: any) {
+            const code = typeof err?.getStatus === 'function' ? err.getStatus() : 401;
+            return res.status(code).json({ ok: false, message: err?.message || 'Unauthorized' });
+        }
     }
 
     @Post('reset-password')

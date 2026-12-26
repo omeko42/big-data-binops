@@ -20,7 +20,7 @@ import { Permission } from './permission/entities/permission.entity';
 import { OrganisasiRole } from 'src/orgaisasi/entity/role.entity';
 import { Organisasi } from 'src/orgaisasi/entity/organisasi.entity';
 import { resolveOrganisasiRoleId } from './organisasi-role.util';
-import { ForgotPasswordConfirmDto, ForgotPasswordRequestDto, ResetPasswordDto, sendOtpEmailDto } from './user/dto/updateUser.dto';
+import { ForgotPasswordConfirmDto, ForgotPasswordRequestDto, ForgotPasswordTotpConfirmDto, ResetPasswordDto, sendOtpEmailDto } from './user/dto/updateUser.dto';
 import { OrganisasiLevel } from 'src/orgaisasi/entity/level.entity';
 import { Cache } from 'cache-manager';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
@@ -1716,22 +1716,301 @@ export class AuthService {
         }
     }
 
-    async forgotPasswordRequest(dto: ForgotPasswordRequestDto) {
-        if (!(await this.validateCaptcha(dto.captcha_id, dto.captcha))) {
+    private otpChannelSchemaReady = false;
+    private readonly forgotResendCooldown = new Map<number, number>();
+
+    private async ensureOtpChannelSchema() {
+        if (this.otpChannelSchemaReady) return;
+        await this.dataSource.query(`ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS telegram_chat_id TEXT`);
+        await this.dataSource.query(`ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS telegram_username TEXT`);
+        await this.dataSource.query(`ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS telegram_linked_at TIMESTAMPTZ`);
+        await this.dataSource.query(`ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS whatsapp_number TEXT`);
+        await this.dataSource.query(`ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS whatsapp_verified_at TIMESTAMPTZ`);
+        await this.dataSource.query(`
+            CREATE TABLE IF NOT EXISTS bdb_otp_channel_tokens (
+                token TEXT PRIMARY KEY,
+                purpose TEXT NOT NULL,
+                user_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE,
+                channel TEXT NOT NULL,
+                otp_id TEXT,
+                otp_plain_enc TEXT,
+                target_masked TEXT,
+                status TEXT NOT NULL DEFAULT 'PENDING',
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                expires_at TIMESTAMPTZ NOT NULL
+            )
+        `);
+        await this.dataSource.query(`CREATE INDEX IF NOT EXISTS idx_bdb_otp_channel_tokens_user ON bdb_otp_channel_tokens (user_id, created_at DESC)`);
+        this.otpChannelSchemaReady = true;
+    }
+
+    private normalizePhone62(raw?: string): string {
+        let digits = String(raw || '').replace(/\D+/g, '');
+        if (!digits) return '';
+        if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+        else if (digits.startsWith('8')) digits = '62' + digits;
+        return digits;
+    }
+
+    private maskPhone(raw?: string | null): string | null {
+        const d = this.normalizePhone62(raw || '');
+        if (!d || d.length < 8) return null;
+        return '+' + d.slice(0, 4) + '****' + d.slice(-3);
+    }
+
+    private maskTelegramUsername(raw?: string | null): string | null {
+        const u = String(raw || '').trim().replace(/^@+/, '');
+        if (!u) return null;
+        return '@' + (u.length <= 3 ? u[0] + '***' : u.slice(0, 2) + '***' + u.slice(-2));
+    }
+
+    private buildMagicResetLink(email: string, otpId: string, otpCode: string): string {
+        const baseUrl = String(process.env.PUBLIC_APP_URL || 'https://cas.bareskrim.polri.go.id').replace(/\/+$/, '');
+        return `${baseUrl}/forgot-password?mode=magic&email=${encodeURIComponent(email)}&otp_id=${encodeURIComponent(otpId)}&code=${encodeURIComponent(otpCode)}`;
+    }
+
+    private async sendTelegramText(botToken: string, chatId: string, text: string): Promise<boolean> {
+        const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
+            signal: AbortSignal.timeout(12000)
+        });
+        const json: any = await res.json().catch(() => null);
+        return Boolean(res.ok && json?.ok);
+    }
+
+    private async sendWhatsAppText(phoneNumberId: string, accessToken: string, toDigits62: string, bodyText: string): Promise<boolean> {
+        const res = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(phoneNumberId)}/messages`, {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${accessToken}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                messaging_product: 'whatsapp',
+                to: toDigits62,
+                type: 'text',
+                text: { preview_url: false, body: bodyText }
+            }),
+            signal: AbortSignal.timeout(12000)
+        });
+        const json: any = await res.json().catch(() => null);
+        return Boolean(res.ok && !json?.error);
+    }
+
+    async forgotPasswordOptions(dto: { email?: string; captcha_id?: string; captcha?: string }) {
+        await this.ensureOtpChannelSchema();
+        if (!(await this.validateCaptcha(dto?.captcha_id, dto?.captcha))) {
             throw new BadRequestException({
-                errors: { captcha: ['invalid captcha'] }
+                errors: { captcha: ['Selesaikan verifikasi captcha terlebih dahulu'] }
+            });
+        }
+        const rawInput = this.normalizeEmail(dto?.email);
+        if (!rawInput) {
+            throw new BadRequestException({ errors: { email: ['Masukkan email, username, atau NRP akun Anda'] } });
+        }
+        const user = (await this.usersService.findByLoginIdentifier(rawInput)) || (await this.usersService.findByEmail(rawInput));
+        if (!user) {
+            throw new BadRequestException({
+                errors: { email: ['Akun tidak ditemukan. Periksa kembali Email Dinas, Email Google, atau Username Anda.'] }
             });
         }
 
+        const resolved = this.resolveUserEmails(user);
+        const rows = await this.dataSource.query(
+            `SELECT telegram_chat_id, telegram_username, telegram_linked_at, whatsapp_number, whatsapp_verified_at, totp_secret FROM auth_users WHERE id = $1`,
+            [Number(user.id)]
+        );
+        const extra = rows?.[0] || {};
+        const sysChannels = await this.systemSetting.getPublicOtpChannelsStatus();
+        const sessionToken = this.encryptSecurityPayload({
+            action: 'forgot_session',
+            user_id: Number(user.id),
+            email: this.normalizeEmail(user.email_polri || user.email),
+            expired_at: new Date(Date.now() + 15 * 60 * 1000).toISOString()
+        });
+
+        return {
+            session_token: sessionToken,
+            account_label: resolved.emailDinasMasked || resolved.emailSekunderMasked || user.username,
+            has_email_polri: Boolean(resolved.emailDinas),
+            email_polri_masked: resolved.emailDinasMasked,
+            has_email_sekunder: Boolean(resolved.emailSekunder),
+            email_sekunder_masked: resolved.emailSekunderMasked,
+            has_totp: Boolean(extra.totp_secret || user.totp_secret),
+            telegram: {
+                system_enabled: sysChannels.telegram_enabled,
+                system_ready: sysChannels.telegram_ready,
+                bot_username: sysChannels.telegram_bot_username,
+                linked: Boolean(extra.telegram_chat_id),
+                username_masked: this.maskTelegramUsername(extra.telegram_username)
+            },
+            whatsapp: {
+                system_enabled: sysChannels.whatsapp_enabled,
+                system_ready: sysChannels.whatsapp_ready,
+                otp_phone_number: sysChannels.whatsapp_phone_number,
+                mode: sysChannels.whatsapp_mode,
+                linked: Boolean(extra.whatsapp_number),
+                verified: Boolean(extra.whatsapp_verified_at),
+                number_masked: this.maskPhone(extra.whatsapp_number)
+            },
+            otp_ttl_minutes: 15
+        };
+    }
+
+    async forgotPasswordRequest(dto: ForgotPasswordRequestDto) {
+        await this.ensureOtpChannelSchema();
         const inputEmail = this.normalizeEmail(dto.email);
-        const user = await this.usersService.findByEmail(inputEmail);
+        let user: User | null = null;
+
+        if (dto.session_token) {
+            let sess: any;
+            try {
+                sess = this.decryptSecurityPayload(dto.session_token);
+            } catch {
+                throw new BadRequestException({
+                    errors: { captcha: ['Sesi verifikasi sudah habis, silakan ulangi captcha'] }
+                });
+            }
+            if (sess?.action !== 'forgot_session' || !sess?.user_id) {
+                throw new BadRequestException({ errors: { captcha: ['Sesi verifikasi tidak valid'] } });
+            }
+            user = await this.usersService.findOne(String(sess.user_id));
+        } else {
+            if (!(await this.validateCaptcha(dto.captcha_id, dto.captcha))) {
+                throw new BadRequestException({
+                    errors: { captcha: ['invalid captcha'] }
+                });
+            }
+            user = (await this.usersService.findByLoginIdentifier(inputEmail)) || (await this.usersService.findByEmail(inputEmail));
+        }
+
         if (!user) {
             throw new BadRequestException({
                 errors: { email: ['email tidak ditemukan'] }
             });
         }
 
-        const resolved = this.resolveUserEmails(user, (dto as any)?.target_email || (inputEmail.includes('@') ? inputEmail : undefined));
+        const uid = Number(user.id);
+        const now = Date.now();
+        const lastSent = this.forgotResendCooldown.get(uid) || 0;
+        const waitSec = Math.ceil((lastSent + 45000 - now) / 1000);
+        if (waitSec > 0) {
+            throw new BadRequestException({
+                errors: { email: [`Mohon tunggu ${waitSec} detik sebelum meminta kode OTP baru agar kode sebelumnya tidak tertimpa.`] }
+            });
+        }
+
+        const channelRaw = String(dto.channel || '').trim().toLowerCase();
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        const hashedOtp = await bcrypt.hash(otp, 10);
+        const ttlMinutes = 15;
+        const expiredAt = new Date(Date.now() + ttlMinutes * 60 * 1000);
+
+        const resolvedPref =
+            channelRaw === 'email_google'
+                ? 'sekunder'
+                : channelRaw === 'email_polri'
+                  ? 'dinas'
+                  : (dto as any)?.target_email || (inputEmail.includes('@') ? inputEmail : undefined);
+        const resolved = this.resolveUserEmails(user, resolvedPref);
+        const canonicalEmail = resolved.target || this.normalizeEmail(user.email_polri || user.email);
+
+        const payload = {
+            action: 'forgot_password',
+            user_id: uid,
+            email: canonicalEmail,
+            otp: hashedOtp,
+            expired_at: expiredAt.toISOString()
+        };
+        const otp_id = this.encryptSecurityPayload(payload);
+        const magicLink = this.buildMagicResetLink(canonicalEmail, otp_id, otp);
+
+        // --- CHANNEL C: TELEGRAM BOT ---
+        if (channelRaw === 'telegram') {
+            const sysCfg = await this.systemSetting.getOtpChannelsConfigInternal();
+            if (!sysCfg.telegram.ready) {
+                throw new BadRequestException({
+                    errors: { email: ['Kanal Telegram Bot belum diaktifkan oleh Admin di Pengaturan Sistem → Email & Kanal OTP.'] }
+                });
+            }
+            const extraRows = await this.dataSource.query(`SELECT telegram_chat_id, telegram_username FROM auth_users WHERE id = $1`, [uid]);
+            const tgChatId = extraRows?.[0]?.telegram_chat_id;
+            if (!tgChatId) {
+                throw new BadRequestException({
+                    errors: { email: ['Akun Anda belum menautkan Telegram di menu Keamanan Akun. Silakan gunakan Email atau Authenticator.'] }
+                });
+            }
+            const tgMsg = [
+                '🔐 BIG DATA BINOPS (CAS Bareskrim Polri)',
+                'Permintaan Reset Password Akun CAS:',
+                '',
+                `Kode OTP: ${otp}`,
+                `Berlaku: ${ttlMinutes} menit`,
+                '',
+                `Tautan 1-Klik (otomatis isi OTP):`,
+                magicLink,
+                '',
+                '⚠️ Jangan bagikan kode/tautan ini kepada siapa pun.'
+            ].join('\n');
+            const ok = await this.sendTelegramText(sysCfg.telegram.bot_token, String(tgChatId), tgMsg);
+            if (!ok) {
+                throw new BadRequestException({
+                    errors: { email: ['Gagal mengirim pesan ke Telegram Anda. Pastikan bot tidak diblokir lalu coba lagi.'] }
+                });
+            }
+            this.forgotResendCooldown.set(uid, now);
+            return {
+                otp_id,
+                requires_otp: true,
+                channel: 'telegram',
+                otp_ttl_minutes: ttlMinutes,
+                sent_to_masked: this.maskTelegramUsername(extraRows?.[0]?.telegram_username) || 'Telegram Terhubung',
+                message: 'Kode OTP & tautan 1-klik berhasil dikirim ke Telegram Anda (berlaku 15 menit).'
+            };
+        }
+
+        // --- CHANNEL D: WHATSAPP CLOUD API (USER-INITIATED RP 0!) ---
+        if (channelRaw === 'whatsapp') {
+            const sysCfg = await this.systemSetting.getOtpChannelsConfigInternal();
+            if (!sysCfg.whatsapp.enabled || !sysCfg.whatsapp.phone_number) {
+                throw new BadRequestException({
+                    errors: { email: ['Kanal WhatsApp OTP belum diatur oleh Admin di Pengaturan Sistem → Email & Kanal OTP.'] }
+                });
+            }
+            const extraRows = await this.dataSource.query(`SELECT whatsapp_number, whatsapp_verified_at FROM auth_users WHERE id = $1`, [uid]);
+            const userWa = this.normalizePhone62(extraRows?.[0]?.whatsapp_number || '');
+            if (!userWa) {
+                throw new BadRequestException({
+                    errors: { email: ['Akun Anda belum mendaftarkan nomor WhatsApp di menu Keamanan Akun. Silakan gunakan Email atau Authenticator.'] }
+                });
+            }
+            const randCode = crypto.randomBytes(3).toString('hex').toUpperCase();
+            const waCode = `RESET-CAS-${randCode}`;
+            const otpEnc = this.encryptSecurityPayload({ otp, magicLink, expired_at: expiredAt.toISOString() });
+            await this.dataSource.query(
+                `INSERT INTO bdb_otp_channel_tokens (token, purpose, user_id, channel, otp_id, otp_plain_enc, target_masked, status, expires_at)
+                 VALUES ($1, 'reset_whatsapp', $2, 'whatsapp', $3, $4, $5, 'PENDING', $6)`,
+                [waCode, uid, otp_id, otpEnc, this.maskPhone(userWa), expiredAt.toISOString()]
+            );
+            this.forgotResendCooldown.set(uid, now);
+            const waLink = `https://wa.me/${sysCfg.whatsapp.phone_number}?text=${encodeURIComponent(waCode)}`;
+            return {
+                otp_id,
+                requires_otp: true,
+                channel: 'whatsapp',
+                requires_user_wa_send: true,
+                wa_code: waCode,
+                wa_link: waLink,
+                wa_otp_number: '+' + sysCfg.whatsapp.phone_number,
+                otp_ttl_minutes: ttlMinutes,
+                sent_to_masked: this.maskPhone(userWa),
+                message: 'Klik tombol Kirim Pesan WhatsApp di bawah dari nomor WA terdaftar Anda. Bot resmi CAS akan langsung membalas kode OTP GRATIS (Rp 0).'
+            };
+        }
+
+        // --- CHANNEL A: EMAIL DINAS (ZIMBRA) / EMAIL GOOGLE SEKUNDER + 1-CLICK MAGIC LINK ---
         const sendToEmail = resolved.target;
         if (!sendToEmail) {
             throw new BadRequestException({
@@ -1739,38 +2018,404 @@ export class AuthService {
             });
         }
 
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
-        const hashedOtp = await bcrypt.hash(otp, 10);
-        const expiredAt = new Date(Date.now() + 300 * 1000);
-        const payload = {
-            action: 'forgot_password',
-            user_id: Number(user.id),
-            email: sendToEmail,
-            otp: hashedOtp,
-            expired_at: expiredAt.toISOString()
-        };
-        const secret = process.env.CAPTCHA_SECRET || 'default_secret_key';
-        const keyBuffer = crypto.createHash('sha256').update(secret).digest();
-        const key = new Uint8Array(keyBuffer);
-        const iv = crypto.randomBytes(16);
+        const htmlContent = this.mailService.createOtpEmail(otp, {
+            ttlMinutes,
+            magicLink,
+            purposeLabel: 'Reset Password Akun CAS'
+        });
 
-        const cipher = crypto.createCipheriv('aes-256-cbc', key, iv);
-        let encrypted = cipher.update(JSON.stringify(payload), 'utf8', 'base64');
-        encrypted += cipher.final('base64');
-
-        const otp_id = iv.toString('base64') + ':' + encrypted;
-        const htmlContent = this.mailService.createOtpEmail(otp);
-
-        await this.mailService.sendEmail(sendToEmail, 'BIG DATA BINOPS — OTP Reset Password', `Kode OTP reset password CAS Anda: ${otp} (berlaku 5 menit).`, htmlContent);
+        await this.mailService.sendEmail(
+            sendToEmail,
+            'BIG DATA BINOPS — OTP Reset Password (Berlaku 15 Menit)',
+            `Kode OTP reset password CAS Anda: ${otp} (berlaku ${ttlMinutes} menit).\nAtau klik tautan 1-klik berikut untuk langsung mengatur kata sandi baru:\n${magicLink}`,
+            htmlContent
+        );
+        this.forgotResendCooldown.set(uid, now);
         return {
             otp_id,
             requires_otp: true,
-            sent_to: sendToEmail,
+            channel: sendToEmail.endsWith('@polri.go.id') ? 'email_polri' : 'email_google',
+            otp_ttl_minutes: ttlMinutes,
+            sent_to: resolved.targetMasked,
             sent_to_masked: resolved.targetMasked,
             email_polri_masked: resolved.emailDinasMasked,
             email_sekunder_masked: resolved.emailSekunderMasked,
-            message: 'OTP reset password berhasil dikirim ke ' + (resolved.targetMasked || sendToEmail)
+            message: `OTP & tautan 1-klik berhasil dikirim ke ${resolved.targetMasked || sendToEmail} (berlaku ${ttlMinutes} menit).`
         };
+    }
+
+    /** CHANNEL B: Reset Password Mandiri via Google Authenticator (TOTP) — Tanpa Tunggu Email! */
+    async forgotPasswordConfirmTotp(dto: ForgotPasswordTotpConfirmDto) {
+        await this.ensureOtpChannelSchema();
+        if (dto.password !== dto.password_confirmation) {
+            throw new BadRequestException({
+                message: 'Bad Request',
+                errors: { password_confirmation: ['Konfirmasi password tidak sama'] }
+            });
+        }
+
+        let user: User | null = null;
+        if (dto.session_token) {
+            let sess: any;
+            try {
+                sess = this.decryptSecurityPayload(dto.session_token);
+            } catch {
+                throw new BadRequestException({
+                    errors: { totp_token: ['Sesi verifikasi sudah habis, silakan ulangi dari langkah pertama'] }
+                });
+            }
+            if (sess?.action !== 'forgot_session' || !sess?.user_id) {
+                throw new BadRequestException({ errors: { totp_token: ['Sesi verifikasi tidak valid'] } });
+            }
+            user = await this.usersService.findOne(String(sess.user_id));
+        } else {
+            if (!(await this.validateCaptcha(dto.captcha_id, dto.captcha))) {
+                throw new BadRequestException({ errors: { captcha: ['Verifikasi captcha tidak valid'] } });
+            }
+            const idf = this.normalizeEmail(dto.email);
+            user = (await this.usersService.findByLoginIdentifier(idf)) || (await this.usersService.findByEmail(idf));
+        }
+
+        if (!user) {
+            throw new BadRequestException({ errors: { email: ['Akun tidak ditemukan'] } });
+        }
+
+        const lockedMinutes = this.usersService.lockRemainingMinutes(user);
+        if (lockedMinutes > 0) {
+            throw new BadRequestException({
+                errors: { totp_token: [`Akun terkunci sementara karena terlalu banyak percobaan gagal. Coba lagi dalam ${lockedMinutes} menit.`] }
+            });
+        }
+
+        const secretRows = await this.dataSource.query(`SELECT totp_secret FROM auth_users WHERE id = $1`, [Number(user.id)]);
+        const totpSecret = secretRows?.[0]?.totp_secret || user.totp_secret;
+        if (!totpSecret) {
+            throw new BadRequestException({
+                errors: { totp_token: ['Akun ini belum mengaktifkan Google Authenticator (TOTP). Gunakan metode Email.'] }
+            });
+        }
+
+        if (!this.verifyTotpCode(dto.totp_token, totpSecret)) {
+            await this.usersService.registerFailedLogin(user).catch(() => {});
+            throw new BadRequestException({
+                errors: { totp_token: ['Kode Google Authenticator (6 digit) salah atau sudah berganti. Cek jam perangkat Anda.'] }
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(dto.password, 10);
+        const loginMethod = user.login_method && user.login_method !== 'LOCAL' ? 'HYBRID' : user.login_method || 'HYBRID';
+        await this.dataSource.query(
+            `UPDATE auth_users SET password = $1, local_password_enabled = true, login_method = $2, failed_login_attempts = 0, locked_until = NULL, must_change_password = false, updated_at = NOW() WHERE id = $3`,
+            [hashedPassword, loginMethod, Number(user.id)]
+        );
+        await this.deviceService.revokeAllByUserId(Number(user.id)).catch(() => {});
+        this.clearUserSecurityRateLimits(user.id);
+        void this.audit.log({
+            userId: Number(user.id),
+            userName: user.username || user.email,
+            action: 'RESET_PASSWORD_TOTP',
+            entity: 'auth',
+            meta: { method: 'TOTP_SELF_SERVICE' },
+            outcome: 'SUCCESS'
+        });
+        return { message: 'Password berhasil direset menggunakan Google Authenticator.' };
+    }
+
+    // ==========================================
+    // PROFILE SECURITY: TELEGRAM & WHATSAPP LINKING (C & D)
+    // ==========================================
+
+    async getProfileSecurityChannels(authUser: any) {
+        await this.ensureOtpChannelSchema();
+        const uid = Number(authUser?.id);
+        const [rows, sys] = await Promise.all([
+            this.dataSource.query(
+                `SELECT telegram_chat_id, telegram_username, telegram_linked_at, whatsapp_number, whatsapp_verified_at FROM auth_users WHERE id = $1`,
+                [uid]
+            ),
+            this.systemSetting.getPublicOtpChannelsStatus()
+        ]);
+        const r = rows?.[0] || {};
+        return {
+            telegram: {
+                linked: Boolean(r.telegram_chat_id),
+                username: r.telegram_username ? '@' + String(r.telegram_username).replace(/^@+/, '') : null,
+                linked_at: r.telegram_linked_at || null,
+                system_enabled: sys.telegram_enabled,
+                system_ready: sys.telegram_ready,
+                bot_username: sys.telegram_bot_username
+            },
+            whatsapp: {
+                linked: Boolean(r.whatsapp_number),
+                verified: Boolean(r.whatsapp_verified_at),
+                number_masked: this.maskPhone(r.whatsapp_number),
+                verified_at: r.whatsapp_verified_at || null,
+                system_enabled: sys.whatsapp_enabled,
+                system_ready: sys.whatsapp_ready,
+                otp_phone_number: sys.whatsapp_phone_number
+            }
+        };
+    }
+
+    async startTelegramLink(authUser: any) {
+        await this.ensureOtpChannelSchema();
+        const uid = Number(authUser?.id);
+        const sys = await this.systemSetting.getOtpChannelsConfigInternal();
+        if (!sys.telegram.bot_username) {
+            throw new BadRequestException({
+                errors: { telegram: ['Bot Telegram CAS belum dikonfigurasi Admin (Pengaturan Sistem → Email & Kanal OTP).'] }
+            });
+        }
+        const tok = 'LINK_' + crypto.randomBytes(6).toString('hex').toUpperCase();
+        const exp = new Date(Date.now() + 15 * 60 * 1000);
+        await this.dataSource.query(
+            `INSERT INTO bdb_otp_channel_tokens (token, purpose, user_id, channel, status, expires_at)
+             VALUES ($1, 'link_telegram', $2, 'telegram', 'PENDING', $3)`,
+            [tok, uid, exp.toISOString()]
+        );
+        return {
+            token: tok,
+            bot_username: sys.telegram.bot_username,
+            system_ready: sys.telegram.ready,
+            link_url: `https://t.me/${sys.telegram.bot_username}?start=${tok}`,
+            expires_in_minutes: 15
+        };
+    }
+
+    async unlinkTelegram(authUser: any) {
+        await this.ensureOtpChannelSchema();
+        const uid = Number(authUser?.id);
+        await this.dataSource.query(
+            `UPDATE auth_users SET telegram_chat_id = NULL, telegram_username = NULL, telegram_linked_at = NULL WHERE id = $1`,
+            [uid]
+        );
+        return { unlinked: true };
+    }
+
+    async startWhatsAppLink(authUser: any, dto: { whatsapp_number?: string }) {
+        await this.ensureOtpChannelSchema();
+        const uid = Number(authUser?.id);
+        const norm = this.normalizePhone62(dto?.whatsapp_number);
+        if (!norm || norm.length < 10 || norm.length > 15 || !norm.startsWith('62')) {
+            throw new BadRequestException({
+                errors: { whatsapp_number: ['Masukkan nomor WhatsApp Indonesia yang valid (contoh: 081234567890 atau 6281234567890).'] }
+            });
+        }
+        const curRows = await this.dataSource.query(`SELECT whatsapp_number, whatsapp_verified_at FROM auth_users WHERE id = $1`, [uid]);
+        const unchanged = curRows?.[0]?.whatsapp_number === norm && Boolean(curRows?.[0]?.whatsapp_verified_at);
+        if (!unchanged) {
+            await this.dataSource.query(
+                `UPDATE auth_users SET whatsapp_number = $1, whatsapp_verified_at = NULL WHERE id = $2`,
+                [norm, uid]
+            );
+        }
+        const sys = await this.systemSetting.getOtpChannelsConfigInternal();
+        const waCode = 'LINK-CAS-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+        const exp = new Date(Date.now() + 15 * 60 * 1000);
+        await this.dataSource.query(
+            `INSERT INTO bdb_otp_channel_tokens (token, purpose, user_id, channel, target_masked, status, expires_at)
+             VALUES ($1, 'link_whatsapp', $2, 'whatsapp', $3, 'PENDING', $4)`,
+            [waCode, uid, this.maskPhone(norm), exp.toISOString()]
+        );
+        const waLink = sys.whatsapp.phone_number ? `https://wa.me/${sys.whatsapp.phone_number}?text=${encodeURIComponent(waCode)}` : null;
+        return {
+            saved: true,
+            verified: unchanged,
+            number_masked: this.maskPhone(norm),
+            system_ready: sys.whatsapp.ready,
+            otp_phone_number: sys.whatsapp.phone_number ? '+' + sys.whatsapp.phone_number : null,
+            wa_code: waCode,
+            wa_link: waLink,
+            message: waLink
+                ? 'Nomor WA tersimpan. Klik tombol Kirim Pesan Verifikasi ke WA Resmi CAS agar nomor Anda terverifikasi GRATIS (Rp 0).'
+                : 'Nomor WA tersimpan. Verifikasi otomatis aktif setelah Admin mengisi nomor WA khusus OTP di Pengaturan Sistem.'
+        };
+    }
+
+    async unlinkWhatsApp(authUser: any) {
+        await this.ensureOtpChannelSchema();
+        const uid = Number(authUser?.id);
+        await this.dataSource.query(
+            `UPDATE auth_users SET whatsapp_number = NULL, whatsapp_verified_at = NULL WHERE id = $1`,
+            [uid]
+        );
+        return { unlinked: true };
+    }
+
+    // ==========================================
+    // PUBLIC WEBHOOKS: TELEGRAM BOT & META WHATSAPP CLOUD API (RP 0 USER-INITIATED)
+    // ==========================================
+
+    async handleTelegramWebhook(secretHeader: string | undefined, body: any) {
+        await this.ensureOtpChannelSchema();
+        const sys = await this.systemSetting.getOtpChannelsConfigInternal();
+        if (!sys.telegram.bot_token) return { ok: true, ignored: 'not_configured' };
+
+        if (sys.telegram.webhook_secret) {
+            const expected = Buffer.from(sys.telegram.webhook_secret);
+            const received = Buffer.from(String(secretHeader || ''));
+            if (expected.length !== received.length || !crypto.timingSafeEqual(expected, received)) {
+                throw new UnauthorizedException('Invalid Telegram webhook secret');
+            }
+        }
+
+        const msg = body?.message;
+        const chatId = msg?.chat?.id ? String(msg.chat.id) : '';
+        const username = msg?.from?.username ? String(msg.from.username) : '';
+        const text = String(msg?.text || '').trim();
+        if (!chatId || !text) return { ok: true };
+
+        const startMatch = text.match(/^\/start(?:\s+([A-Za-z0-9_-]+))?/i);
+        if (!startMatch) {
+            await this.sendTelegramText(
+                sys.telegram.bot_token,
+                chatId,
+                'Halo! Bot resmi CAS Bareskrim Polri hanya digunakan untuk menautkan akun & pengiriman OTP keamanan. Buka menu Keamanan Akun di CAS untuk menautkan Telegram Anda.'
+            ).catch(() => {});
+            return { ok: true };
+        }
+
+        const param = (startMatch[1] || '').trim();
+        if (!param) {
+            await this.sendTelegramText(
+                sys.telegram.bot_token,
+                chatId,
+                '✅ Bot CAS Bareskrim Polri aktif.\nUntuk menautkan akun Anda, klik tombol "Hubungkan Telegram" di halaman Keamanan Akun pada aplikasi CAS.'
+            ).catch(() => {});
+            return { ok: true };
+        }
+
+        const rows = await this.dataSource.query(
+            `SELECT token, purpose, user_id, otp_plain_enc, status, expires_at FROM bdb_otp_channel_tokens WHERE token = $1`,
+            [param]
+        );
+        const rec = rows?.[0];
+        if (!rec || rec.status === 'USED' || new Date(rec.expires_at) < new Date()) {
+            await this.sendTelegramText(
+                sys.telegram.bot_token,
+                chatId,
+                '⚠️ Tautan verifikasi sudah kedaluwarsa atau sudah dipakai. Silakan ulangi dari aplikasi CAS.'
+            ).catch(() => {});
+            return { ok: true };
+        }
+
+        if (rec.purpose === 'link_telegram') {
+            await this.dataSource.query(
+                `UPDATE auth_users SET telegram_chat_id = $1, telegram_username = $2, telegram_linked_at = NOW() WHERE id = $3`,
+                [chatId, username || null, Number(rec.user_id)]
+            );
+            await this.dataSource.query(`UPDATE bdb_otp_channel_tokens SET status = 'USED' WHERE token = $1`, [rec.token]);
+            await this.sendTelegramText(
+                sys.telegram.bot_token,
+                chatId,
+                '✅ Telegram Anda berhasil terhubung dengan akun BIG DATA BINOPS (CAS Bareskrim Polri)!\nKini Anda dapat menerima kode OTP reset password secara instan di sini.'
+            ).catch(() => {});
+            return { ok: true, linked: true };
+        }
+        return { ok: true };
+    }
+
+    async verifyWhatsAppWebhookChallenge(mode?: string, token?: string, challenge?: string): Promise<string> {
+        const sys = await this.systemSetting.getOtpChannelsConfigInternal();
+        if (mode === 'subscribe' && sys.whatsapp.verify_token && token === sys.whatsapp.verify_token && challenge) {
+            return String(challenge);
+        }
+        throw new ForbiddenException('Webhook verification failed');
+    }
+
+    async handleWhatsAppWebhook(signatureHeader: string | undefined, rawBody: Buffer | string | undefined, body: any) {
+        await this.ensureOtpChannelSchema();
+        const sys = await this.systemSetting.getOtpChannelsConfigInternal();
+        if (!sys.whatsapp.enabled || !sys.whatsapp.phone_number_id || !sys.whatsapp.access_token) {
+            return { ok: true, ignored: 'not_configured' };
+        }
+        if (sys.whatsapp.app_secret && rawBody) {
+            const expectedSig = 'sha256=' + crypto.createHmac('sha256', sys.whatsapp.app_secret).update(rawBody).digest('hex');
+            const recBuf = Buffer.from(String(signatureHeader || ''));
+            const expBuf = Buffer.from(expectedSig);
+            if (recBuf.length !== expBuf.length || !crypto.timingSafeEqual(recBuf, expBuf)) {
+                throw new UnauthorizedException('Invalid WhatsApp signature');
+            }
+        }
+
+        const entries = Array.isArray(body?.entry) ? body.entry : [];
+        for (const entry of entries) {
+            const changes = Array.isArray(entry?.changes) ? entry.changes : [];
+            for (const ch of changes) {
+                const messages = Array.isArray(ch?.value?.messages) ? ch.value.messages : [];
+                for (const m of messages) {
+                    const fromNum = this.normalizePhone62(m?.from || '');
+                    const txt = String(m?.text?.body || '').trim().toUpperCase();
+                    if (!fromNum || !txt) continue;
+
+                    const codeMatch = txt.match(/\b((?:LINK|RESET)-CAS-[A-Z0-9]{6})\b/);
+                    if (!codeMatch) continue;
+                    const code = codeMatch[1];
+
+                    const tokRows = await this.dataSource.query(
+                        `SELECT t.token, t.purpose, t.user_id, t.otp_plain_enc, t.status, t.expires_at, u.whatsapp_number
+                         FROM bdb_otp_channel_tokens t
+                         JOIN auth_users u ON u.id = t.user_id
+                         WHERE t.token = $1`,
+                        [code]
+                    );
+                    const rec = tokRows?.[0];
+                    if (!rec || rec.status !== 'PENDING' || new Date(rec.expires_at) < new Date()) {
+                        await this.sendWhatsAppText(
+                            sys.whatsapp.phone_number_id,
+                            sys.whatsapp.access_token,
+                            fromNum,
+                            '⚠️ Kode permintaan CAS sudah kedaluwarsa atau telah digunakan. Silakan minta kode baru di halaman CAS.'
+                        ).catch(() => {});
+                        continue;
+                    }
+
+                    const registeredWa = this.normalizePhone62(rec.whatsapp_number || '');
+                    if (!registeredWa || registeredWa !== fromNum) {
+                        await this.sendWhatsAppText(
+                            sys.whatsapp.phone_number_id,
+                            sys.whatsapp.access_token,
+                            fromNum,
+                            '⚠️ Nomor WhatsApp pengirim tidak cocok dengan nomor WA terdaftar di akun CAS tersebut.'
+                        ).catch(() => {});
+                        continue;
+                    }
+
+                    if (rec.purpose === 'link_whatsapp') {
+                        await this.dataSource.query(`UPDATE auth_users SET whatsapp_verified_at = NOW() WHERE id = $1`, [Number(rec.user_id)]);
+                        await this.dataSource.query(`UPDATE bdb_otp_channel_tokens SET status = 'USED' WHERE token = $1`, [rec.token]);
+                        await this.sendWhatsAppText(
+                            sys.whatsapp.phone_number_id,
+                            sys.whatsapp.access_token,
+                            fromNum,
+                            '✅ Nomor WhatsApp Anda berhasil diverifikasi untuk akun BIG DATA BINOPS (CAS Bareskrim Polri). Kini nomor ini dapat dipakai untuk pemulihan OTP reset password gratis.'
+                        ).catch(() => {});
+                    } else if (rec.purpose === 'reset_whatsapp' && rec.otp_plain_enc) {
+                        let dec: any = null;
+                        try {
+                            dec = this.decryptSecurityPayload(rec.otp_plain_enc);
+                        } catch {
+                            dec = null;
+                        }
+                        if (dec?.otp) {
+                            await this.dataSource.query(`UPDATE bdb_otp_channel_tokens SET status = 'USED' WHERE token = $1`, [rec.token]);
+                            const replyText = [
+                                '🔐 BIG DATA BINOPS (CAS Bareskrim Polri)',
+                                'Kode OTP Reset Password Anda:',
+                                '',
+                                `*${dec.otp}*`,
+                                '(Berlaku 15 menit)',
+                                '',
+                                dec.magicLink ? `Atau klik tautan 1-klik:\n${dec.magicLink}\n` : '',
+                                '⚠️ Jangan bagikan kode ini kepada siapa pun.'
+                            ].filter(Boolean).join('\n');
+                            await this.sendWhatsAppText(sys.whatsapp.phone_number_id, sys.whatsapp.access_token, fromNum, replyText).catch(() => {});
+                        }
+                    }
+                }
+            }
+        }
+        return { ok: true };
     }
 
     async forgotPasswordConfirm(dto: ForgotPasswordConfirmDto) {
@@ -1815,14 +2460,16 @@ export class AuthService {
                 });
             }
 
+            const normalizedInput = email.replace(/^@+/, '');
             const validIdentifiers = [
                 this.normalizeEmail(payload.email),
                 this.normalizeEmail(user.email),
                 this.normalizeEmail(user.email_google),
                 this.normalizeEmail(user.email_polri),
-                this.normalizeEmail(user.username)
+                this.normalizeEmail(user.username)?.replace(/^@+/, ''),
+                String((user as any).nrp || '').trim().toLowerCase()
             ].filter(Boolean);
-            if (email && !validIdentifiers.includes(email)) {
+            if (normalizedInput && !validIdentifiers.includes(normalizedInput)) {
                 throw new BadRequestException({
                     errors: { otp_token: ['OTP tidak sesuai untuk reset password akun ini'] }
                 });
@@ -1842,6 +2489,7 @@ export class AuthService {
 
             await queryRunner.commitTransaction();
             await this.deviceService.revokeAllByUserId(Number(user.id)).catch(() => {});
+            this.clearUserSecurityRateLimits(user.id);
             return { message: 'Password berhasil direset' };
         } catch (error) {
             await queryRunner.rollbackTransaction();

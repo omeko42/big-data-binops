@@ -157,4 +157,29 @@ export class SystemSettingController {
             throw e;
         }
     }
+
+    /** Konfigurasi Kanal OTP Tambahan (Telegram Bot & WhatsApp Cloud API User-Initiated Rp 0). */
+    @Get('otp-channels')
+    async getOtpChannels(@Req() req: any, @Res() res) {
+        this.assertAdmin(req.user);
+        return res.sendSuccess(await this.service.getOtpChannelsConfig());
+    }
+
+    @Patch('otp-channels')
+    async setOtpChannels(@Req() req: any, @Body() body: any, @Res() res) {
+        this.assertAdmin(req.user);
+        return res.sendSuccess(await this.service.setOtpChannelsConfig(req.user, body || {}));
+    }
+
+    @Post('otp-channels/test-telegram')
+    async testTelegramBot(@Req() req: any, @Body() body: { bot_token?: string; register_webhook?: boolean; test_chat_id?: string }, @Res() res) {
+        this.assertAdmin(req.user);
+        return res.sendSuccess(await this.service.testTelegramBot(req.user, body || {}));
+    }
+
+    @Post('otp-channels/test-whatsapp')
+    async testWhatsAppApi(@Req() req: any, @Body() body: { phone_number_id?: string; access_token?: string }, @Res() res) {
+        this.assertAdmin(req.user);
+        return res.sendSuccess(await this.service.testWhatsAppApi(req.user, body || {}));
+    }
 }

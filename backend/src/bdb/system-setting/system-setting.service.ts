@@ -37,6 +37,18 @@ const SMTP_FB_FROM_NAME_KEY = 'smtp_fallback_from_name';
 const SMTP_FB_FROM_EMAIL_KEY = 'smtp_fallback_from_email';
 const SMTP_FB_FROM_KEY = 'smtp_fallback_from';
 const SMTP_FAILOVER_MODE_KEY = 'smtp_failover_mode';
+/** Konfigurasi Kanal OTP Tambahan: Telegram Bot & WhatsApp Cloud API (User-Initiated Rp 0). */
+const OTP_TG_ENABLED_KEY = 'otp_telegram_enabled';
+const OTP_TG_BOT_USERNAME_KEY = 'otp_telegram_bot_username';
+const OTP_TG_BOT_TOKEN_KEY = 'otp_telegram_bot_token';
+const OTP_TG_WEBHOOK_SECRET_KEY = 'otp_telegram_webhook_secret';
+const OTP_WA_ENABLED_KEY = 'otp_whatsapp_enabled';
+const OTP_WA_PHONE_NUMBER_KEY = 'otp_whatsapp_phone_number';
+const OTP_WA_PHONE_NUMBER_ID_KEY = 'otp_whatsapp_phone_number_id';
+const OTP_WA_ACCESS_TOKEN_KEY = 'otp_whatsapp_access_token';
+const OTP_WA_VERIFY_TOKEN_KEY = 'otp_whatsapp_verify_token';
+const OTP_WA_APP_SECRET_KEY = 'otp_whatsapp_app_secret';
+const OTP_WA_MODE_KEY = 'otp_whatsapp_mode';
 
 /**
  * Pengaturan sistem global (key-value), dikontrol superadmin & admin_binops.
@@ -472,5 +484,244 @@ export class SystemSettingService {
             }
         });
         return this.getSmtpConfig();
+    }
+
+    /** Normalisasi nomor WhatsApp Indonesia ke format digit 628... */
+    private normalizeWaNumber(raw?: string): string {
+        let digits = String(raw || '').replace(/\D+/g, '');
+        if (!digits) return '';
+        if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+        else if (digits.startsWith('8')) digits = '62' + digits;
+        return digits;
+    }
+
+    /** Versi internal kanal OTP (memuat token rahasia — JANGAN diekspos langsung ke API publik/frontend). */
+    async getOtpChannelsConfigInternal() {
+        const [
+            tgEnabled,
+            tgBotUsername,
+            tgBotToken,
+            tgWebhookSecret,
+            waEnabled,
+            waPhoneNumber,
+            waPhoneNumberId,
+            waAccessToken,
+            waVerifyToken,
+            waAppSecret,
+            waMode
+        ] = await Promise.all([
+            this.getValue(OTP_TG_ENABLED_KEY),
+            this.getValue(OTP_TG_BOT_USERNAME_KEY),
+            this.getValue(OTP_TG_BOT_TOKEN_KEY),
+            this.getValue(OTP_TG_WEBHOOK_SECRET_KEY),
+            this.getValue(OTP_WA_ENABLED_KEY),
+            this.getValue(OTP_WA_PHONE_NUMBER_KEY),
+            this.getValue(OTP_WA_PHONE_NUMBER_ID_KEY),
+            this.getValue(OTP_WA_ACCESS_TOKEN_KEY),
+            this.getValue(OTP_WA_VERIFY_TOKEN_KEY),
+            this.getValue(OTP_WA_APP_SECRET_KEY),
+            this.getValue(OTP_WA_MODE_KEY)
+        ]);
+        const cleanBotUser = String(tgBotUsername || '').trim().replace(/^@+/, '');
+        const cleanWaNum = this.normalizeWaNumber(waPhoneNumber || '');
+        const resolvedWaMode = String(waMode || 'USER_INITIATED').trim().toUpperCase() === 'DIRECT_API' ? 'DIRECT_API' : 'USER_INITIATED';
+        return {
+            telegram: {
+                enabled: tgEnabled === 'true',
+                bot_username: cleanBotUser,
+                bot_token: String(tgBotToken || '').trim(),
+                webhook_secret: String(tgWebhookSecret || '').trim(),
+                ready: tgEnabled === 'true' && Boolean(cleanBotUser) && Boolean(String(tgBotToken || '').trim())
+            },
+            whatsapp: {
+                enabled: waEnabled === 'true',
+                phone_number: cleanWaNum,
+                phone_number_id: String(waPhoneNumberId || '').trim(),
+                access_token: String(waAccessToken || '').trim(),
+                verify_token: String(waVerifyToken || '').trim(),
+                app_secret: String(waAppSecret || '').trim(),
+                mode: resolvedWaMode,
+                ready: waEnabled === 'true' && Boolean(cleanWaNum) && Boolean(String(waPhoneNumberId || '').trim()) && Boolean(String(waAccessToken || '').trim())
+            }
+        };
+    }
+
+    /** Status publik ringan (tanpa secret) untuk halaman Lupa Password & Keamanan Akun. */
+    async getPublicOtpChannelsStatus() {
+        const cfg = await this.getOtpChannelsConfigInternal();
+        return {
+            telegram_enabled: cfg.telegram.enabled,
+            telegram_ready: cfg.telegram.ready,
+            telegram_bot_username: cfg.telegram.bot_username || null,
+            whatsapp_enabled: cfg.whatsapp.enabled,
+            whatsapp_ready: cfg.whatsapp.ready,
+            whatsapp_phone_number: cfg.whatsapp.phone_number || null,
+            whatsapp_mode: cfg.whatsapp.mode
+        };
+    }
+
+    /** Versi aman untuk halaman Pengaturan Sistem → Email & Kanal OTP (secret diganti flag boolean). */
+    async getOtpChannelsConfig() {
+        const cfg = await this.getOtpChannelsConfigInternal();
+        const baseUrl = String(process.env.PUBLIC_APP_URL || 'https://cas.bareskrim.polri.go.id').replace(/\/+$/, '');
+        return {
+            telegram: {
+                enabled: cfg.telegram.enabled,
+                bot_username: cfg.telegram.bot_username,
+                has_bot_token: Boolean(cfg.telegram.bot_token),
+                has_webhook_secret: Boolean(cfg.telegram.webhook_secret),
+                ready: cfg.telegram.ready,
+                webhook_url: `${baseUrl}/api/Authentication/webhook/telegram`
+            },
+            whatsapp: {
+                enabled: cfg.whatsapp.enabled,
+                phone_number: cfg.whatsapp.phone_number,
+                phone_number_id: cfg.whatsapp.phone_number_id,
+                has_access_token: Boolean(cfg.whatsapp.access_token),
+                verify_token: cfg.whatsapp.verify_token,
+                has_app_secret: Boolean(cfg.whatsapp.app_secret),
+                mode: cfg.whatsapp.mode,
+                ready: cfg.whatsapp.ready,
+                webhook_url: `${baseUrl}/api/Authentication/webhook/whatsapp`
+            }
+        };
+    }
+
+    async setOtpChannelsConfig(authUser: any, data: Record<string, any>) {
+        this.assertSuperadmin(authUser);
+        const crypto = await import('crypto');
+        const tg = data?.telegram && typeof data.telegram === 'object' ? data.telegram : {};
+        const wa = data?.whatsapp && typeof data.whatsapp === 'object' ? data.whatsapp : {};
+
+        if (tg.enabled !== undefined) await this.setValue(OTP_TG_ENABLED_KEY, tg.enabled ? 'true' : 'false', authUser);
+        if (tg.bot_username !== undefined) await this.setValue(OTP_TG_BOT_USERNAME_KEY, String(tg.bot_username || '').trim().replace(/^@+/, ''), authUser);
+        if (tg.bot_token && String(tg.bot_token).trim()) await this.setValue(OTP_TG_BOT_TOKEN_KEY, String(tg.bot_token).trim(), authUser);
+        if (tg.webhook_secret && String(tg.webhook_secret).trim()) {
+            await this.setValue(OTP_TG_WEBHOOK_SECRET_KEY, String(tg.webhook_secret).trim(), authUser);
+        } else {
+            const curSecret = await this.getValue(OTP_TG_WEBHOOK_SECRET_KEY);
+            if (!curSecret) {
+                await this.setValue(OTP_TG_WEBHOOK_SECRET_KEY, crypto.randomBytes(20).toString('hex'), authUser);
+            }
+        }
+
+        if (wa.enabled !== undefined) await this.setValue(OTP_WA_ENABLED_KEY, wa.enabled ? 'true' : 'false', authUser);
+        if (wa.phone_number !== undefined) await this.setValue(OTP_WA_PHONE_NUMBER_KEY, this.normalizeWaNumber(wa.phone_number), authUser);
+        if (wa.phone_number_id !== undefined) await this.setValue(OTP_WA_PHONE_NUMBER_ID_KEY, String(wa.phone_number_id || '').trim(), authUser);
+        if (wa.access_token && String(wa.access_token).trim()) await this.setValue(OTP_WA_ACCESS_TOKEN_KEY, String(wa.access_token).trim(), authUser);
+        if (wa.verify_token !== undefined) {
+            const vt = String(wa.verify_token || '').trim() || crypto.randomBytes(16).toString('hex');
+            await this.setValue(OTP_WA_VERIFY_TOKEN_KEY, vt, authUser);
+        } else {
+            const curVt = await this.getValue(OTP_WA_VERIFY_TOKEN_KEY);
+            if (!curVt) await this.setValue(OTP_WA_VERIFY_TOKEN_KEY, 'cas_wa_' + crypto.randomBytes(10).toString('hex'), authUser);
+        }
+        if (wa.app_secret && String(wa.app_secret).trim()) await this.setValue(OTP_WA_APP_SECRET_KEY, String(wa.app_secret).trim(), authUser);
+        if (wa.mode !== undefined) {
+            const m = String(wa.mode || 'USER_INITIATED').trim().toUpperCase();
+            await this.setValue(OTP_WA_MODE_KEY, m === 'DIRECT_API' ? 'DIRECT_API' : 'USER_INITIATED', authUser);
+        }
+
+        await this.audit.log({
+            user: authUser,
+            action: 'UPDATE',
+            entity: 'otp_channels',
+            entityId: 'otp_channels_config',
+            meta: {
+                telegram_enabled: tg.enabled,
+                telegram_bot_username: tg.bot_username,
+                telegram_token_changed: Boolean(tg.bot_token),
+                whatsapp_enabled: wa.enabled,
+                whatsapp_phone_number: wa.phone_number ? this.normalizeWaNumber(wa.phone_number) : undefined,
+                whatsapp_phone_number_id: wa.phone_number_id,
+                whatsapp_token_changed: Boolean(wa.access_token)
+            }
+        });
+        return this.getOtpChannelsConfig();
+    }
+
+    /** Uji koneksi Telegram Bot (getMe) dan opsional daftarkan Webhook resmi secara otomatis (setWebhook). */
+    async testTelegramBot(authUser: any, draft?: { bot_token?: string; register_webhook?: boolean; test_chat_id?: string }) {
+        this.assertSuperadmin(authUser);
+        const cfg = await this.getOtpChannelsConfigInternal();
+        const token = String(draft?.bot_token || cfg.telegram.bot_token || '').trim();
+        if (!token) {
+            throw new ForbiddenException('Token Bot Telegram belum diisi. Buat bot di @BotFather lalu tempel tokennya dulu.');
+        }
+        const meRes = await fetch(`https://api.telegram.org/bot${token}/getMe`, { signal: AbortSignal.timeout(12000) });
+        const meJson: any = await meRes.json().catch(() => null);
+        if (!meRes.ok || !meJson?.ok) {
+            throw new ForbiddenException('Token Bot Telegram ditolak Telegram API: ' + (meJson?.description || `HTTP ${meRes.status}`));
+        }
+        const botUsername = String(meJson.result?.username || '').trim();
+        if (botUsername && !cfg.telegram.bot_username) {
+            await this.setValue(OTP_TG_BOT_USERNAME_KEY, botUsername, authUser);
+        }
+        let webhookResult: any = null;
+        if (draft?.register_webhook) {
+            const crypto = await import('crypto');
+            let secret = cfg.telegram.webhook_secret;
+            if (!secret) {
+                secret = crypto.randomBytes(20).toString('hex');
+                await this.setValue(OTP_TG_WEBHOOK_SECRET_KEY, secret, authUser);
+            }
+            const baseUrl = String(process.env.PUBLIC_APP_URL || 'https://cas.bareskrim.polri.go.id').replace(/\/+$/, '');
+            const webhookUrl = `${baseUrl}/api/Authentication/webhook/telegram`;
+            const whRes = await fetch(`https://api.telegram.org/bot${token}/setWebhook`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: webhookUrl, secret_token: secret, allowed_updates: ['message'] }),
+                signal: AbortSignal.timeout(12000)
+            });
+            webhookResult = await whRes.json().catch(() => ({ ok: false }));
+        }
+        let testSent = false;
+        if (draft?.test_chat_id && String(draft.test_chat_id).trim()) {
+            const sRes = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    chat_id: String(draft.test_chat_id).trim(),
+                    text: '✅ Uji koneksi CAS Bareskrim Polri berhasil. Bot OTP Telegram siap digunakan.'
+                }),
+                signal: AbortSignal.timeout(12000)
+            });
+            const sJson: any = await sRes.json().catch(() => null);
+            testSent = Boolean(sRes.ok && sJson?.ok);
+        }
+        return {
+            ok: true,
+            bot_id: meJson.result?.id,
+            bot_username: botUsername,
+            bot_name: meJson.result?.first_name,
+            webhook_registered: Boolean(webhookResult?.ok),
+            webhook_description: webhookResult?.description || null,
+            test_message_sent: testSent
+        };
+    }
+
+    /** Uji koneksi Meta WhatsApp Cloud API (cek Phone Number ID & Access Token tanpa memotong saldo). */
+    async testWhatsAppApi(authUser: any, draft?: { phone_number_id?: string; access_token?: string }) {
+        this.assertSuperadmin(authUser);
+        const cfg = await this.getOtpChannelsConfigInternal();
+        const phoneId = String(draft?.phone_number_id || cfg.whatsapp.phone_number_id || '').trim();
+        const accessToken = String(draft?.access_token || cfg.whatsapp.access_token || '').trim();
+        if (!phoneId || !accessToken) {
+            throw new ForbiddenException('Phone Number ID dan Access Token Meta WhatsApp Cloud API wajib diisi terlebih dahulu.');
+        }
+        const res = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(phoneId)}?fields=display_phone_number,verified_name,quality_rating`, {
+            headers: { Authorization: `Bearer ${accessToken}` },
+            signal: AbortSignal.timeout(12000)
+        });
+        const json: any = await res.json().catch(() => null);
+        if (!res.ok || json?.error) {
+            throw new ForbiddenException('Koneksi Meta WhatsApp API gagal: ' + (json?.error?.message || `HTTP ${res.status}`));
+        }
+        return {
+            ok: true,
+            display_phone_number: json.display_phone_number || null,
+            verified_name: json.verified_name || null,
+            quality_rating: json.quality_rating || null
+        };
     }
 }

@@ -131,31 +131,44 @@ export class sendOtpEmailDto {
 export class ForgotPasswordRequestDto {
     @ApiProperty({
         example: 'user@polri.go.id',
-        description: 'Email akun yang akan reset password'
+        description: 'Email, username, atau NRP akun yang akan reset password'
     })
-    @IsEmail()
+    @IsString()
     @IsNotEmpty()
     email: string;
 
-    @ApiProperty({
-        example: 'encrypted-captcha-id'
-    })
-    @IsNotEmpty()
-    captcha_id: string;
+    @ApiProperty({ required: false, example: 'encrypted-captcha-id' })
+    @IsOptional()
+    @IsString()
+    captcha_id?: string;
 
-    @ApiProperty({
-        example: 'a1b2c3'
-    })
-    @IsNotEmpty()
-    captcha: string;
+    @ApiProperty({ required: false, example: 'a1b2c3' })
+    @IsOptional()
+    @IsString()
+    captcha?: string;
+
+    @ApiProperty({ required: false, description: 'Token sesi pemulihan dari /forgot-password/options' })
+    @IsOptional()
+    @IsString()
+    session_token?: string;
+
+    @ApiProperty({ required: false, enum: ['email_polri', 'email_google', 'email', 'telegram', 'whatsapp'] })
+    @IsOptional()
+    @IsString()
+    channel?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    target_email?: string;
 }
 
 export class ForgotPasswordConfirmDto {
     @ApiProperty({
         example: 'user@polri.go.id',
-        description: 'Email akun yang akan reset password'
+        description: 'Email atau username akun yang akan reset password'
     })
-    @IsEmail()
+    @IsString()
     @IsNotEmpty()
     email: string;
 
@@ -178,6 +191,43 @@ export class ForgotPasswordConfirmDto {
     @ApiProperty({
         example: 'P@ssw0rd123'
     })
+    @IsNotEmpty()
+    password_confirmation: string;
+}
+
+export class ForgotPasswordTotpConfirmDto {
+    @ApiProperty({ example: 'user@polri.go.id' })
+    @IsString()
+    @IsNotEmpty()
+    email: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    session_token?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    captcha_id?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    captcha?: string;
+
+    @ApiProperty({ example: '123456' })
+    @IsString()
+    @IsNotEmpty()
+    totp_token: string;
+
+    @ApiProperty({ example: 'P@ssw0rd123' })
+    @IsNotEmpty()
+    @MinLength(PASSWORD_MIN_LENGTH, { message: PASSWORD_COMPLEXITY_MESSAGE })
+    @Matches(PASSWORD_COMPLEXITY_REGEX, { message: PASSWORD_COMPLEXITY_MESSAGE })
+    password: string;
+
+    @ApiProperty({ example: 'P@ssw0rd123' })
     @IsNotEmpty()
     password_confirmation: string;
 }

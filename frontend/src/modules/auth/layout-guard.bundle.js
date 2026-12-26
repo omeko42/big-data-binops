@@ -6486,6 +6486,124 @@ function parseDeviceSessionInfo(){
   };
 }
 
+function CasRecoveryChannelsBox({setMsg}){
+  const[ch,setCh]=(0,t.useState)(null);
+  const[loading,setLoading]=(0,t.useState)(!0);
+  const[tgLink,setTgLink]=(0,t.useState)(null);
+  const[waInput,setWaInput]=(0,t.useState)("");
+  const[waLinkData,setWaLinkData]=(0,t.useState)(null);
+  const[busy,setBusy]=(0,t.useState)("");
+
+  const loadChannels=(0,t.useCallback)(async()=>{
+    try{
+      const res=await M.apiAuth.get("/Authentication/profile/security/channels");
+      setCh(res.data?.data||null);
+    }catch{}finally{setLoading(!1);}
+  },[]);
+
+  (0,t.useEffect)(()=>{loadChannels();},[loadChannels]);
+
+  const startTg=async()=>{
+    setBusy("tg");
+    try{
+      const res=await M.apiAuth.post("/Authentication/profile/security/telegram/link-start",{});
+      setTgLink(res.data?.data||null);
+      if(res.data?.data?.link_url)window.open(res.data.data.link_url,"_blank","noopener,noreferrer");
+    }catch(ex){
+      setMsg?.({type:"err",text:ex?.response?.data?.errors?.telegram?.[0]||ex?.response?.data?.message||"Bot Telegram belum siap diaktifkan."});
+    }finally{setBusy("");}
+  };
+
+  const unlinkTg=async()=>{
+    setBusy("tg");
+    try{
+      await M.apiAuth.delete("/Authentication/profile/security/telegram");
+      setTgLink(null);
+      await loadChannels();
+      setMsg?.({type:"ok",text:"Tautan Telegram pemulihan OTP berhasil diputus."});
+    }catch{}finally{setBusy("");}
+  };
+
+  const saveWa=async()=>{
+    if(!waInput.trim())return;
+    setBusy("wa");
+    try{
+      const res=await M.apiAuth.post("/Authentication/profile/security/whatsapp/link-start",{whatsapp_number:waInput.trim()});
+      const d=res.data?.data||null;
+      setWaLinkData(d);
+      setWaInput("");
+      await loadChannels();
+      setMsg?.({type:"ok",text:d?.message||"Nomor WhatsApp berhasil disimpan."});
+    }catch(ex){
+      setMsg?.({type:"err",text:ex?.response?.data?.errors?.whatsapp_number?.[0]||ex?.response?.data?.message||"Format nomor WhatsApp tidak valid."});
+    }finally{setBusy("");}
+  };
+
+  const unlinkWa=async()=>{
+    setBusy("wa");
+    try{
+      await M.apiAuth.delete("/Authentication/profile/security/whatsapp");
+      setWaLinkData(null);
+      await loadChannels();
+      setMsg?.({type:"ok",text:"Nomor WhatsApp pemulihan OTP berhasil dihapus."});
+    }catch{}finally{setBusy("");}
+  };
+
+  if(loading)return null;
+  const tg=ch?.telegram||{};
+  const wa=ch?.whatsapp||{};
+  const badge=(ok,okTxt,offTxt)=>(0,a.jsx)("span",{style:{fontSize:"0.66rem",fontWeight:800,padding:"0.12rem 0.48rem",borderRadius:6,background:ok?"rgba(16,185,129,0.14)":"rgba(148,163,184,0.16)",color:ok?"#059669":"#64748b"},children:ok?okTxt:offTxt});
+
+  return(0,a.jsxs)("div",{style:{marginTop:"0.85rem",paddingTop:"0.85rem",borderTop:"1px solid var(--cas-border)",display:"grid",gap:"0.7rem"},children:[
+    (0,a.jsxs)("div",{children:[
+      (0,a.jsx)("div",{style:{fontWeight:800,fontSize:"0.86rem",color:"var(--cas-text-primary)"},children:"Kanal Pemulihan OTP Instan (Reset Password Tanpa Delay Email)"}),
+      (0,a.jsx)("div",{style:{fontSize:"0.73rem",color:"var(--cas-text-muted)",marginTop:"0.12rem"},children:"Tautkan Telegram atau nomor WhatsApp Anda sebagai jalur cadangan gratis (Rp 0) bila lupa sandi dan email Zimbra Polri lambat."})
+    ]}),
+
+    /* TELEGRAM ROW */
+    (0,a.jsxs)("div",{style:{padding:"0.78rem 0.9rem",borderRadius:10,border:"1px solid var(--cas-border)",background:"var(--cas-bg-subtle, rgba(148,163,184,0.04))",display:"grid",gap:"0.55rem"},children:[
+      (0,a.jsxs)("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:"0.5rem"},children:[
+        (0,a.jsxs)("div",{children:[
+          (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.45rem",flexWrap:"wrap"},children:[
+            (0,a.jsx)("span",{style:{fontWeight:800,fontSize:"0.83rem",color:"var(--cas-text-primary)"},children:"Telegram Bot OTP"}),
+            badge(tg.linked,tg.username?"Terhubung ("+tg.username+")":"Terhubung",tg.system_ready?"Belum Terhubung":"Menunggu Aktivasi Admin")
+          ]}),
+          (0,a.jsx)("div",{style:{fontSize:"0.72rem",color:"var(--cas-text-muted)",marginTop:"0.15rem"},children:tg.system_ready?"Klik Hubungkan lalu tekan Start di bot @"+tg.bot_username+" untuk menerima OTP instan (<1 detik).":"Bot Telegram CAS sedang menunggu konfigurasi token oleh Admin Pusat."})
+        ]}),
+        (0,a.jsxs)("div",{style:{display:"flex",gap:"0.45rem",alignItems:"center"},children:[
+          tg.linked?(0,a.jsx)("button",{type:"button",disabled:busy==="tg",onClick:unlinkTg,style:{fontSize:"0.74rem",fontWeight:700,color:"#dc2626",background:"none",border:"none",cursor:"pointer"},children:"Putuskan"}):(0,a.jsx)("button",{type:"button",disabled:busy==="tg"||!tg.system_ready,onClick:startTg,style:{fontSize:"0.74rem",fontWeight:800,color:tg.system_ready?"#ffffff":"#64748b",background:tg.system_ready?"#0284c7":"rgba(148,163,184,0.2)",border:"none",padding:"0.36rem 0.78rem",borderRadius:8,cursor:tg.system_ready?"pointer":"not-allowed"},children:busy==="tg"?"Memproses…":"Hubungkan Telegram"})
+        ]})
+      ]}),
+      tgLink?.link_url&&!tg.linked&&(0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.5rem",flexWrap:"wrap",fontSize:"0.74rem"},children:[
+        (0,a.jsx)("a",{href:tgLink.link_url,target:"_blank",rel:"noopener noreferrer",style:{color:"#0284c7",fontWeight:700,textDecoration:"underline"},children:"Buka Bot @"+tgLink.bot_username+" & Klik Start ↗"}),
+        (0,a.jsx)("button",{type:"button",onClick:loadChannels,style:{fontSize:"0.72rem",fontWeight:700,padding:"0.24rem 0.6rem",borderRadius:6,border:"1px solid var(--cas-border)",background:"var(--cas-card-bg)",color:"var(--cas-text-primary)",cursor:"pointer"},children:"Cek Status Tautan"})
+      ]})
+    ]}),
+
+    /* WHATSAPP ROW */
+    (0,a.jsxs)("div",{style:{padding:"0.78rem 0.9rem",borderRadius:10,border:"1px solid var(--cas-border)",background:"var(--cas-bg-subtle, rgba(148,163,184,0.04))",display:"grid",gap:"0.55rem"},children:[
+      (0,a.jsxs)("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:"0.5rem"},children:[
+        (0,a.jsxs)("div",{children:[
+          (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.45rem",flexWrap:"wrap"},children:[
+            (0,a.jsx)("span",{style:{fontWeight:800,fontSize:"0.83rem",color:"var(--cas-text-primary)"},children:"WhatsApp Pemulihan OTP (Gratis Rp 0)"}),
+            badge(wa.verified,"Terverifikasi ("+(wa.number_masked||"")+")",wa.linked?"Tersimpan ("+(wa.number_masked||"")+")":"Belum Diisi")
+          ]}),
+          (0,a.jsx)("div",{style:{fontSize:"0.72rem",color:"var(--cas-text-muted)",marginTop:"0.15rem"},children:wa.system_ready?"Nomor WA ini dipakai saat Anda meminta OTP reset password via pesan WhatsApp resmi gratis.":"Simpan nomor WA Anda sekarang; verifikasi otomatis langsung aktif setelah Admin mengisi nomor WA OTP pusat."})
+        ]}),
+        wa.linked&&(0,a.jsx)("button",{type:"button",disabled:busy==="wa",onClick:unlinkWa,style:{fontSize:"0.74rem",fontWeight:700,color:"#dc2626",background:"none",border:"none",cursor:"pointer"},children:"Hapus Nomor"})
+      ]}),
+      (0,a.jsxs)("div",{style:{display:"flex",gap:"0.45rem",flexWrap:"wrap",alignItems:"center"},children:[
+        (0,a.jsx)("input",{type:"tel",value:waInput,onChange:ev=>setWaInput(ev.target.value),placeholder:wa.linked?"Ganti nomor WA (mis. 081234567890)":"Masukkan nomor WA aktif (mis. 081234567890)",className:"p-inputtext p-component",style:{flex:"1 1 13rem",height:"36px",fontSize:"0.8rem"}}),
+        (0,a.jsx)("button",{type:"button",disabled:busy==="wa"||!waInput.trim(),onClick:saveWa,style:{height:"36px",padding:"0 0.85rem",borderRadius:8,border:"none",background:"#16a34a",color:"#ffffff",fontWeight:700,fontSize:"0.76rem",cursor:waInput.trim()?"pointer":"not-allowed",opacity:waInput.trim()?1:0.55},children:busy==="wa"?"Menyimpan…":(wa.linked?"Perbarui Nomor WA":"Simpan Nomor WA")})
+      ]}),
+      waLinkData?.wa_link&&!wa.verified&&(0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.5rem",flexWrap:"wrap",fontSize:"0.74rem"},children:[
+        (0,a.jsx)("a",{href:waLinkData.wa_link,target:"_blank",rel:"noopener noreferrer",style:{padding:"0.3rem 0.7rem",borderRadius:7,background:"#16a34a",color:"#fff",fontWeight:700,textDecoration:"none"},children:"Kirim Pesan Verifikasi WA (Gratis) ↗"}),
+        (0,a.jsx)("button",{type:"button",onClick:loadChannels,style:{fontSize:"0.72rem",fontWeight:700,padding:"0.26rem 0.6rem",borderRadius:6,border:"1px solid var(--cas-border)",background:"var(--cas-card-bg)",color:"var(--cas-text-primary)",cursor:"pointer"},children:"Cek Status Verifikasi"})
+      ]})
+    ]})
+  ]});
+}
+
 function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
   const router=(0,r.useRouter)();
   const[tab,setTab]=(0,t.useState)("keamanan_mandiri");
@@ -7188,7 +7306,8 @@ function CasKeamananPengaturanFullPage({user:curUser,searchStr}){
               ]}),
               (0,a.jsx)("span",{style:{fontSize:"0.72rem",color:"#059669",fontWeight:700},children:"✓ Terpercaya"})
             ]}))
-          ]})
+          ]}),
+          (0,a.jsx)(CasRecoveryChannelsBox,{setMsg})
         ]}),
 
         tab==="privacy"&&(0,a.jsxs)("div",{style:{flex:1,padding:"1.35rem",borderRadius:16,background:"var(--cas-card-bg)",border:"1px solid var(--cas-border)",display:"flex",flexDirection:"column",justifyContent:"space-between",gap:"1rem",boxShadow:"0 4px 16px rgba(15,23,42,0.04)"},children:[

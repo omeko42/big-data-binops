@@ -343,25 +343,35 @@ export class MailService {
         return { to, from, host: cfg.host, port: cfg.port };
     }
 
-    createOtpEmail(otp: string): string {
+    createOtpEmail(otp: string, opts?: { ttlMinutes?: number; magicLink?: string; purposeLabel?: string }): string {
+        const ttl = Math.max(1, Number(opts?.ttlMinutes || 5));
+        const magicLink = String(opts?.magicLink || '').trim();
+        const heading = opts?.purposeLabel || 'Kode Verifikasi Keamanan (OTP)';
+        const magicBlock = magicLink
+            ? `
+                                <div style="margin: 18px 0 10px;">
+                                  <a href="${magicLink}" style="display: inline-block; background-color: #b91c1c; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 700; padding: 12px 24px; border-radius: 8px;">Atur Ulang Kata Sandi Sekarang (1-Klik)</a>
+                                </div>
+                                <p style="font-size: 12px; color: #64748b; margin: 0 0 14px;">Klik tombol di atas agar kode OTP terisi otomatis di CAS tanpa perlu mengetik ulang.</p>`
+            : '';
         return `
                 <html>
                   <body style="font-family: 'Segoe UI', Arial, sans-serif; background-color: #0b0d12; margin: 0; padding: 0;">
                     <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f5f7; padding: 36px 12px;">
                       <tr>
                         <td align="center">
-                          <table width="440" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden;">
+                          <table width="460" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden;">
                             <tr>
-                              <td style="background-color: #111318; padding: 20px 28px; border-bottom: 3px solid #dc2626; text-align: left;">
+                              <td style="background-color: #111318; padding: 20px 28px; border-bottom: 3px solid #b91c1c; text-align: left;">
                                 <div style="font-size: 11px; letter-spacing: 1.5px; color: #f59e0b; font-weight: 700; text-transform: uppercase;">BIG DATA BINOPS · BARESKRIM POLRI</div>
-                                <div style="font-size: 18px; color: #ffffff; font-weight: 700; margin-top: 4px;">Kode Verifikasi Keamanan (OTP)</div>
+                                <div style="font-size: 18px; color: #ffffff; font-weight: 700; margin-top: 4px;">${heading}</div>
                               </td>
                             </tr>
                             <tr>
                               <td style="padding: 28px; text-align: center;">
                                 <p style="font-size: 14px; color: #475569; margin: 0 0 14px;">Gunakan kode 6 digit berikut untuk menyelesaikan verifikasi akun CAS Anda:</p>
-                                <div style="display: inline-block; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 14px 28px; font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #b91c1c; margin: 4px 0 16px;">${otp}</div>
-                                <p style="font-size: 13px; color: #64748b; margin: 0 0 18px;">Kode ini berlaku selama <strong>5 menit</strong>. <strong>Jangan bagikan</strong> kode ini kepada siapa pun termasuk pihak yang mengaku admin.</p>
+                                <div style="display: inline-block; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 14px 28px; font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #b91c1c; margin: 4px 0 12px;">${otp}</div>${magicBlock}
+                                <p style="font-size: 13px; color: #64748b; margin: 12px 0 18px;">Kode ini berlaku selama <strong>${ttl} menit</strong>. <strong>Jangan bagikan</strong> kode atau tautan ini kepada siapa pun termasuk pihak yang mengaku admin.</p>
                                 <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;">
                                 <p style="font-size: 12px; color: #94a3b8; margin: 0;">Jika Anda tidak merasa meminta kode ini, segera ganti password akun CAS Anda dan hubungi Pusat Bantuan.</p>
                               </td>
