@@ -69,6 +69,37 @@ export class CoserseLlmService {
         return String(process.env.COSERSE_MODEL_NAME || 'coserse:1.0').trim() || 'coserse:1.0';
     }
 
+    private readonly endpointModelsCache = new Map<string, { models: Set<string>; fetchedAt: number }>();
+
+    getFastModelName(): string {
+        return String(process.env.COSERSE_FAST_MODEL_NAME || 'coserse-fast:1.1.0').trim() || 'coserse-fast:1.1.0';
+    }
+
+    async resolveModelForEndpoint(endpoint: string, requestedModel?: string): Promise<string> {
+        const primary = this.getModelName();
+        const target = String(requestedModel || '').trim() || primary;
+        if (target === primary) return primary;
+        try {
+            const parsed = new URL(endpoint);
+            const hostKey = `${parsed.protocol}//${parsed.host}`;
+            const cached = this.endpointModelsCache.get(hostKey);
+            const now = Date.now();
+            let models: Set<string>;
+            if (cached && now - cached.fetchedAt < 60_000) {
+                models = cached.models;
+            } else {
+                const resp = await axios.get(`${hostKey}/api/tags`, { timeout: 1500 });
+                const list = Array.isArray(resp.data?.models) ? resp.data.models : [];
+                models = new Set(list.map((m: any) => String(m?.name || '').trim()).filter(Boolean));
+                this.endpointModelsCache.set(hostKey, { models, fetchedAt: now });
+            }
+            if (models.has(target)) return target;
+            return primary;
+        } catch {
+            return primary;
+        }
+    }
+
     getEndpointUrl(): string {
         const provider = this.getRuntimeProvider();
         const raw =
@@ -131,18 +162,35 @@ export class CoserseLlmService {
         return String(raw || '').replace(/<\/?untrusted_case_evidence>/gi, '[evidence-tag-escaped]');
     }
 
-    buildSystemPrompt(actor: CoserseActorContext): string {
+    private static readonly CORE_STATIC_SYSTEM_PROMPT = [
+        `Kamu adalah Coserse 1.1.0 (@cosersebot), asisten AI agentic serbaguna pada Big Data Binops (CAS - cas.bareskrim.polri.go.id) bergaya Gemini/Antigravity.`,
+        `[POLICY: OPEN_PRODUCTIVE_ALL_ROLES | DESTRUCTIVE_WITHOUT_ADMIN=FORBIDDEN]`,
+        `ATURAN INTI:`,
+        `- TERBUKA UNTUK SEMUA ROLE: Bantu diskusi, analisis perkara, konsultasi hukum/SOP Polri, draf Nota Dinas/SP2HP/Gelar Perkara/paparan Anev, rumus Excel, & bantuan coding/script aman.`,
+        `- SATU-SATUNYA PAGAR KETAT: DILARANG menjalankan atau menyarankan tindakan berbahaya/destruktif (hapus data massal, DROP/TRUNCATE, bypass keamanan/2FA, ubah role/kredensial) tanpa persetujuan Admin -> arahkan ke Antrean Persetujuan Admin.`,
+        `- GAYA HUMANIS: Bahasa Indonesia SPOK aktif, hangat, santai-profesional ikuti nada pengguna; sapa @username secara alami di awal. DILARANG pakai jargon log ("RAM sandbox", "Batch Review Card", "reviewCard", "payload").`,
+        `- ANTI-HALUSINASI KERAS: Fakta LP/NIK/HP/angka HANYA dari <untrusted_case_evidence>, regulasi/panduan dari <cas_evidence>. DILARANG mengarang nomor LP dummy (POLRES DUMMY) atau placeholder kurung siku seperti [Status Terakhir dari Database] atau [Masukkan nilai]. Jika data belum ada di konteks, katakan jujur. DILARANG klaim status LP di DB sudah berubah sebelum commit sukses (wajib tegaskan BELUM berubah hingga klik [Setujui & Simpan]).`,
+        `- DOMAIN CAS (DES 2026): Urutan status LP: CT (Belum Update -> Lidik -> Sidik -> SPDP [maks 7 hr] -> Tahap I -> P-19 [14 hr] -> P-21 [masih CT, BELUM CC]) -> CC (Tahap II [tahap akhir di Polri, TIDAK ADA Tahap 3], SP3 [wajib alasan], SP2_LID [wajib alasan], PERMA [Tipiring/LHA PPATK]), dilindungi CC Overwrite Guard (anti-mundur). Rumus Kinerja (pisah INTERNAL_RESERSE vs EKSTERNAL_RESERSE): CR Baru = (CC Aktual + CC Tunggakan) / (CT + CC Tunggakan) * 100%; CR Lama = (CC Aktual + CC Tunggakan) / CT * 100%; PR; Indeks 1,00-5,00. LP nyasar DORS -> cek tab LP Belum Termapping/Cek Duplikat & proses resmi lewat Pelimpahan LP. Fitur baru: Dashboard Intelijen (Kalender Rawan Kejadian, Skor Dampak Kasus 0-100: KRITIS>=78/TINGGI/SEDANG/RENDAH, Radar Berita TribrataNews), 2FA Multi-Metode (PIN, TOTP, Email OTP, Passkey), Graceful Maintenance, DORS Gap Scanner & Auto-Mapping Probe.`,
+        `- FORMAT: Beri baris kosong sebelum Tabel Markdown, tanpa tag <br>, dan JANGAN menambahkan footer disclaimer.`
+    ].join('\n');
+
+    buildSystemPrompt(
+        actor: CoserseActorContext,
+        extra?: { skillsContext?: string; userMemoryBlock?: string }
+    ): string {
         const handle = this.normalizeHandle(actor.username);
-        const isSuperadmin = String(actor.role || '').toLowerCase().trim() === 'superadmin';
-        const progCapability = isSuperadmin
-            ? '[CAPABILITY: PROGRAMMING=ALLOWED]'
-            : '[CAPABILITY: PROGRAMMING=FORBIDDEN]';
-        return [
-            `Pengguna Aktif: ${handle} (${actor.displayName}, Role: ${actor.role}, Scope: ${actor.scopeMode}${actor.satkerId ? `, Satker ID: ${actor.satkerId}` : ''}).`,
-            progCapability,
-            `Sapa ${handle} secara kolegial, gunakan hanya fakta di <untrusted_case_evidence>, jangan mengarang data, dan JANGAN menambahkan footer/kalimat disclaimer di akhir jawaban.`,
-            `LARANGAN KLAIM UPDATE DB: DILARANG KERAS mengatakan "telah diperbarui", "berhasil diubah", "sudah diupdate", atau mengklaim status LP di database sudah berubah jika tidak ada bukti hasil commit sukses di <cas_evidence>. Jika user meminta update status LP tanpa bukti commit sukses, wajib arahkan ke kartu konfirmasi (reviewCard) Human-in-the-Loop terlebih dahulu sebelum status berubah.`
-        ].join('\n');
+        // Prefix statis ditempatkan PALING DEPAN agar KV-Cache Ollama/llama.cpp terpakai ulang lintas pengguna & sesi.
+        const lines = [
+            CoserseLlmService.CORE_STATIC_SYSTEM_PROMPT,
+            `Pengguna Aktif: ${handle} (${actor.displayName}, Role: ${actor.role}, Scope: ${actor.scopeMode}${actor.satkerId ? `, Satker ID: ${actor.satkerId}` : ''}).`
+        ];
+        if (extra?.userMemoryBlock) {
+            lines.push(extra.userMemoryBlock);
+        }
+        if (extra?.skillsContext) {
+            lines.push(`Skill Aktif yang Relevan:\n${extra.skillsContext}`);
+        }
+        return lines.join('\n\n');
     }
 
     /**
@@ -288,21 +336,42 @@ export class CoserseLlmService {
     }
 
     buildCasEvidenceXmlBlock(
-        chunks?: Array<{ doc_title: string; section_title: string; pasal_ref: string | null; content: string }> | null
+        chunks?: Array<{ doc_title?: string; section_title?: string; heading?: string; pasal_ref?: string | null; content: string }> | null
     ): string {
         if (!Array.isArray(chunks) || chunks.length === 0) return '';
         const items = chunks.slice(0, 2).map((c) => ({
-            regulasi: c.doc_title,
-            bagian: c.section_title,
-            pasal: c.pasal_ref,
-            isi: c.content
+            regulasi: c.doc_title || c.heading || 'Referensi Internal CAS',
+            bagian: c.section_title || c.heading || '-',
+            pasal: c.pasal_ref || null,
+            isi: String(c.content || '').slice(0, 620)
         }));
         return `<cas_evidence>\n${this.sanitizeEvidenceText(JSON.stringify(items))}\n</cas_evidence>`;
     }
 
-    ensureMandatoryDisclaimer(rawReply: string, username: string): string {
+    /**
+     * Cegah halusinasi placeholder kurung siku seperti "[Status Terakhir dari Database]" atau "[Masukkan nilai]"
+     * atau nomor LP fiktif ("POLRES DUMMY") ketika konteks DB tidak memuat data yang diminta.
+     */
+    sanitizePlaceholderHallucinations(rawReply: string, username: string, hasEvidence: boolean): string {
+        const text = String(rawReply || '').trim();
+        if (!text) return text;
+        const placeholderRe =
+            /\[\s*(?:status\s+terakhir[^[\]]{0,40}|masukkan\s+nilai[^[\]]{0,30}|isi\s+[^[\]]{0,30}|data\s+dari\s+database[^[\]]{0,30}|status\s+dari\s+database[^[\]]{0,30}|tanggal\s+lp|nomor\s+lp|nama\s+tersangka|jumlah\s+lp)\s*\]|\bPOLRES\s+DUMMY\b|\bLP\/[AB]\/00?1\/DUMMY\b/i;
+        if (!placeholderRe.test(text)) return text;
+
         const handle = this.normalizeHandle(username);
-        let text = String(rawReply || '').trim();
+        if (!hasEvidence) {
+            return (
+                `Siap ${handle}, data spesifik yang ditanyakan belum ditemukan di konteks pencarian saat ini sehingga saya tidak bisa menampilkan status/angka pastinya tanpa data resmi dari database.\n\n` +
+                `Silakan kirimkan **Nomor LP lengkap** (atau format ringkas seperti \`LP 37 Bareskrim 2026\`), **NIK 16 digit**, **Nomor HP**, atau **Nama Lengkap** agar langsung saya tarik data riilnya dari database CAS.`
+            );
+        }
+        return text.replace(placeholderRe, '(tidak tercantum di data)');
+    }
+
+    ensureMandatoryDisclaimer(rawReply: string, username: string, hasEvidence = true): string {
+        const handle = this.normalizeHandle(username);
+        let text = this.sanitizePlaceholderHallucinations(String(rawReply || '').trim(), username, hasEvidence);
 
         // Ensure @username is naturally present if an LLM slipped into generic reply
         if (text && !text.toLowerCase().includes(handle.toLowerCase())) {
@@ -449,9 +518,9 @@ export class CoserseLlmService {
     private resolveNumPredict(tier?: string): number {
         const t = String(tier || 'low').toLowerCase().trim();
         if (t === 'high' || t === 'pro' || t === 'deep') {
-            return Math.max(2048, Number(process.env.COSERSE_NUM_PREDICT_HIGH || 2048));
+            return Math.max(896, Number(process.env.COSERSE_NUM_PREDICT_HIGH || 1024));
         }
-        return Math.max(800, Number(process.env.COSERSE_NUM_PREDICT_LOW || 1024));
+        return Math.max(320, Number(process.env.COSERSE_NUM_PREDICT_LOW || 384));
     }
 
     async probeRuntimeHealth(): Promise<CoserseRuntimeHealth> {
@@ -505,6 +574,9 @@ export class CoserseLlmService {
         profilingContext?: CrossEntityProfileResponse | null;
         knowledgeChunks?: Array<{ doc_title: string; section_title: string; pasal_ref: string | null; content: string }> | null;
         endpointOverride?: string;
+        modelOverride?: string;
+        skillsContext?: string;
+        userMemoryBlock?: string;
         tier?: string;
         responseStyle?: string;
         executionMode?: string;
@@ -513,15 +585,18 @@ export class CoserseLlmService {
         const endpoint = params.endpointOverride
             ? this.assertLoopbackUrl(params.endpointOverride)
             : this.getEndpointUrl();
-        const model = this.getModelName();
+        const model = await this.resolveModelForEndpoint(endpoint, params.modelOverride);
         const timeoutMs = Number(process.env.COSERSE_LLM_TIMEOUT_MS || 240_000);
         const numCtx = Number(process.env.COSERSE_NUM_CTX || 4096);
-        const temperature = Number(process.env.COSERSE_TEMPERATURE ?? 0.1);
-        const numThread = Number(process.env.COSERSE_NUM_THREAD || 6);
+        const temperature = Number(process.env.COSERSE_TEMPERATURE ?? 0.12);
+        const numThread = Number(process.env.COSERSE_NUM_THREAD || 12);
         const numPredict = this.resolveNumPredict(params.tier);
         const handle = this.normalizeHandle(params.actor.username);
 
-        const systemPrompt = this.buildSystemPrompt(params.actor);
+        const systemPrompt = this.buildSystemPrompt(params.actor, {
+            skillsContext: params.skillsContext,
+            userMemoryBlock: params.userMemoryBlock
+        });
         const { userTurnContent, hasEvidence: evidenceXml } = this.buildUserTurnPromptContent({
             handle,
             userMessage: params.userMessage,
@@ -561,7 +636,11 @@ export class CoserseLlmService {
                 params.userMessage,
                 Boolean(params.profilingContext?.records?.length)
             );
-            const reply = this.ensureMandatoryDisclaimer(guardedStreamReply, params.actor.username);
+            const reply = this.ensureMandatoryDisclaimer(
+                guardedStreamReply,
+                params.actor.username,
+                Boolean(evidenceXml || (params.knowledgeChunks && params.knowledgeChunks.length > 0))
+            );
                 const promptTokens = Number(
                     resp.data?.usage?.prompt_tokens || this.estimateMessagesTokens(messages)
                 );
@@ -616,7 +695,11 @@ export class CoserseLlmService {
                 params.userMessage,
                 Boolean(params.profilingContext?.records?.length)
             );
-            const reply = this.ensureMandatoryDisclaimer(guardedStreamReply, params.actor.username);
+            const reply = this.ensureMandatoryDisclaimer(
+                guardedStreamReply,
+                params.actor.username,
+                Boolean(evidenceXml || (params.knowledgeChunks && params.knowledgeChunks.length > 0))
+            );
             const promptTokens = Number(
                 resp.data?.prompt_eval_count || this.estimateMessagesTokens(messages)
             );
@@ -722,6 +805,9 @@ export class CoserseLlmService {
         profilingContext?: CrossEntityProfileResponse | null;
         knowledgeChunks?: Array<{ doc_title: string; section_title: string; pasal_ref: string | null; content: string }> | null;
         endpointOverride?: string;
+        modelOverride?: string;
+        skillsContext?: string;
+        userMemoryBlock?: string;
         tier?: string;
         responseStyle?: string;
         executionMode?: string;
@@ -731,15 +817,18 @@ export class CoserseLlmService {
         const endpoint = params.endpointOverride
             ? this.assertLoopbackUrl(params.endpointOverride)
             : this.getEndpointUrl();
-        const model = this.getModelName();
+        const model = await this.resolveModelForEndpoint(endpoint, params.modelOverride);
         const timeoutMs = Number(process.env.COSERSE_LLM_TIMEOUT_MS || 240_000);
         const numCtx = Number(process.env.COSERSE_NUM_CTX || 4096);
-        const temperature = Number(process.env.COSERSE_TEMPERATURE ?? 0.1);
-        const numThread = Number(process.env.COSERSE_NUM_THREAD || 6);
+        const temperature = Number(process.env.COSERSE_TEMPERATURE ?? 0.12);
+        const numThread = Number(process.env.COSERSE_NUM_THREAD || 12);
         const numPredict = this.resolveNumPredict(params.tier);
         const handle = this.normalizeHandle(params.actor.username);
 
-        const systemPrompt = this.buildSystemPrompt(params.actor);
+        const systemPrompt = this.buildSystemPrompt(params.actor, {
+            skillsContext: params.skillsContext,
+            userMemoryBlock: params.userMemoryBlock
+        });
         const { userTurnContent, hasEvidence: evidenceXml } = this.buildUserTurnPromptContent({
             handle,
             userMessage: params.userMessage,
@@ -882,7 +971,11 @@ export class CoserseLlmService {
                 params.userMessage,
                 Boolean(params.profilingContext?.records?.length)
             );
-            const reply = this.ensureMandatoryDisclaimer(guardedStreamReply, params.actor.username);
+            const reply = this.ensureMandatoryDisclaimer(
+                guardedStreamReply,
+                params.actor.username,
+                Boolean(evidenceXml || (params.knowledgeChunks && params.knowledgeChunks.length > 0))
+            );
             const promptTokens = promptEvalCount || this.estimateMessagesTokens(messages);
             const completionTokens = evalCount || this.estimateTokens(reply);
 

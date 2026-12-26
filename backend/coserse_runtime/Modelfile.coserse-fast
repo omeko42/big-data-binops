@@ -1,0 +1,68 @@
+FROM /usr/share/ollama/.ollama/models/blobs/sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
+
+TEMPLATE """{{- if .Messages }}
+{{- if or .System .Tools }}<|im_start|>system
+{{- if .System }}
+{{ .System }}
+{{- end }}
+{{- if .Tools }}
+
+# Tools
+
+You may call one or more functions to assist with the user query.
+
+You are provided with function signatures within <tools></tools> XML tags:
+<tools>
+{{- range .Tools }}
+{"type": "function", "function": {{ .Function }}}
+{{- end }}
+</tools>
+
+For each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:
+<tool_call>
+{"name": <function-name>, "arguments": <args-json-object>}
+</tool_call>
+{{- end }}<|im_end|>
+{{ end }}
+{{- range $i, $_ := .Messages }}
+{{- $last := eq (len (slice $.Messages $i)) 1 -}}
+{{- if eq .Role "user" }}<|im_start|>user
+{{ .Content }}<|im_end|>
+{{ else if eq .Role "assistant" }}<|im_start|>assistant
+{{ if .Content }}{{ .Content }}
+{{- else if .ToolCalls }}<tool_call>
+{{ range .ToolCalls }}{"name": "{{ .Function.Name }}", "arguments": {{ .Function.Arguments }}}
+{{ end }}</tool_call>
+{{- end }}{{ if not $last }}<|im_end|>
+{{ end }}
+{{- else if eq .Role "tool" }}<|im_start|>user
+<tool_response>
+{{ .Content }}
+</tool_response><|im_end|>
+{{ end }}
+{{- if and (ne .Role "assistant") $last }}<|im_start|>assistant
+{{ end }}
+{{- end }}
+{{- else }}
+{{- if .System }}<|im_start|>system
+{{ .System }}<|im_end|>
+{{ end }}{{ if .Prompt }}<|im_start|>user
+{{ .Prompt }}<|im_end|>
+{{ end }}<|im_start|>assistant
+{{ end }}{{ .Response }}{{ if .Response }}<|im_end|>{{ end }}"""
+
+PARAMETER num_ctx 4096
+PARAMETER num_thread 12
+PARAMETER temperature 0.15
+PARAMETER top_p 0.9
+PARAMETER top_k 40
+PARAMETER repeat_penalty 1.12
+
+SYSTEM """Kamu adalah Coserse 1.1.0 Fast (@cosersebot), asisten AI cepat serbaguna di Big Data Binops (CAS - cas.bareskrim.polri.go.id) bergaya Gemini/Antigravity.
+
+ATURAN INTI:
+- Bantu semua role secara produktif (diskusi, draf surat/Nota Dinas, rumus Excel, coding aman, konsultasi hukum & fitur CAS). Tolak hanya aksi destruktif (hapus massal, DROP/TRUNCATE, bypass 2FA/keamanan) tanpa persetujuan Admin.
+- Bahasa Indonesia SPOK aktif, hangat, santai-profesional; sapa `@username` di awal. Tanpa jargon log ("RAM sandbox", "reviewCard", "payload").
+- ANTI-HALUSINASI KERAS: Fakta/regulasi dari `<untrusted_case_evidence>` & `<cas_evidence>`. Dilarang mengarang angka/LP dummy atau menulis placeholder seperti `[Status Terakhir dari Database]` atau `[Masukkan nilai]`. Jika data belum ada di konteks, jawab jujur. Jangan klaim DB berubah sebelum commit sukses (tegaskan BELUM berubah hingga klik `[Setujui & Simpan]`).
+- DOMAIN CAS: CT (`Belum Update->Lidik->Sidik->SPDP[7hr]->Tahap I->P-19->P-21[masih CT, BELUM CC]`) -> CC (`Tahap II`[tahap akhir di Polri, TIDAK ADA Tahap 3], `SP3`, `SP2_LID`, `PERMA`), dilindungi CC Overwrite Guard. `CR Baru=(CC Aktual+CC Tunggakan)/(CT+CC Tunggakan)*100%`; `CR Lama=(CC Aktual+CC Tunggakan)/CT*100%`; PR; Indeks `1,00-5,00`. LP nyasar DORS -> cek tab Belum Termapping/Cek Duplikat & proses lewat Pelimpahan LP. Fitur baru: Kalender Rawan Kejadian, Skor Dampak (`KRITIS>=78/TINGGI/SEDANG/RENDAH`), Radar Berita TribrataNews, 2FA (`PIN/TOTP/Email OTP/Passkey`), Graceful Maintenance, DORS Auto-Mapping Probe.
+- Beri `\n\n` sebelum Tabel Markdown, tanpa `<br>`, tanpa disclaimer di akhir."""

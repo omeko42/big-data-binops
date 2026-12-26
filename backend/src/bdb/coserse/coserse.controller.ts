@@ -187,6 +187,87 @@ export class CoserseController {
         return this.service.exportSessionSearchResults(req?.user, body || {}, res, this.extractIp(req));
     }
 
+    // ===== Coserse 2.0: Insights, Skills, Memory, Approvals, Learning Queue, Kill-Switch & Analytics =====
+
+    @Get('insights')
+    getInsights(@Req() req: any) {
+        return this.service.getProactiveInsights(req?.user);
+    }
+
+    @Get('skills')
+    getSkills() {
+        return this.service.listAgentSkills();
+    }
+
+    @Get('memory')
+    getMemory(@Req() req: any) {
+        return this.service.listUserMemory(req?.user);
+    }
+
+    @Post('memory')
+    saveMemory(@Req() req: any, @Body() body: { key?: string; value?: string }) {
+        return this.service.saveUserMemory(req?.user, body?.key || 'preferensi', body?.value || '');
+    }
+
+    @Delete('memory/:id')
+    deleteMemory(@Req() req: any, @Param('id') id: string) {
+        return this.service.deleteUserMemory(req?.user, Number(id));
+    }
+
+    @Get('approvals')
+    getApprovals(@Req() req: any, @Query('status') status?: string) {
+        return this.service.listApprovalRequests(req?.user, status || 'PENDING');
+    }
+
+    @Post('approvals/:id/review')
+    reviewApproval(
+        @Req() req: any,
+        @Param('id') id: string,
+        @Body() body: { decision?: 'APPROVED' | 'REJECTED'; note?: string }
+    ) {
+        return this.service.reviewApprovalRequest(
+            req?.user,
+            Number(id),
+            body?.decision === 'APPROVED' ? 'APPROVED' : 'REJECTED',
+            body?.note,
+            this.extractIp(req)
+        );
+    }
+
+    @Get('learning')
+    getLearning(@Req() req: any, @Query('status') status?: string) {
+        return this.service.listLearningQueue(req?.user, status || 'PENDING');
+    }
+
+    @Post('learning')
+    submitLearning(@Req() req: any, @Body() body: { category?: string; title?: string; content?: string }) {
+        return this.service.submitLearningCandidate(req?.user, {
+            category: body?.category,
+            title: body?.title,
+            content: String(body?.content || '')
+        });
+    }
+
+    @Post('learning/:id/promote')
+    promoteLearning(@Req() req: any, @Param('id') id: string, @Body() body: { approve?: boolean }) {
+        return this.service.promoteLearningCandidate(req?.user, Number(id), body?.approve !== false);
+    }
+
+    @Get('policy/kill-switch')
+    getKillSwitch() {
+        return this.service.getKillSwitchStatus();
+    }
+
+    @Post('policy/kill-switch')
+    setKillSwitch(@Req() req: any, @Body() body: { enabled?: boolean; reason?: string }) {
+        return this.service.setKillSwitchStatus(req?.user, Boolean(body?.enabled), body?.reason, this.extractIp(req));
+    }
+
+    @Get('admin/analytics')
+    getAdminAnalytics(@Req() req: any) {
+        return this.service.getAdminAnalytics(req?.user);
+    }
+
     private extractIp(req: any): string {
         const xff = req?.headers?.['x-forwarded-for'];
         if (typeof xff === 'string' && xff.trim()) {

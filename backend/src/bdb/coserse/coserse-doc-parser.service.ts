@@ -3,7 +3,8 @@ import {
     ForbiddenException,
     Injectable,
     Logger,
-    NotFoundException
+    NotFoundException,
+    Optional
 } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { spawn } from 'child_process';
@@ -15,6 +16,7 @@ const ExcelJS = require('exceljs');
 import { DataSource } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { COSERSE_MANDATORY_DISCLAIMER, CoserseLlmService } from './coserse-llm.service';
+import { CosersePolicyService } from './coserse-policy.service';
 import {
     CommitMindikDraftRequestDto,
     MindikDocTypeCode,
@@ -170,7 +172,8 @@ export class CoserseDocParserService {
     constructor(
         private readonly dataSource: DataSource,
         private readonly audit: AuditService,
-        private readonly llmService: CoserseLlmService
+        private readonly llmService: CoserseLlmService,
+        @Optional() private readonly policyService?: CosersePolicyService
     ) {}
 
     /**
@@ -497,6 +500,7 @@ export class CoserseDocParserService {
                 `Maaf ${handle}, role "${actor.role}" bersifat baca-saja dan tidak berwenang menyimpan dokumen penyidikan.`
             );
         }
+        await this.policyService?.assertWriteAllowedByKillSwitch(handle);
 
         const docSpec =
             dto.doc_type_code && dto.doc_type_code !== 'UNKNOWN' && MINDIK_DOC_CATALOG[dto.doc_type_code]
@@ -1546,6 +1550,7 @@ export class CoserseDocParserService {
                 `Maaf ${handle}, role "${actor.role}" bersifat baca-saja dan tidak berwenang memperbarui status LP.`
             );
         }
+        await this.policyService?.assertWriteAllowedByKillSwitch(handle);
 
         const rawItems = Array.isArray(dto.items) ? dto.items.filter((i) => Number(i?.lp_id) > 0) : [];
         if (!rawItems.length) {

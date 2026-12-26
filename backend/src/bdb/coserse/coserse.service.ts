@@ -9,7 +9,11 @@ import {
     Optional
 } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import * as crypto from 'crypto';
+import Redis from 'ioredis';
+import { ModuleRef } from '@nestjs/core';
 import { AuditService } from '../audit/audit.service';
+import { DorsService } from '../dors/dors.service';
 import { CoserseDocParserService } from './coserse-doc-parser.service';
 import { CoserseKnowledgeService } from './coserse-knowledge.service';
 import { CoserseLlmService } from './coserse-llm.service';
@@ -35,6 +39,9 @@ import {
     normalizeExportFormat
 } from './coserse-export.util';
 import { detectPromptInjection, extractEntities } from './entity-extractor';
+import { CosersePolicyService } from './coserse-policy.service';
+import { CoserseSkillLoaderService } from './coserse-skill-loader.service';
+import { CoserseMemoryService } from './coserse-memory.service';
 import { MinioService } from '../kerma/minio.service';
 
 export const COSERSE_DISCLAIMER =
@@ -76,6 +83,9 @@ export class CoserseService implements OnApplicationBootstrap {
     private indexesReady = false;
     private chatTablesReady = false;
     private readonly rateTracker = new Map<string, Array<{ ts: number; targetKey: string }>>();
+    private readonly localResponseCache = new Map<string, { reply: string; cachedHandle: string; expiresAt: number }>();
+    private cacheRedis: Redis | null = null;
+    private cacheRedisInitTried = false;
 
     constructor(
         private readonly dataSource: DataSource,
@@ -84,7 +94,11 @@ export class CoserseService implements OnApplicationBootstrap {
         @Optional() private readonly llmService?: CoserseLlmService,
         @Optional() private readonly docParser?: CoserseDocParserService,
         @Optional() private readonly knowledgeService?: CoserseKnowledgeService,
-        @Optional() private readonly minio?: MinioService
+        @Optional() private readonly minio?: MinioService,
+        @Optional() private readonly policyService?: CosersePolicyService,
+        @Optional() private readonly skillLoader?: CoserseSkillLoaderService,
+        @Optional() private readonly memoryService?: CoserseMemoryService,
+        @Optional() private readonly moduleRef?: ModuleRef
     ) {}
 
     /**
@@ -948,17 +962,9 @@ export class CoserseService implements OnApplicationBootstrap {
         }
     }
 
-    private assertFeatureAccess(actor: ResolvedActor, allowTestingReadOnly = false): void {
-        const rolloutMode = String(process.env.COSERSE_ROLLOUT_MODE || '').trim().toLowerCase();
-        if (rolloutMode === 'restricted_superadmin') {
-            const isAllowed =
-                actor.role === 'superadmin' || (allowTestingReadOnly && actor.role === 'testing');
-            if (!isAllowed) {
-                throw new ForbiddenException(
-                    `Fitur Coserse 1.0 saat ini sedang dalam tahap uji coba terbatas khusus Superadmin. Akses untuk peran Anda (${actor.role}) akan dibuka segera setelah pengujian selesai.`
-                );
-            }
-        }
+    private assertFeatureAccess(_actor: ResolvedActor, _allowTestingReadOnly = true): void {
+        // Coserse 2.0 terbuka untuk seluruh role terautentikasi;
+        // pembatasan hanya berlaku pada tindakan berbahaya/destruktif tanpa persetujuan Admin (Policy Engine 3-Tier).
     }
 
     async askCoserse(
@@ -974,8 +980,8 @@ export class CoserseService implements OnApplicationBootstrap {
         if (!actor.userId) {
             throw new ForbiddenException('Identitas pengguna tidak valid untuk mengakses Coserse.');
         }
-        this.assertNotTestingReadOnly(actor, 'mengirim pertanyaan atau menghasilkan respons AI');
-        this.assertFeatureAccess(actor);
+        // Coserse 2.0 terbuka untuk seluruh role (termasuk non-superadmin); pagar ketat hanya pada aksi berbahaya/destruktif.
+        this.assertFeatureAccess(actor, true);
         const handle = this.llmService.normalizeHandle(actor.username);
         const rawMessage = String(input?.message || '').trim();
         if (!rawMessage) {
@@ -1008,15 +1014,33 @@ export class CoserseService implements OnApplicationBootstrap {
 
         const sessionId = this.quotaService.sanitizeSessionId(input?.session_id);
 
-        if (actor.role !== 'superadmin' && this.isProgrammingOrCodingRequest(rawMessage)) {
-            const denyMsg = 'Maaf, fitur bantuan pemrograman/coding hanya tersedia untuk role Superadmin.';
-            return {
-                status: 1,
-                reply: denyMsg,
-                addressed_to: handle,
-                session_id: sessionId,
-                capability_denied: 'PROGRAMMING'
-            } as any;
+        // 1b. Policy Engine 3-Tier Gate: hanya blokir aksi berbahaya/destruktif tanpa persetujuan Admin
+        if (this.policyService) {
+            const policyEval = await this.policyService.evaluatePromptPolicy(actor, rawMessage, clientIp);
+            if (!policyEval.allowed) {
+                return {
+                    status: 1,
+                    reply: policyEval.replyMessage || `Maaf ${handle}, perintah destruktif membutuhkan persetujuan Admin.`,
+                    addressed_to: handle,
+                    session_id: sessionId,
+                    policy_tier: policyEval.tier,
+                    approval_ticket_id: policyEval.approvalTicketId || null
+                } as any;
+            }
+        }
+
+        // 1c. Personal Working Memory capture ("ingat ya...")
+        if (this.memoryService) {
+            const memReply = await this.memoryService.tryCapturePersonalMemoryFromChat(actor, handle, rawMessage);
+            if (memReply) {
+                return {
+                    status: 1,
+                    reply: memReply,
+                    addressed_to: handle,
+                    session_id: sessionId,
+                    mode: 'USER_MEMORY_SAVED'
+                } as any;
+            }
         }
 
         if (this.docParser) {
@@ -1103,6 +1127,58 @@ export class CoserseService implements OnApplicationBootstrap {
                 profiling: null,
                 review_card: null,
                 quota: null
+            } as any;
+        }
+
+        const dorsGapReplyEarly = await this.tryHandleDorsGapChatCommand(actor, authUser, handle, rawMessage);
+        if (dorsGapReplyEarly) {
+            return {
+                status: 1,
+                session_id: sessionId,
+                mode: 'DORS_GAP_SYNC',
+                reply: dorsGapReplyEarly,
+                addressed_to: handle,
+                profiling: null,
+                review_card: null,
+                quota: null
+            } as any;
+        }
+
+        const liveIntelReplyEarly = await this.tryHandleLiveCasIntelligenceCommand(actor, handle, rawMessage);
+        if (liveIntelReplyEarly) {
+            const { snapshot, quotaWarning } = await this.quotaService.recordConversationExchange({
+                userId: actor.userId,
+                username: actor.username,
+                sessionId,
+                userMessage: rawMessage,
+                assistantMessage: liveIntelReplyEarly,
+                promptTokens: this.llmService.estimateTokens(rawMessage),
+                completionTokens: this.llmService.estimateTokens(liveIntelReplyEarly),
+                role: actor.role,
+                tier: input?.tier
+            });
+            const persistedIntel = await this.persistChatExchangeToDb({
+                sessionId,
+                userId: actor.userId,
+                userMessage: rawMessage,
+                assistantMessage: liveIntelReplyEarly,
+                assistantMessageId: `b-${Date.now()}`,
+                modelId: 'coserse-live-intel',
+                tierId: input?.tier
+            });
+            return {
+                status: 1,
+                title: persistedIntel.title,
+                session_id: sessionId,
+                mode: 'CAS_LIVE_INTELLIGENCE',
+                reply: liveIntelReplyEarly,
+                addressed_to: handle,
+                engine: { provider: 'deterministic_fallback', model: 'coserse-live-intel', latency_ms: 80 },
+                profiling: null,
+                review_card: null,
+                quota: snapshot,
+                quota_warning: quotaWarning,
+                disclaimer: COSERSE_DISCLAIMER
             } as any;
         }
 
@@ -1199,29 +1275,139 @@ export class CoserseService implements OnApplicationBootstrap {
         const scopeMode: 'NATIONAL' | 'SATKER_SUBTREE' =
             profilingResult?.scope.mode ?? (actor.isNational ? 'NATIONAL' : 'SATKER_SUBTREE');
 
-        const shouldFetchKnowledge =
-            !profilingResult ||
-            profilingResult.records.length === 0 ||
-            /\b(pasal|kuhp|kuhap|uu|undang|perkap|perpol|perma|sop|mindik|syarat|aturan|hukum)\b/i.test(rawMessage);
+        const instantProfilingReply = this.buildInstantProfilingReply(handle, rawMessage, profilingResult, input?.tier);
+        if (instantProfilingReply && profilingResult) {
+            const { snapshot, quotaWarning } = await this.quotaService.recordConversationExchange({
+                userId: actor.userId,
+                username: actor.username,
+                sessionId,
+                userMessage: rawMessage,
+                assistantMessage: instantProfilingReply,
+                promptTokens: this.llmService.estimateTokens(rawMessage),
+                completionTokens: this.llmService.estimateTokens(instantProfilingReply),
+                role: actor.role,
+                tier: input?.tier
+            });
+            const persistedFast = await this.persistChatExchangeToDb({
+                sessionId,
+                userId: actor.userId,
+                userMessage: rawMessage,
+                assistantMessage: instantProfilingReply,
+                assistantMessageId: `b-${Date.now()}`,
+                modelId: 'coserse-gather-instant',
+                tierId: input?.tier
+            });
+            const followUps = this.buildFollowUpActions(actor, profilingResult, activeCtx);
+            return {
+                status: 1,
+                title: persistedFast.title,
+                reply: instantProfilingReply,
+                addressed_to: handle,
+                session_id: sessionId,
+                ...(followUps.length ? { followUpActions: followUps } : {}),
+                engine: {
+                    provider: 'deterministic_fallback',
+                    model: 'coserse-gather-instant',
+                    latency_ms: profilingResult.performance?.query_ms || 50,
+                    prompt_tokens: this.llmService.estimateTokens(rawMessage),
+                    completion_tokens: this.llmService.estimateTokens(instantProfilingReply),
+                    total_tokens: this.llmService.estimateTokens(rawMessage) + this.llmService.estimateTokens(instantProfilingReply),
+                    sliding_turns_used: slidingTurns.length,
+                    xml_evidence_isolated: true,
+                    offline_notice: null
+                },
+                profiling: {
+                    executed: true,
+                    detected_type: profilingResult.query.detected_type,
+                    total_lp: profilingResult.summary.total_lp,
+                    total_records: profilingResult.summary.total_records,
+                    records_preview: profilingResult.records.slice(0, 15)
+                },
+                quota: snapshot,
+                quota_warning: quotaWarning,
+                disclaimer: COSERSE_DISCLAIMER
+            } as any;
+        }
+
+        const shouldFetchKnowledge = Boolean(
+            this.knowledgeService && this.knowledgeService.shouldRetrieveKnowledge(rawMessage)
+        );
         const knowledgeChunks =
             this.knowledgeService && shouldFetchKnowledge
-                ? await this.knowledgeService.retrieveRelevantChunks(rawMessage, 3)
+                ? await this.knowledgeService.retrieveRelevantChunks(rawMessage, 4)
                 : [];
         const activeInstr = await this.getActiveInstructionsText();
         if (activeInstr) {
             knowledgeChunks.unshift({
                 id: 0,
                 source_doc: 'SUPERADMIN_INSTRUCTIONS',
-                heading: 'Instruksi & Kerangka Jawaban Aktif',
+                doc_title: 'Instruksi & Kerangka Jawaban Aktif CAS',
+                section_title: 'Instruksi Khusus Superadmin',
+                pasal_ref: null,
                 content: activeInstr,
-                similarity: 1
-            } as any);
+                score: 10
+            });
+        }
+
+        const userMemoryBlock = this.memoryService
+            ? await this.memoryService.getUserMemoryPromptBlock(actor.userId)
+            : '';
+        const cacheKey = this.computeGeneralResponseCacheKey(rawMessage, input?.tier, Boolean(profilingResult), Boolean(userMemoryBlock), slidingTurns.length);
+        if (cacheKey) {
+            const cachedReply = await this.getCachedGeneralReply(cacheKey, handle);
+            if (cachedReply) {
+                const { snapshot, quotaWarning } = await this.quotaService.recordConversationExchange({
+                    userId: actor.userId,
+                    username: actor.username,
+                    sessionId,
+                    userMessage: rawMessage,
+                    assistantMessage: cachedReply,
+                    promptTokens: this.llmService.estimateTokens(rawMessage),
+                    completionTokens: this.llmService.estimateTokens(cachedReply),
+                    role: actor.role,
+                    tier: input?.tier
+                });
+                const persistedC = await this.persistChatExchangeToDb({
+                    sessionId,
+                    userId: actor.userId,
+                    userMessage: rawMessage,
+                    assistantMessage: cachedReply,
+                    assistantMessageId: `b-${Date.now()}`,
+                    modelId: 'coserse-semantic-cache',
+                    tierId: input?.tier
+                });
+                return {
+                    status: 1,
+                    title: persistedC.title,
+                    reply: cachedReply,
+                    addressed_to: handle,
+                    session_id: sessionId,
+                    engine: { provider: 'deterministic_fallback', model: 'coserse-semantic-cache', latency_ms: 15 },
+                    quota: snapshot,
+                    quota_warning: quotaWarning,
+                    disclaimer: COSERSE_DISCLAIMER
+                } as any;
+            }
         }
 
         // 4. Acquire atomic worker lease (worker:fe or worker:be) via Redis coordinator
         const lease = await this.quotaService.acquireAiWorkerLease({
             defaultEndpoint: this.llmService.getEndpointUrl()
         });
+
+        const routing = this.skillLoader?.routeAndSelectSkills({
+            userMessage: rawMessage,
+            hasEvidence: Boolean(profilingResult && profilingResult.records.length > 0),
+            hasKnowledge: knowledgeChunks.length > 0,
+            requestedTier: input?.tier
+        });
+        const skillsContext = routing && this.skillLoader
+            ? this.skillLoader.formatSkillsContextBlock(routing.selectedSkills)
+            : '';
+        const selectedModel =
+            routing?.modelProfile === 'fast'
+                ? this.llmService.getFastModelName()
+                : this.llmService.getModelName();
 
         let llmRes;
         try {
@@ -1239,16 +1425,18 @@ export class CoserseService implements OnApplicationBootstrap {
                 profilingContext: profilingResult,
                 knowledgeChunks,
                 endpointOverride: lease.worker.endpoint,
+                modelOverride: selectedModel,
+                skillsContext,
+                userMemoryBlock,
                 tier: input?.tier,
                 responseStyle: (input as any)?.response_style || (input as any)?.responseStyle,
                 executionMode: (input as any)?.execution_mode || (input as any)?.executionMode || 'request_review'
             });
+            if (cacheKey && llmRes?.reply && llmRes.provider !== 'deterministic_fallback') {
+                await this.setCachedGeneralReply(cacheKey, llmRes.reply, handle);
+            }
         } finally {
             await lease.release();
-        }
-
-        if (actor.role !== 'superadmin' && (this.isProgrammingOrCodingRequest(rawMessage) || this.containsCodeBlock(llmRes.reply))) {
-            llmRes.reply = this.buildProgrammingDeniedReply(handle);
         }
 
         // 5. Persist exchange in Redis/memory store (12h TTL) & deduct free token counters
@@ -1369,8 +1557,8 @@ export class CoserseService implements OnApplicationBootstrap {
         if (!actor.userId) {
             throw new ForbiddenException('Identitas pengguna tidak valid untuk mengakses Coserse.');
         }
-        this.assertNotTestingReadOnly(actor, 'mengirim pertanyaan atau menghasilkan respons AI');
-        this.assertFeatureAccess(actor);
+        // Coserse 2.0 terbuka untuk seluruh role (termasuk non-superadmin); pagar ketat hanya pada aksi berbahaya/destruktif.
+        this.assertFeatureAccess(actor, true);
         const handle = this.llmService.normalizeHandle(actor.username);
         const rawMessage = String(input?.message || '').trim();
         if (!rawMessage) {
@@ -1416,10 +1604,10 @@ export class CoserseService implements OnApplicationBootstrap {
                 streamMods.isFollowUpRef ||
                 Boolean(input?.profile_query?.trim()));
 
+        // Role baca-saja/non-profiling tetap bebas memakai Coserse 2.0 untuk chat, drafting, konsultasi hukum & belajar;
+        // hanya pencarian profil identitas sensitif yang dilewati secara halus (tidak memblokir seluruh chat).
         if (estimatedHasSearch && actor.isBlockedRole) {
-            throw new ForbiddenException(
-                `Maaf ${handle}, role "${actor.role}" tidak memiliki izin melakukan penelusuran/profiling entitas perkara.`
-            );
+            (input as any).include_profiling = false;
         }
 
         const { slidingTurns: rawSlidingTurns } = await this.quotaService.prepareInferenceContext(
@@ -1457,20 +1645,47 @@ export class CoserseService implements OnApplicationBootstrap {
             writeRawSse(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
         };
 
-        if (actor.role !== 'superadmin' && this.isProgrammingOrCodingRequest(rawMessage)) {
-            const denyMsg = 'Maaf, fitur bantuan pemrograman/coding hanya tersedia untuk role Superadmin.';
-            const messageId = `b-${Date.now()}`;
-            sendEvent('token', { token: denyMsg });
-            sendEvent('done', {
-                status: 1,
-                message_id: messageId,
-                reply: denyMsg,
-                addressed_to: handle,
-                session_id: sessionId,
-                capability_denied: 'PROGRAMMING'
-            });
-            res.end();
-            return;
+        // 1b. Policy Engine 3-Tier Gate (SSE stream)
+        sendEvent('step', { id: 'policy', label: 'Memeriksa kebijakan keamanan & scope akses', status: 'running' });
+        if (this.policyService) {
+            const policyEval = await this.policyService.evaluatePromptPolicy(actor, rawMessage, clientIp);
+            if (!policyEval.allowed) {
+                sendEvent('step', { id: 'policy', label: 'Aksi destruktif ditahan — masuk Antrean Persetujuan Admin', status: 'done' });
+                const denyMsg = policyEval.replyMessage || `Maaf ${handle}, perintah destruktif membutuhkan persetujuan Admin.`;
+                const messageId = `b-${Date.now()}`;
+                sendEvent('token', { token: denyMsg });
+                sendEvent('done', {
+                    status: 1,
+                    message_id: messageId,
+                    reply: denyMsg,
+                    addressed_to: handle,
+                    session_id: sessionId,
+                    policy_tier: policyEval.tier,
+                    approval_ticket_id: policyEval.approvalTicketId || null
+                });
+                res.end();
+                return;
+            }
+        }
+        sendEvent('step', { id: 'policy', label: 'Kebijakan aman — melanjutkan permintaan', status: 'done' });
+
+        if (this.memoryService) {
+            const memReply = await this.memoryService.tryCapturePersonalMemoryFromChat(actor, handle, rawMessage);
+            if (memReply) {
+                sendEvent('step', { id: 'memory', label: 'Menyimpan preferensi ke Memori Pribadi', status: 'done' });
+                const messageId = `b-${Date.now()}`;
+                sendEvent('token', { token: memReply });
+                sendEvent('done', {
+                    status: 1,
+                    message_id: messageId,
+                    reply: memReply,
+                    addressed_to: handle,
+                    session_id: sessionId,
+                    mode: 'USER_MEMORY_SAVED'
+                });
+                res.end();
+                return;
+            }
         }
 
         if (this.docParser) {
@@ -1596,6 +1811,90 @@ export class CoserseService implements OnApplicationBootstrap {
                 return;
             }
 
+            const dorsGapReply = await this.tryHandleDorsGapChatCommand(actor, authUser, handle, rawMessage, (stepLabel, done) => {
+                sendEvent('step', {
+                    id: 'dors-gap',
+                    label: stepLabel,
+                    status: done ? 'done' : 'running',
+                    tool: 'dors_gap_sync'
+                });
+            });
+            if (dorsGapReply) {
+                clearInterval(heartbeatTimer);
+                sendEvent('token', { token: dorsGapReply });
+                sendEvent('done', {
+                    status: 1,
+                    session_id: sessionId,
+                    mode: 'DORS_GAP_SYNC',
+                    reply: dorsGapReply,
+                    addressed_to: handle
+                });
+                if (!res.writableEnded) {
+                    res.end();
+                }
+                return;
+            }
+
+            const liveIntelReply = await this.tryHandleLiveCasIntelligenceCommand(actor, handle, rawMessage, (stepLabel, done) => {
+                sendEvent('step', {
+                    id: 'live-intel',
+                    label: stepLabel,
+                    status: done ? 'done' : 'running',
+                    tool: 'query_live_cas_intelligence'
+                });
+            });
+            if (liveIntelReply) {
+                clearInterval(heartbeatTimer);
+                const messageId = `b-${Date.now()}`;
+                const { snapshot, quotaWarning } = await this.quotaService.recordConversationExchange({
+                    userId: actor.userId,
+                    username: actor.username,
+                    sessionId,
+                    userMessage: rawMessage,
+                    assistantMessage: liveIntelReply,
+                    promptTokens: this.llmService.estimateTokens(rawMessage),
+                    completionTokens: this.llmService.estimateTokens(liveIntelReply),
+                    role: actor.role,
+                    tier: input?.tier
+                });
+                const persistedIntel = await this.persistChatExchangeToDb({
+                    sessionId,
+                    userId: actor.userId,
+                    userMessage: rawMessage,
+                    assistantMessage: liveIntelReply,
+                    assistantMessageId: messageId,
+                    modelId: 'coserse-live-intel',
+                    tierId: input?.tier,
+                    meta: { stream: true, mode: 'CAS_LIVE_INTELLIGENCE' }
+                });
+                sendEvent('token', { token: liveIntelReply });
+                sendEvent('done', {
+                    status: 1,
+                    message_id: messageId,
+                    title: persistedIntel.title,
+                    session_id: sessionId,
+                    mode: 'CAS_LIVE_INTELLIGENCE',
+                    reply: liveIntelReply,
+                    addressed_to: handle,
+                    latency_ms: 80,
+                    quota: snapshot,
+                    quota_warning: quotaWarning,
+                    disclaimer: COSERSE_DISCLAIMER
+                });
+                if (!res.writableEnded) {
+                    res.end();
+                }
+                return;
+            }
+
+            if (estimatedHasSearch) {
+                sendEvent('step', {
+                    id: 'db',
+                    label: 'Menelusuri database Laporan Polisi, Pihak Terlibat & Barang Bukti...',
+                    status: 'running',
+                    tool: 'search_entities_and_cases'
+                });
+            }
             const searchExec = await this.resolveSessionSearchExecution({
                 actor,
                 authUser,
@@ -1676,23 +1975,140 @@ export class CoserseService implements OnApplicationBootstrap {
             const scopeMode: 'NATIONAL' | 'SATKER_SUBTREE' =
                 profilingResult?.scope.mode ?? (actor.isNational ? 'NATIONAL' : 'SATKER_SUBTREE');
 
-            const shouldFetchKnowledge =
-                !profilingResult ||
-                profilingResult.records.length === 0 ||
-                /\b(pasal|kuhp|kuhap|uu|undang|perkap|perpol|perma|sop|mindik|syarat|aturan|hukum)\b/i.test(rawMessage);
+            const instantStreamReply = this.buildInstantProfilingReply(handle, rawMessage, profilingResult, input?.tier);
+            if (instantStreamReply && profilingResult) {
+                const totalFound = Number(profilingResult.summary?.total_records || 0);
+                sendEvent('step', {
+                    id: 'db',
+                    label: totalFound > 0
+                        ? `Ditemukan ${totalFound.toLocaleString('id-ID')} catatan (${profilingResult.summary.total_lp.toLocaleString('id-ID')} LP)`
+                        : 'Penelusuran selesai — 0 catatan ditemukan di database',
+                    status: 'done',
+                    tool: 'search_entities_and_cases'
+                });
+                sendEvent('step', {
+                    id: 'synth',
+                    label: 'Menyajikan rangkuman siap saji',
+                    status: 'done'
+                });
+                clearInterval(heartbeatTimer);
+                const messageId = `b-${Date.now()}`;
+                const { snapshot, quotaWarning } = await this.quotaService.recordConversationExchange({
+                    userId: actor.userId,
+                    username: actor.username,
+                    sessionId,
+                    userMessage: rawMessage,
+                    assistantMessage: instantStreamReply,
+                    promptTokens: this.llmService.estimateTokens(rawMessage),
+                    completionTokens: this.llmService.estimateTokens(instantStreamReply),
+                    role: actor.role,
+                    tier: input?.tier
+                });
+                const persistedFast = await this.persistChatExchangeToDb({
+                    sessionId,
+                    userId: actor.userId,
+                    userMessage: rawMessage,
+                    assistantMessage: instantStreamReply,
+                    assistantMessageId: messageId,
+                    modelId: 'coserse-gather-instant',
+                    tierId: input?.tier,
+                    meta: { stream: true }
+                });
+                const followUps = this.buildFollowUpActions(actor, profilingResult, activeStreamCtx);
+                sendEvent('token', { token: instantStreamReply });
+                sendEvent('done', {
+                    status: 1,
+                    message_id: messageId,
+                    title: persistedFast.title,
+                    reply: instantStreamReply,
+                    addressed_to: handle,
+                    session_id: sessionId,
+                    latency_ms: profilingResult.performance?.query_ms || 50,
+                    ...(followUps.length ? { followUpActions: followUps } : {}),
+                    profiling: {
+                        executed: true,
+                        detected_type: profilingResult.query.detected_type,
+                        total_lp: profilingResult.summary.total_lp,
+                        total_records: profilingResult.summary.total_records,
+                        records_preview: profilingResult.records.slice(0, 15)
+                    },
+                    quota: snapshot,
+                    quota_warning: quotaWarning,
+                    disclaimer: COSERSE_DISCLAIMER
+                });
+                if (!res.writableEnded) {
+                    res.end();
+                }
+                return;
+            }
+
+            const shouldFetchKnowledge = Boolean(
+                this.knowledgeService && this.knowledgeService.shouldRetrieveKnowledge(rawMessage)
+            );
             const knowledgeChunks =
                 this.knowledgeService && shouldFetchKnowledge
-                    ? await this.knowledgeService.retrieveRelevantChunks(rawMessage, 3)
+                    ? await this.knowledgeService.retrieveRelevantChunks(rawMessage, 4)
                     : [];
             const activeInstr = await this.getActiveInstructionsText();
             if (activeInstr) {
                 knowledgeChunks.unshift({
                     id: 0,
                     source_doc: 'SUPERADMIN_INSTRUCTIONS',
-                    heading: 'Instruksi & Kerangka Jawaban Aktif',
+                    doc_title: 'Instruksi & Kerangka Jawaban Aktif CAS',
+                    section_title: 'Instruksi Khusus Superadmin',
+                    pasal_ref: null,
                     content: activeInstr,
-                    similarity: 1
-                } as any);
+                    score: 10
+                });
+            }
+
+            const streamMemoryBlock = this.memoryService
+                ? await this.memoryService.getUserMemoryPromptBlock(actor.userId)
+                : '';
+            const streamCacheKey = this.computeGeneralResponseCacheKey(rawMessage, input?.tier, Boolean(profilingResult), Boolean(streamMemoryBlock), slidingTurns.length);
+            if (streamCacheKey) {
+                const cachedStreamReply = await this.getCachedGeneralReply(streamCacheKey, handle);
+                if (cachedStreamReply) {
+                    sendEvent('step', { id: 'cache', label: 'Ditemukan di Semantic Cache — menyajikan jawaban instan', status: 'done' });
+                    clearInterval(heartbeatTimer);
+                    const messageId = `b-${Date.now()}`;
+                    const { snapshot, quotaWarning } = await this.quotaService.recordConversationExchange({
+                        userId: actor.userId,
+                        username: actor.username,
+                        sessionId,
+                        userMessage: rawMessage,
+                        assistantMessage: cachedStreamReply,
+                        promptTokens: this.llmService.estimateTokens(rawMessage),
+                        completionTokens: this.llmService.estimateTokens(cachedStreamReply),
+                        role: actor.role,
+                        tier: input?.tier
+                    });
+                    const persistedC = await this.persistChatExchangeToDb({
+                        sessionId,
+                        userId: actor.userId,
+                        userMessage: rawMessage,
+                        assistantMessage: cachedStreamReply,
+                        assistantMessageId: messageId,
+                        modelId: 'coserse-semantic-cache',
+                        tierId: input?.tier,
+                        meta: { stream: true, cache_hit: true }
+                    });
+                    sendEvent('token', { token: cachedStreamReply });
+                    sendEvent('done', {
+                        status: 1,
+                        message_id: messageId,
+                        title: persistedC.title,
+                        reply: cachedStreamReply,
+                        addressed_to: handle,
+                        session_id: sessionId,
+                        latency_ms: 15,
+                        quota: snapshot,
+                        quota_warning: quotaWarning,
+                        disclaimer: COSERSE_DISCLAIMER
+                    });
+                    if (!res.writableEnded) res.end();
+                    return;
+                }
             }
 
             const lease = await this.quotaService.acquireAiWorkerLease({
@@ -1716,6 +2132,49 @@ export class CoserseService implements OnApplicationBootstrap {
                 waited_ms: lease.waitedMs
             });
 
+            const streamRouting = this.skillLoader?.routeAndSelectSkills({
+                userMessage: rawMessage,
+                hasEvidence: Boolean(profilingResult && profilingResult.records.length > 0),
+                hasKnowledge: knowledgeChunks.length > 0,
+                requestedTier: input?.tier
+            });
+            const streamSkillsContext = streamRouting && this.skillLoader
+                ? this.skillLoader.formatSkillsContextBlock(streamRouting.selectedSkills)
+                : '';
+            const streamModel =
+                streamRouting?.modelProfile === 'fast'
+                    ? this.llmService.getFastModelName()
+                    : this.llmService.getModelName();
+
+            if (profilingResult && profilingResult.records.length > 0) {
+                sendEvent('step', {
+                    id: 'db',
+                    label: `Menemukan ${profilingResult.summary.total_records} data relevan (${profilingResult.summary.total_lp} LP)`,
+                    status: 'done',
+                    tool: 'search_entities_and_cases'
+                });
+            }
+            if (knowledgeChunks.length > 0) {
+                sendEvent('step', {
+                    id: 'rag',
+                    label: `Mencocokkan ${knowledgeChunks.length} rujukan hukum & SOP internal`,
+                    status: 'done',
+                    tool: 'search_sop_and_law_rag'
+                });
+            }
+            if (streamRouting?.selectedSkills?.length) {
+                sendEvent('step', {
+                    id: 'skills',
+                    label: `Mengaktifkan skill: ${streamRouting.selectedSkills.map((s) => s.name).join(', ')}`,
+                    status: 'done'
+                });
+            }
+            sendEvent('step', {
+                id: 'synth',
+                label: streamRouting?.modelProfile === 'fast' ? 'Menyusun jawaban cepat (Fast Engine)' : 'Menyusun analisis mendalam (Deep Engine)',
+                status: 'running'
+            });
+
             let llmRes;
             try {
                 llmRes = await this.llmService.generateNarrativeStream({
@@ -1732,6 +2191,9 @@ export class CoserseService implements OnApplicationBootstrap {
                     profilingContext: profilingResult,
                     knowledgeChunks,
                     endpointOverride: lease.worker.endpoint,
+                    modelOverride: streamModel,
+                    skillsContext: streamSkillsContext,
+                    userMemoryBlock: streamMemoryBlock,
                     tier: input?.tier,
                     responseStyle: (input as any)?.response_style || (input as any)?.responseStyle,
                     executionMode: (input as any)?.execution_mode || (input as any)?.executionMode || 'request_review',
@@ -1740,15 +2202,15 @@ export class CoserseService implements OnApplicationBootstrap {
                         sendEvent('token', { token: delta });
                     }
                 });
+                if (streamCacheKey && llmRes?.reply && llmRes.provider !== 'deterministic_fallback') {
+                    await this.setCachedGeneralReply(streamCacheKey, llmRes.reply, handle);
+                }
             } finally {
                 await lease.release();
             }
 
+            sendEvent('step', { id: 'synth', label: 'Jawaban selesai disusun', status: 'done' });
             clearInterval(heartbeatTimer);
-
-            if (actor.role !== 'superadmin' && (this.isProgrammingOrCodingRequest(rawMessage) || this.containsCodeBlock(llmRes.reply))) {
-                llmRes.reply = this.buildProgrammingDeniedReply(handle);
-            }
 
             const { snapshot, quotaWarning } = await this.quotaService.recordConversationExchange({
                 userId: actor.userId,
@@ -2678,7 +3140,62 @@ export class CoserseService implements OnApplicationBootstrap {
     }
 
     /**
-     * Read-only lookup for explicit LP numbers (LP/A/... or LP/B/...) or RJ (Restorative Justice)
+     * Deteksi pencarian Nomor LP gaya bahasa natural/ringkas:
+     * contoh: "bro LP 37 Bareskrim statusnya apa", "nomor LP 37 tahun 2026", "LP B 2618 Manado", "cek LP no 155 Polda Metro".
+     */
+    private parseShorthandLpQuery(rawMessage: string): {
+        seqNo: string;
+        model: 'lp_model_a' | 'lp_model_b' | null;
+        year: string | null;
+        satkerHint: string | null;
+        rawLabel: string;
+    } | null {
+        const msg = String(rawMessage || '').trim();
+        if (!msg) return null;
+        if (/\bLP\s*\/\s*[AB]\s*\/[^\s,;)]+/i.test(msg)) return null;
+        // Abaikan pertanyaan agregasi umum ("berapa LP tahun 2026", "ada 10 LP")
+        if (/\b(?:berapa|jumlah|total|rekap|statistik)\s+lp\b/i.test(msg)) return null;
+
+        const m = msg.match(
+            /\b(?:nomor\s+|no\.?\s*)?LP(?:\s*[-/.]\s*|\s+)(?:(?:model\s+)?([AB])(?:\s*[-/.]\s*|\s+))?(?:(?:nomor|no\.?)\s*)?(\d{1,6})\b/i
+        );
+        if (!m || !m[2]) return null;
+        const seqNum = Number(m[2]);
+        // Jangan tangkap tahun (2000..2035) sebagai nomor urut LP ("LP 2026")
+        if (m[2].length === 4 && seqNum >= 2000 && seqNum <= 2035) return null;
+        if (seqNum <= 0) return null;
+
+        const modelLetter = m[1] ? m[1].toUpperCase() : null;
+        const model: 'lp_model_a' | 'lp_model_b' | null =
+            modelLetter === 'A' ? 'lp_model_a' : modelLetter === 'B' ? 'lp_model_b' : null;
+        const yrMatch = msg.match(/\b(20[0-3]\d)\b/);
+        const year = yrMatch ? yrMatch[1] : null;
+
+        let satkerHint: string | null = null;
+        const satkerMatch = msg.match(
+            /\b(bareskrim|dittipidum|dittipideksus|dittipidnarkoba|dittipidkor|dittipidsiber|dittipidter|dittipidppa|polda\s+[a-z]+(?:\s+[a-z]+)?|polrestabes\s+[a-z]+|polresta\s+[a-z]+(?:\s+[a-z]+)?|polres\s+[a-z]+(?:\s+[a-z]+)?|polsek\s+[a-z]+(?:\s+[a-z]+)?)\b/i
+        );
+        if (satkerMatch) {
+            satkerHint = satkerMatch[1]
+                .replace(/\b(status|statusnya|tahun|bro|pak|bu|gimana|apa|bagaimana|yg|yang|di|ke)\b.*$/i, '')
+                .trim();
+            if (satkerHint.length < 3) satkerHint = null;
+        }
+        const labelParts = [`LP${modelLetter ? `/${modelLetter}` : ''} ${m[2]}`];
+        if (satkerHint) labelParts.push(satkerHint);
+        if (year) labelParts.push(year);
+        return {
+            seqNo: String(seqNum),
+            model,
+            year,
+            satkerHint,
+            rawLabel: labelParts.join(' ')
+        };
+    }
+
+    /**
+     * Read-only lookup for explicit LP numbers (LP/A/... or LP/B/...), shorthand LP queries
+     * ("LP 37 Bareskrim", "nomor LP 37 tahun 2026"), or RJ (Restorative Justice)
      * aggregations/samples scoped strictly to the actor's Satker authority.
      */
     private async lookupAnalyticalCaseEvidence(
@@ -2690,8 +3207,9 @@ export class CoserseService implements OnApplicationBootstrap {
         if (!msg) return null;
 
         const lpMatch = msg.match(/\bLP\s*\/\s*[AB]\s*\/[^\s,;)]+/i);
+        const shorthandLp = !lpMatch ? this.parseShorthandLpQuery(msg) : null;
         const isRjQuery = /\b(rj|restorative\s+justice)\b/i.test(msg);
-        if (!lpMatch && !isRjQuery) return null;
+        if (!lpMatch && !shorthandLp && !isRjQuery) return null;
 
         const t0 = Date.now();
         const params: any[] = [];
@@ -2724,6 +3242,105 @@ export class CoserseService implements OnApplicationBootstrap {
             mode: (actor.isNational ? 'NATIONAL' : 'SATKER_SUBTREE') as 'NATIONAL' | 'SATKER_SUBTREE',
             satker_id: actor.satkerId
         };
+
+        if (shorthandLp) {
+            const conds: string[] = [
+                'lp.deleted_at IS NULL',
+                scopePredicate,
+                `lp.no_laporan ILIKE ${addParam(`%${shorthandLp.seqNo}%`)}`,
+                `lp.no_laporan ~* ${addParam(`^[^0-9]*0*${shorthandLp.seqNo}(?:[^0-9]|$)`)}`
+            ];
+            if (shorthandLp.model) {
+                conds.push(`lp.model_lp = ${addParam(shorthandLp.model)}`);
+            }
+            if (shorthandLp.year) {
+                const pYr = addParam(`%${shorthandLp.year}%`);
+                conds.push(`(lp.tgl_laporan ILIKE ${pYr} OR lp.no_laporan ILIKE ${pYr})`);
+            }
+            if (shorthandLp.satkerHint) {
+                const pSat = addParam(`%${shorthandLp.satkerHint}%`);
+                conds.push(`(coalesce(lp.unit_satker_nama, '') ILIKE ${pSat} OR coalesce(lp.satker_nama, '') ILIKE ${pSat} OR lp.no_laporan ILIKE ${pSat})`);
+            }
+
+            const sql = `
+                ${cteSql}
+                SELECT
+                    lp.id::bigint AS lp_id,
+                    lp.dors_lp_id::bigint AS dors_lp_id,
+                    lp.model_lp,
+                    coalesce(nullif(btrim(lp.no_laporan), ''), 'LP Tanpa Nomor') AS no_laporan,
+                    coalesce(nullif(btrim(lp.tgl_laporan), ''), to_char(lp.synced_at, 'DD-MM-YYYY')) AS tgl_laporan,
+                    coalesce(nullif(btrim(sm.nama), ''), nullif(btrim(lp.status), ''), 'Belum Update') AS status_perkara,
+                    sm.code AS kode_status,
+                    coalesce(lp.unit_satker_id, lp.satker_id)::bigint AS satker_id,
+                    coalesce(nullif(btrim(lp.unit_satker_nama), ''), nullif(btrim(lp.satker_nama), ''), 'POLRI') AS satker_nama,
+                    coalesce(nullif(btrim(jk.keterangan), ''), nullif(btrim(lp.kategori), ''), '-') AS kategori_kejahatan
+                FROM bdb_laporan_polisi lp
+                LEFT JOIN bdb_status_master sm ON sm.id = lp.status_id
+                LEFT JOIN cm_jenis_kejahatan jk ON jk.id = lp.jenis_kejahatan_id
+                WHERE ${conds.join(' AND ')}
+                ORDER BY lp.id DESC
+                LIMIT 12
+            `;
+            const rows: any[] = await this.dataSource.query(sql, params);
+            const records: CrossEntityMatchRecord[] = rows.map((r) => ({
+                lp_id: Number(r.lp_id),
+                dors_lp_id: Number(r.dors_lp_id || 0),
+                model_lp: String(r.model_lp || ''),
+                no_laporan: String(r.no_laporan || ''),
+                tgl_laporan: String(r.tgl_laporan || ''),
+                status_perkara: String(r.status_perkara || 'Belum Update'),
+                kode_status: r.kode_status || null,
+                satker_id: Number(r.satker_id || 0),
+                satker_nama: String(r.satker_nama || 'POLRI'),
+                kategori_kejahatan: String(r.kategori_kejahatan || '-'),
+                peran_entitas: 'PERKARA_LP',
+                sumber_tabel: 'bdb_laporan_polisi' as any,
+                detail_konteks: `Lookup LP Ringkas ${shorthandLp.rawLabel} (${r.status_perkara})`,
+                nama_tercatat: null,
+                nik: null,
+                no_hp: null,
+                alamat: null
+            }));
+            const statusBreakdown: Record<string, number> = {};
+            const satkers = new Set<string>();
+            for (const rec of records) {
+                statusBreakdown[rec.status_perkara] = (statusBreakdown[rec.status_perkara] || 0) + 1;
+                satkers.add(rec.satker_nama);
+            }
+            return {
+                status: 1,
+                query: { raw: shorthandLp.rawLabel, detected_type: 'MIXED' as any, niks: [], phones: [], names: [], keywords: [shorthandLp.rawLabel] },
+                scope: scopeInfo,
+                summary: {
+                    total_lp: records.length,
+                    total_records: records.length,
+                    total_terlibat_matches: 0,
+                    total_barang_bukti_matches: 0,
+                    roles_breakdown: { PERKARA_LP: records.length },
+                    status_breakdown: statusBreakdown,
+                    satkers_involved: Array.from(satkers)
+                },
+                records,
+                discovery_groups: records.length
+                    ? [
+                          {
+                              group_id: 'Data A',
+                              group_key: 'PERKARA_LP',
+                              label: `Laporan Polisi (${shorthandLp.rawLabel})`,
+                              source_table: 'bdb_laporan_polisi',
+                              total_count: records.length,
+                              breakdown: statusBreakdown,
+                              records
+                          }
+                      ]
+                    : [],
+                active_group: null,
+                narrative_summary: '',
+                disclaimer: COSERSE_DISCLAIMER,
+                performance: { elapsed_ms: Date.now() - t0, query_ms: Date.now() - t0, target_ms: TARGET_LATENCY_MS, within_target: true, indexes_ready: true }
+            };
+        }
 
         if (lpMatch) {
             const lpNo = lpMatch[0]
@@ -4339,9 +4956,14 @@ export class CoserseService implements OnApplicationBootstrap {
             }
         }
 
-        if (!profilingResult || profilingResult.records.length === 0 || /\bLP\s*\/\s*[AB]\s*\//i.test(rawMessage)) {
-            const lpEvidence = await this.lookupAnalyticalCaseEvidence(actor, activeCtx?.queryText || rawMessage);
-            if (lpEvidence && (lpEvidence.records.length > 0 || !profilingResult)) {
+        const hasExplicitOrShorthandLp =
+            /\bLP\s*\/\s*[AB]\s*\//i.test(rawMessage) || Boolean(this.parseShorthandLpQuery(rawMessage));
+        if (!profilingResult || profilingResult.records.length === 0 || hasExplicitOrShorthandLp) {
+            const lpEvidence = await this.lookupAnalyticalCaseEvidence(
+                actor,
+                hasExplicitOrShorthandLp ? rawMessage : activeCtx?.queryText || rawMessage
+            );
+            if (lpEvidence && (lpEvidence.records.length > 0 || !profilingResult || hasExplicitOrShorthandLp)) {
                 profilingResult = lpEvidence;
             }
         }
@@ -4681,6 +5303,655 @@ export class CoserseService implements OnApplicationBootstrap {
         }
     }
 
+    private getCacheRedisClient(): Redis | null {
+        if (this.cacheRedis) return this.cacheRedis;
+        if (this.cacheRedisInitTried) return null;
+        this.cacheRedisInitTried = true;
+        if (String(process.env.COSERSE_REDIS_ENABLED || 'true').toLowerCase() === 'false') return null;
+        try {
+            const host = process.env.COSERSE_REDIS_HOST || process.env.REDIS_HOST || '127.0.0.1';
+            const port = Number(process.env.COSERSE_REDIS_PORT || process.env.REDIS_PORT || 6379);
+            const r = new Redis({ host, port, maxRetriesPerRequest: 1, lazyConnect: true, connectTimeout: 1200 });
+            r.on('error', () => {});
+            this.cacheRedis = r;
+            return r;
+        } catch {
+            return null;
+        }
+    }
+
+    private computeGeneralResponseCacheKey(
+        rawMessage: string,
+        tier: string | undefined,
+        hasProfiling: boolean,
+        hasUserMemory: boolean,
+        slidingTurnsLen: number
+    ): string | null {
+        if (hasProfiling || hasUserMemory || slidingTurnsLen > 2) return null;
+        const raw = String(rawMessage || '').trim();
+        if (raw.length < 6 || raw.length > 320) return null;
+        if (/\b\d{16}\b|LP\s*\/\s*[AB]\s*\/|(?:\+?62|0)8\d{7,}/i.test(raw)) return null;
+        const norm = raw
+            .toLowerCase()
+            .replace(/[^\p{L}\p{N}\s/]/gu, ' ')
+            .replace(/\b(halo|hai|bro|bang|pak|bu|min|siap|tolong|mohon|izin|coba|dong|ya|yah|nih|deh|kan|sih|gue|gua|lu|lo)\b/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+        if (norm.length < 5) return null;
+        const tierNorm = String(tier || 'low').toLowerCase().trim();
+        const hash = crypto.createHash('sha256').update(`${tierNorm}|${norm}`).digest('hex').slice(0, 24);
+        return `coserse:rcache:v1:${hash}`;
+    }
+
+    private personalizeCachedReply(cachedReply: string, cachedHandle: string, currentHandle: string): string {
+        if (!cachedHandle || cachedHandle.toLowerCase() === currentHandle.toLowerCase()) return cachedReply;
+        const esc = cachedHandle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return cachedReply.replace(new RegExp(esc, 'gi'), currentHandle);
+    }
+
+    private async getCachedGeneralReply(cacheKey: string, currentHandle: string): Promise<string | null> {
+        const now = Date.now();
+        const local = this.localResponseCache.get(cacheKey);
+        if (local && local.expiresAt > now) {
+            return this.personalizeCachedReply(local.reply, local.cachedHandle, currentHandle);
+        }
+        try {
+            const r = this.getCacheRedisClient();
+            if (!r) return null;
+            const raw = await r.get(cacheKey);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (parsed?.reply) {
+                this.localResponseCache.set(cacheKey, { reply: parsed.reply, cachedHandle: parsed.handle || '', expiresAt: now + 6 * 3600_000 });
+                return this.personalizeCachedReply(parsed.reply, parsed.handle || '', currentHandle);
+            }
+        } catch {
+            // fallback gracefully
+        }
+        return null;
+    }
+
+    private async setCachedGeneralReply(cacheKey: string, reply: string, handle: string): Promise<void> {
+        if (!reply || reply.length < 20) return;
+        const now = Date.now();
+        if (this.localResponseCache.size > 200) {
+            const firstKey = this.localResponseCache.keys().next().value;
+            if (firstKey) this.localResponseCache.delete(firstKey);
+        }
+        this.localResponseCache.set(cacheKey, { reply, cachedHandle: handle, expiresAt: now + 6 * 3600_000 });
+        try {
+            const r = this.getCacheRedisClient();
+            if (r) {
+                await r.set(cacheKey, JSON.stringify({ reply, handle }), 'EX', 6 * 3600);
+            }
+        } catch {
+            // ignore redis write error
+        }
+    }
+
+    /**
+     * Gather-First + Instant Pre-Compiled Builder:
+     * - 0 data ditemukan -> langsung jawab humanis & bersih dalam < 1 detik (tanpa menunggu CPU LLM 140 dtk atau menampilkan tabel kosong).
+     * - >= 1 data ditemukan (mode standar/low) -> langsung sajikan ringkasan angka riil, kelompok Data A/B/C, tabel Markdown 7 kolom rapi, dan opsi lanjutan dalam ~1 detik.
+     * - Jika user memilih mode High/Detail atau meminta analisis hukum/draf surat, biarkan lanjut ke LLM.
+     */
+    private buildInstantProfilingReply(
+        handle: string,
+        rawMessage: string,
+        profiling: CrossEntityProfileResponse | null,
+        tier?: string
+    ): string | null {
+        if (!profiling) return null;
+        const text = String(rawMessage || '');
+        const asksLegalOrDraft = /\b(pasal|kuhp|kuhap|uu\b|undang|perkap|perpol|perma|buatkan\s+(surat|nota|paparan|kode|script)|rumus\s+excel)\b/i.test(text);
+        if (asksLegalOrDraft) return null;
+
+        const totalRecords = Number(profiling.summary?.total_records || 0);
+        const totalLp = Number(profiling.summary?.total_lp || 0);
+        const scopeLabel = profiling.scope?.mode === 'NATIONAL' ? 'cakupan Nasional CAS' : 'cakupan Satker Anda';
+        const qInfo = profiling.query as any;
+        const targetLabel =
+            (qInfo?.niks?.length ? `NIK \`${qInfo.niks.join(', ')}\`` : '') ||
+            (qInfo?.phones?.length ? `No. HP \`${qInfo.phones.map((p: any) => p?.local08 || p?.raw || p).join(', ')}\`` : '') ||
+            (qInfo?.names?.length ? `**${qInfo.names.join(', ')}**` : '') ||
+            (qInfo?.keywords?.length ? `**${qInfo.keywords.join(', ')}**` : '') ||
+            `**${String(qInfo?.raw || text).slice(0, 80)}**`;
+
+        // 1. ZERO-HIT FAST-PATH (selalu instan, bebas tabel kosong & bebas istilah raw JSON)
+        if (totalRecords === 0 && totalLp === 0) {
+            return (
+                `Siap ${handle}, saya sudah menelusuri seluruh data Laporan Polisi, Pihak Terlibat, dan Barang Bukti (${scopeLabel}), dan **tidak ditemukan catatan keterlibatan** untuk ${targetLabel}.\n\n` +
+                `Jika ingin dicek dengan kata kunci lain, silakan kirimkan **nama lengkap**, **nomor HP**, **nopol**, atau **Nomor LP** terkait.`
+            );
+        }
+
+        // 2. DATA-FOUND FAST-PATH (jika bukan mode High/Analisis Mendalam)
+        const tierNorm = String(tier || 'low').toLowerCase().trim();
+        const wantsDeepEssay =
+            tierNorm === 'high' ||
+            tierNorm === 'pro' ||
+            tierNorm === 'deep' ||
+            /\b(analisis\s+mendalam|analisa\s+mendalam|jelaskan\s+secara\s+lengkap|kronologi\s+lengkap)\b/i.test(text);
+        if (wantsDeepEssay) return null;
+
+        const cleanCell = (v: any) => String(v ?? '-').replace(/\|/g, '/').replace(/\s+/g, ' ').trim() || '-';
+        const groups = Array.isArray(profiling.discovery_groups) ? profiling.discovery_groups : [];
+        const hasMultiGroups = groups.length >= 2 && !profiling.active_group;
+        const rolesBreakdown = profiling.summary?.roles_breakdown || {};
+        const rolePairs = Object.entries(rolesBreakdown)
+            .filter(([, cnt]) => Number(cnt) > 0)
+            .sort((a, b) => Number(b[1]) - Number(a[1]))
+            .map(([role, cnt]) => `${role}: **${Number(cnt).toLocaleString('id-ID')}**`);
+
+        const parts: string[] = [];
+        parts.push(
+            `Siap ${handle}, saya menemukan **${totalLp.toLocaleString('id-ID')} LP** (${totalRecords.toLocaleString('id-ID')} catatan) yang cocok untuk ${targetLabel} (${scopeLabel}).`
+        );
+
+        if (hasMultiGroups) {
+            const grpLines = groups.map((g) => `- **${g.group_id} — ${g.label}**: **${Number(g.total_count || 0).toLocaleString('id-ID')}** data`);
+            parts.push(`**Kelompok Temuan:**\n${grpLines.join('\n')}`);
+        }
+
+        if (rolePairs.length > 0) {
+            parts.push(`**Rincian Peran:** ${rolePairs.join(' · ')}`);
+        }
+
+        const sample = (profiling.records || []).slice(0, 15);
+        if (sample.length > 0) {
+            const header =
+                '| No | Nomor LP | Tanggal | Nama & Peran | Kejahatan / Modus | Satker | Status |\n' +
+                '| :---: | :--- | :---: | :--- | :--- | :--- | :---: |';
+            const rows = sample
+                .map((r, idx) => {
+                    const namaPeran = r.nama_tercatat
+                        ? `${cleanCell(r.nama_tercatat)} (**${cleanCell(r.peran_entitas)}**)`
+                        : `**${cleanCell(r.peran_entitas)}**`;
+                    return `| ${idx + 1} | \`${cleanCell(r.no_laporan)}\` | ${cleanCell(r.tgl_laporan)} | ${namaPeran} | ${cleanCell(r.kategori_kejahatan)} | ${cleanCell(r.satker_nama)} | ${cleanCell(r.status_perkara)} |`;
+                })
+                .join('\n');
+            const caption = totalRecords > sample.length ? `Menampilkan **${sample.length} data terbaru** dari total ${totalRecords.toLocaleString('id-ID')} catatan:` : '';
+            parts.push(caption ? `${caption}\n\n${header}\n${rows}` : `${header}\n${rows}`);
+        }
+
+        const related = Array.isArray((profiling as any).related_entities) ? (profiling as any).related_entities : [];
+        if (related.length > 0) {
+            const relStr = related
+                .slice(0, 6)
+                .map((re: any) => `${cleanCell(re.nama)} (${cleanCell(re.peran)} di \`${cleanCell(re.no_laporan)}\`)`)
+                .join(', ');
+            parts.push(`**Pihak Lain di LP yang Sama:** ${relStr}.`);
+        }
+
+        if (hasMultiGroups) {
+            parts.push(`Mau fokus ke **Data A / Data B**, filter peran tertentu, urutkan terbaru/terlama, atau langsung **ekspor PDF / Word / PPT / Excel**?`);
+        } else {
+            parts.push(`Mau difilter berdasarkan **peran/satker**, dilihat **analisis mendalamnya**, atau langsung **ekspor ke PDF / Word / PPT / Excel**?`);
+        }
+
+        return parts.join('\n\n');
+    }
+
+    private parseIndonesianDateRange(rawText: string): { from: string; to: string } {
+        const text = String(rawText || '');
+        const today = new Date();
+        const fmt = (d: Date) =>
+            `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const isoDates = text.match(/\b20\d{2}-\d{2}-\d{2}\b/g);
+        if (isoDates && isoDates.length >= 2) {
+            return isoDates[0] <= isoDates[1] ? { from: isoDates[0], to: isoDates[1] } : { from: isoDates[1], to: isoDates[0] };
+        }
+        if (isoDates && isoDates.length === 1) {
+            return { from: isoDates[0], to: isoDates[0] };
+        }
+        const months: Record<string, number> = {
+            januari: 1, jan: 1, februari: 2, feb: 2, maret: 3, mar: 3, april: 4, apr: 4,
+            mei: 5, juni: 6, jun: 6, juli: 7, jul: 7, agustus: 8, agu: 8, agt: 8,
+            september: 9, sep: 9, oktober: 10, okt: 10, november: 11, nov: 11, desember: 12, des: 12
+        };
+        const mMatch = text.match(/\b(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember|jan|feb|mar|apr|jun|jul|agu|agt|sep|okt|nov|des)\s+(20\d{2})\b/i);
+        if (mMatch) {
+            const mo = months[mMatch[1].toLowerCase()];
+            const yr = Number(mMatch[2]);
+            const start = new Date(yr, mo - 1, 1);
+            const last = new Date(yr, mo, 0);
+            const end = last.getTime() > today.getTime() ? today : last;
+            return { from: fmt(start), to: fmt(end) };
+        }
+        const daysBackMatch = text.match(/(\d{1,2})\s*hari\s*(?:terakhir|ke\s*belakang)/i);
+        const daysBack = daysBackMatch ? Math.max(1, Math.min(60, Number(daysBackMatch[1]))) : 7;
+        const start = new Date(today);
+        start.setDate(start.getDate() - (daysBack - 1));
+        return { from: fmt(start), to: fmt(today) };
+    }
+
+    private resolveDorsService(): DorsService | null {
+        try {
+            return this.moduleRef ? this.moduleRef.get(DorsService, { strict: false }) : null;
+        } catch {
+            return null;
+        }
+    }
+
+    private async tryHandleDorsGapChatCommand(
+        actor: ResolvedActor,
+        authUser: any,
+        handle: string,
+        rawMessage: string,
+        onStep?: (label: string, done: boolean) => void
+    ): Promise<string | null> {
+        const text = String(rawMessage || '').trim();
+        if (!text) return null;
+        const mentionsMappingProbe =
+            /\b(probe\s*mapping|mapping\s*probe|auto[-\s]?mapping|lp\s+belum\s+termapping|status\s+mapping\s+dors|berapa\s+lp\s+belum\s+termapping)\b/i.test(text) &&
+            !/\b(apa\s+itu|jelaskan|jelasin|bagaimana\s+cara\s+kerja)\b/i.test(text);
+        const mentionsDorsGap =
+            mentionsMappingProbe ||
+            (/\bdors\b/i.test(text) && /\b(gap|bolong|selisih|tidak\s+ketarik|gak\s+ketarik|ga\s+ketarik|terlewat|tarik\s+ulang|backfill|selamatkan|rescue|lp\s+lama|501|trailing)\b/i.test(text)) ||
+            /\b(cek|pindai|scan)\s+gap\s+(lp|dors)\b/i.test(text);
+        if (!mentionsDorsGap) return null;
+
+        const dors = this.resolveDorsService();
+        if (!dors) return null;
+
+        // 0a. Status & Trigger Auto-Mapping Probe DORS
+        if (mentionsMappingProbe) {
+            const wantsRun = /\b(jalankan|trigger|picu|sapu|run|eksekusi|gas)\b/i.test(text);
+            if (wantsRun) {
+                if (actor.isBlockedRole) {
+                    return `Siap ${handle}, hanya Admin/Operator yang dapat memicu Auto-Mapping Probe DORS secara manual.`;
+                }
+                await this.policyService?.assertWriteAllowedByKillSwitch(handle);
+                onStep?.('Menjalankan Auto-Mapping Probe DORS (staging -> CAS)...', false);
+                const runRes: any = await (dors as any).triggerMappingProbe(authUser, { force: true, skipRoleCheck: true });
+                onStep?.(`Probe mapping selesai (+${Number(runRes?.mapped_baru || 0)} LP dipetakan)`, true);
+                if (runRes?.skipped) {
+                    return `Siap ${handle}, Auto-Mapping Probe selesai dicek (**alasan skip:** \`${runRes.reason}\`). Sisa LP belum termapping saat ini: **${Number(runRes.unmapped_after ?? 0).toLocaleString('id-ID')}**.`;
+                }
+                return `Siap ${handle}, **Auto-Mapping Probe DORS** selesai dijalankan!\n\n- LP Baru Dipetakan ke CAS: **+${Number(runRes?.mapped_baru || 0).toLocaleString('id-ID')} LP**\n- Belum Termapping: **${Number(runRes?.unmapped_before || 0).toLocaleString('id-ID')} → ${Number(runRes?.unmapped_after || 0).toLocaleString('id-ID')}**\n- Durasi: **${Math.round(Number(runRes?.duration_ms || 0) / 1000)} detik**`;
+            }
+            onStep?.('Mengambil status live Auto-Mapping Probe DORS...', false);
+            const stRes: any = await (dors as any).getMappingProbeStatus(authUser, { skipRoleCheck: true });
+            const p = stRes?.data || {};
+            onStep?.(`Status probe: ${Number(p.live_unmapped_count || 0)} LP belum termapping`, true);
+            return (
+                `Siap ${handle}, ini status live **Auto-Mapping Probe DORS** (interval ${Math.round(Number(p.interval_seconds || 300) / 60)} menit, cluster-safe):\n\n` +
+                `| Indikator | Nilai Live |\n| :--- | :--- |\n` +
+                `| Status Probe | **${p.enabled ? (p.running ? 'SEDANG MENYAPU' : 'AKTIF (STANDBY)') : 'NONAKTIF'}** |\n` +
+                `| LP Belum Termapping Saat Ini | **${Number(p.live_unmapped_count || 0).toLocaleString('id-ID')} LP** |\n` +
+                `| Terakhir Cek | ${p.last_checked_at ? new Date(p.last_checked_at).toLocaleString('id-ID') : '-'} |\n` +
+                `| Terakhir Selesai Mapping | ${p.last_finished_at ? new Date(p.last_finished_at).toLocaleString('id-ID') : '-'} |\n` +
+                `| Total Dipetakan (Lifetime) | **${Number(p.total_mapped_lifetime || 0).toLocaleString('id-ID')} LP** (${Number(p.runs_count || 0)} kali eksekusi) |\n` +
+                `| Error Terakhir | ${p.last_error || 'Tidak ada (bersih)'} |\n\n` +
+                (Number(p.live_unmapped_count || 0) > 0
+                    ? `Mau langsung saya sapu sekarang? Balas: **\`jalankan probe mapping DORS\`**`
+                    : `Antrean staging sudah bersih!`)
+            );
+        }
+
+        // 0. Kontrol & status Backfill Mundur (2026 -> 2002)
+        if (/\b(status|progres|progress|pantau|cek)\b.*\b(backfill|penarikan\s+mundur|tarik\s+mundur)\b/i.test(text)) {
+            onStep?.('Mengambil status progres penarikan mundur GAP DORS...', false);
+            const st = await dors.getGapBackfillStatus(authUser, { skipRoleCheck: true });
+            onStep?.(`Progres backfill: ${st.progress_pct}% (${st.completed_chunks}/${st.total_chunks} chunk)`, true);
+            const recRows = (st.recent_chunks || [])
+                .slice(0, 8)
+                .map((r: any) => `| ${r.chunk_key} | ${r.granularity} | ${r.status} | ${r.gap_detected} | **+${r.upserted_new}** | ${r.bisections}x |`)
+                .join('\n');
+            const activeLbl = st.active_chunks?.length ? st.active_chunks.map((a: any) => `${a.chunk_key} (${a.status})`).join(', ') : '—';
+            return (
+                `Siap ${handle}, ini progres **Penarikan Mundur GAP DORS** (${st.to_date} → ${st.from_date}):\n\n` +
+                `- Status Worker: **${st.running ? 'AKTIF BERJALAN' : 'DIJEDA / SELESAI'}** (sedang proses: \`${activeLbl}\`)\n` +
+                `- Progres Chunk: **${st.completed_chunks}/${st.total_chunks} (${st.progress_pct}%)** · Sisa: **${st.pending_chunks}** · Error: **${st.error_chunks}**\n` +
+                `- Total LP Baru Terselamatkan: **+${st.total_upserted_new.toLocaleString('id-ID')} LP** (dari ${st.total_gap_detected.toLocaleString('id-ID')} GAP, ${st.total_bisections}x bisection jam, ${st.total_isolated_corrupt} record corrupt terisolasi)\n\n` +
+                (recRows
+                    ? `| Rentang Chunk | Mode | Status | GAP | LP Baru | Bisection |\n| :---: | :---: | :---: | :---: | :---: | :---: |\n${recRows}`
+                    : '_Belum ada chunk yang selesai diproses._')
+            );
+        }
+        if (/\b(jeda|pause|stop|hentikan)\b.*\b(backfill|penarikan\s+mundur|tarik\s+mundur)\b/i.test(text)) {
+            if (actor.isBlockedRole) return `Siap ${handle}, hanya Admin/Operator yang dapat menjeda proses backfill DORS.`;
+            await dors.pauseGapBackfill(authUser, { skipRoleCheck: true });
+            return `Siap ${handle}, penarikan mundur GAP DORS sudah saya **jeda**. Progres tersimpan aman — ketik **\`lanjutkan backfill DORS\`** kapan saja untuk meneruskan.`;
+        }
+        if (/\b(mulai|lanjut|lanjutkan|jalankan)\b.*\b(backfill|penarikan\s+mundur|tarik\s+mundur)\b/i.test(text)) {
+            if (actor.isBlockedRole) return `Siap ${handle}, hanya Admin/Operator yang dapat menjalankan backfill DORS.`;
+            await this.policyService?.assertWriteAllowedByKillSwitch(handle);
+            const yrMatch = text.match(/\b(200\d|201\d|202\d)\b/);
+            const targetFrom = yrMatch ? `${yrMatch[1]}-01-01` : '2002-01-01';
+            const st = await dors.startGapBackfill(authUser, { from: targetFrom, reset_errors: true, skipRoleCheck: true });
+            return `Siap ${handle}, penarikan mundur GAP DORS (**${st.to_date} → ${st.from_date}**, total **${st.total_chunks} chunk**) sudah **berjalan di latar belakang**! Ketik **\`status backfill DORS\`** kapan saja untuk pantau progresnya.`;
+        }
+
+        const isRescueIntent = /\b(tarik\s+ulang|selamatkan|rescue|backfill|jalankan\s+tarik|ambil\s+ulang|tarik\s+yang\s+bolong)\b/i.test(text);
+        const { from, to } = this.parseIndonesianDateRange(text);
+
+        if (isRescueIntent) {
+            if (actor.isBlockedRole) {
+                return `Siap ${handle}, role **${actor.role}** bersifat baca-saja sehingga penarikan ulang DORS ke database membutuhkan persetujuan Admin/Operator. Kamu tetap bisa cek laporan GAP DORS dengan mengetik *"cek gap DORS ${from} sampai ${to}"*.`;
+            }
+            await this.policyService?.assertWriteAllowedByKillSwitch(handle);
+            onStep?.(`Memindai & menarik ulang GAP DORS (${from} s.d. ${to}) via Time-Window Bisection...`, false);
+            const res = await dors.rescueDorsGaps(authUser, {
+                from,
+                to,
+                max_days: 10,
+                skipRoleCheck: true,
+                onProgress: (m) => onStep?.(m, false)
+            });
+            onStep?.(`Penyelamatan DORS selesai: ${res.total_upserted_new} LP baru berhasil disimpan`, true);
+
+            if (!res.rescued_days) {
+                return `Siap ${handle}, saya sudah pindai rentang **${from} s.d. ${to}** dan **tidak ada GAP LP** antara DORS dan database CAS (semua sudah sinkron).`;
+            }
+
+            const rowsMd = (res.details || [])
+                .map((d: any) => `| ${d.tanggal} | ${d.fetched} | **${d.upserted_new}** | ${d.bisections}x | ${d.isolated_corrupt_count} |`)
+                .join('\n');
+            const isoNote = res.isolated_corrupt_slices?.length
+                ? `\n\nCatatan: ada **${res.isolated_corrupt_slices.length} irisan 1-menit** yang benar-benar corrupt di sisi API DORS (` +
+                  res.isolated_corrupt_slices.slice(0, 5).map((x: any) => `${x.source} ${x.date} ${x.window}`).join(', ') +
+                  `), sementara seluruh LP sehat di sekelilingnya sudah berhasil diselamatkan.`
+                : '';
+
+            return (
+                `Siap ${handle}, penarikan ulang GAP DORS untuk **${from} s.d. ${to}** sudah selesai (${res.rescued_days} hari diproses, **${res.total_upserted_new} LP baru** tersimpan, ${res.total_bisections}x pemecahan jam otomatis):\n\n` +
+                `| Tanggal | Diperiksa | LP Baru Tersimpan | Bisection Jam | Record Corrupt Terisolasi |\n` +
+                `| :---: | :---: | :---: | :---: | :---: |\n` +
+                `${rowsMd}${isoNote}`
+            );
+        }
+
+        // Default: Read-only Gap Scan
+        onStep?.(`Memindai selisih LP DORS vs CAS (${from} s.d. ${to})...`, false);
+        const scan = await dors.scanDorsDateGaps(authUser, from, to, { skipRoleCheck: true });
+        onStep?.(`Pemindaian selesai: ${scan.gap_days_count} hari terdeteksi GAP (${scan.total_missing_lp} LP)`, true);
+
+        const gapOnly = (scan.rows || []).filter((r: any) => r.status !== 'SYNCED');
+        const displayRows = (gapOnly.length ? gapOnly : (scan.rows || [])).slice(0, 15);
+        const tableRows = displayRows
+            .map((r: any) => `| ${r.tanggal} | ${r.lp_a_dors ?? '-'} | ${r.lp_a_cas} | ${r.lp_b_dors ?? '-'} | ${r.lp_b_cas} | **${r.total_gap}** | ${r.status}${r.note ? ' (' + r.note + ')' : ''} |`)
+            .join('\n');
+
+        const cta =
+            scan.gap_days_count > 0
+                ? `\n\nMau langsung saya tarik ulang dan selamatkan **${scan.total_missing_lp} LP** yang bolong tersebut? Balas saja: **\`tarik ulang gap DORS ${scan.from} sampai ${scan.to}\`**`
+                : `\n\nSemua tanggal pada rentang **${scan.from} s.d. ${scan.to}** sudah sinkron! Mau cek bulan/rentang tanggal lain (misal *"cek gap DORS November 2026"*)?`;
+
+        return (
+            `Siap ${handle}, hasil pemindaian GAP DORS vs CAS periode **${scan.from} s.d. ${scan.to}** (${scan.days_scanned} hari): ditemukan **${scan.gap_days_count} hari dengan selisih** (estimasi **${scan.total_missing_lp} LP** belum masuk dari total ${scan.total_dors_lp.toLocaleString('id-ID')} LP di DORS):\n\n` +
+            `| Tanggal | DORS LP-A | CAS LP-A | DORS LP-B | CAS LP-B | Selisih | Status |\n` +
+            `| :---: | :---: | :---: | :---: | :---: | :---: | :--- |\n` +
+            `${tableRows}${cta}`
+        );
+    }
+
+    /**
+     * Live CAS Operational Intelligence (Read-Only, Scope-Aware, Zero-Hallucination):
+     * Menjawab pertanyaan data live Kinerja Perkara, Kasus Atensi, Kasus Menonjol,
+     * Susopsgas/Operasi Satgas, DPO Aktif, dan Peta Titik Rawan (Hotspots) langsung dari DB.
+     */
+    private async tryHandleLiveCasIntelligenceCommand(
+        actor: ResolvedActor,
+        handle: string,
+        rawMessage: string,
+        onStep?: (label: string, done: boolean) => void
+    ): Promise<string | null> {
+        if (actor.isBlockedRole) return null;
+        const text = String(rawMessage || '').trim();
+        if (!text) return null;
+        // Jangan mencegat pertanyaan edukasi/rumus/definisi/draft surat
+        if (/\b(rumus|cara\s+hitung|jelaskan|jelasin|apa\s+itu|definisi|perbedaan|syarat|maksud|bagaimana\s+(?:cara|aturan|alur)|buatkan\s+(?:surat|nota|excel|kode|script))\b/i.test(text)) {
+            return null;
+        }
+        const wantsLiveData = /\b(berapa|cek|tampilkan|lihat|daftar|list|rekap|statistik|capaian|posisi|data|ringkasan|status|ada\s+berapa|apa\s+saja|mana\s+saja|tertinggi|terbanyak|terbaru|aktif)\b/i.test(text);
+        if (!wantsLiveData) return null;
+
+        const cleanCell = (v: any) => String(v ?? '-').replace(/\|/g, '/').replace(/\s+/g, ' ').trim() || '-';
+        const scopeLabel = actor.isNational ? 'Nasional CAS' : 'Cakupan Satker Anda';
+        const buildSatkerCte = (params: any[], colExpr: string): { cte: string; pred: string } => {
+            if (actor.isNational) return { cte: '', pred: '1=1' };
+            if (!actor.satkerId) return { cte: '', pred: '1=0' };
+            params.push(actor.satkerId);
+            const pIdx = params.length;
+            return {
+                cte: `WITH RECURSIVE scope_tree AS (
+                    SELECT id FROM bdb_satker WHERE id = $${pIdx}
+                    UNION
+                    SELECT s.id FROM bdb_satker s JOIN scope_tree t ON s.parent_id = t.id
+                )`,
+                pred: `${colExpr} IN (SELECT id FROM scope_tree)`
+            };
+        };
+
+        // 0. Live Telemetry Kuota Memori / Storage Sesi Coserse (anti-halusinasi & instan <10ms)
+        if (
+            /\b(kapasitas|kuota|pemakaian|sisa|terpakai)\b/i.test(text) &&
+            /\b(memori|memory|storage|penyimpanan|token)\b/i.test(text)
+        ) {
+            try {
+                const q = await this.quotaService.getQuotaSnapshot(actor.userId, actor.username, 'default', actor.role);
+                const memLimit = Number((q as any)?.memory_limit_mb ?? (q as any)?.memoryLimitMb ?? 0);
+                const memUsed = Number((q as any)?.memory_used_mb ?? (q as any)?.memoryUsedMb ?? 0);
+                const isUnlim = Boolean((q as any)?.is_unlimited ?? (q as any)?.isUnlimited);
+                onStep?.('Membaca pemakaian kuota memori & penyimpanan akun...', true);
+                return (
+                    `Siap ${handle}, untuk rincian real-time kapasitas memori dan penyimpanan sesi Coserse, kamu bisa memeriksanya langsung lewat tombol **View Usage** di menu **Settings** (pojok kiri bawah).\n\n` +
+                    (isUnlim
+                        ? `- Status Kuota Role (\`${actor.role}\`): **Unlimited** (memori sesi terpakai tercatat: **${memUsed.toFixed(2)} MB**).\n`
+                        : memLimit > 0
+                        ? `- Memori Sesi Terpakai: **${memUsed.toFixed(2)} MB** dari **${memLimit.toFixed(2)} MB** (sisa **${Math.max(0, memLimit - memUsed).toFixed(2)} MB**).\n`
+                        : '') +
+                    `- Untuk storage fisik server (disk/RAM host), angka tersebut tidak dibaca dari chat demi keamanan isolasi — pantau melalui dashboard infrastruktur atau **Settings → View Usage** untuk kuota sesi kamu.`
+                );
+            } catch {
+                return `Siap ${handle}, angka pemakaian storage real-time tidak dihitung secara manual dari chat. Silakan cek rincian akurat pemakaian kuota memori dan penyimpanan sesi kamu melalui tombol **View Usage** di menu **Settings** Coserse (pojok kiri bawah).`;
+            }
+        }
+
+        // 1. Live Kinerja Perkara (CT, CC, CR, PR, Indeks, Crime Clock)
+        if (/\b(kinerja\s+perkara|clearance\s+rate|\bcr\b|\bct\b|\bcc\b|crime\s+clock|crime\s+rate|indeks\s+kinerja)\b/i.test(text)) {
+            const yrMatch = text.match(/\b(20[1-3]\d)\b/);
+            const targetYear = yrMatch ? Number(yrMatch[1]) : new Date().getFullYear();
+            onStep?.(`Mengambil data live Kinerja Perkara tahun ${targetYear} (${scopeLabel})...`, false);
+            try {
+                if (actor.isNational) {
+                    const snapRows = await this.dataSource.query(
+                        `SELECT tahun, bulan, summary_data, refreshed_at
+                           FROM bdb_kinerja_perkara_summary_snapshot
+                          WHERE scope_key = 'ALL' AND tahun = $1 AND bulan IS NULL
+                          ORDER BY refreshed_at DESC LIMIT 1`,
+                        [targetYear]
+                    );
+                    const d = snapRows?.[0]?.summary_data?.data;
+                    if (d) {
+                        onStep?.(`Snapshot Kinerja Perkara ${targetYear} berhasil dimuat`, true);
+                        const ccR = d.cc_aktual_rincian || {};
+                        const ccT = d.cc_tunggakan_rincian || {};
+                        const cpR = d.cp_berjalan_rincian || {};
+                        return (
+                            `Siap ${handle}, berikut capaian **Kinerja Perkara Nasional CAS Tahun ${targetYear}** (Domain \`INTERNAL_RESERSE\`, snapshot terakhir: ${snapRows[0].refreshed_at ? new Date(snapRows[0].refreshed_at).toLocaleString('id-ID') : '-'}):\n\n` +
+                            `| Indikator Kinerja | Nilai Riil |\n| :--- | ---: |\n` +
+                            `| **Crime Total (CT)** | **${Number(d.ct || 0).toLocaleString('id-ID')} LP** |\n` +
+                            `| **CC Aktual** (Thp II: ${Number(ccR.thp2 || 0).toLocaleString('id-ID')} · SP2Lid: ${Number(ccR.sp2lid || 0).toLocaleString('id-ID')} · SP3: ${Number(ccR.sp3 || 0).toLocaleString('id-ID')} · PERMA: ${Number(ccR.perma || 0).toLocaleString('id-ID')}) | **${Number(d.cc_aktual || 0).toLocaleString('id-ID')} LP** |\n` +
+                            `| **CC Tunggakan** (Thp II: ${Number(ccT.thp2 || 0).toLocaleString('id-ID')} · SP2Lid: ${Number(ccT.sp2lid || 0).toLocaleString('id-ID')} · SP3: ${Number(ccT.sp3 || 0).toLocaleString('id-ID')} · PERMA: ${Number(ccT.perma || 0).toLocaleString('id-ID')}) | **${Number(d.cc_tunggakan || 0).toLocaleString('id-ID')} LP** |\n` +
+                            `| **CP Berjalan** (Lidik: ${Number(cpR.lidik || 0).toLocaleString('id-ID')} · Sidik: ${Number(cpR.sidik || 0).toLocaleString('id-ID')} · SPDP: ${Number(cpR.spdp || 0).toLocaleString('id-ID')} · P21: ${Number(cpR.p21 || 0).toLocaleString('id-ID')}) | **${Number(d.cp_berjalan || 0).toLocaleString('id-ID')} LP** |\n` +
+                            `| **Clearance Rate (CR Baru / CR Lama)** | **${Number(d.cr || 0).toFixed(2)}%** / ${Number(d.cr_lama || 0).toFixed(2)}% |\n` +
+                            `| **Processed Rate (PR Baru / PR Lama)** | **${Number(d.pr || 0).toFixed(2)}%** / ${Number(d.pr_lama || 0).toFixed(2)}% |\n` +
+                            `| **Indeks Kinerja (1,00–5,00)** | **${Number(d.indeks || 0).toFixed(2)}** |\n` +
+                            `| **Crime Rate / Crime Clock** | **${Number(d.crime_rate || 0).toLocaleString('id-ID')}** per 100rb pddk · **${cleanCell(d.crime_clock?.label)}** |\n\n` +
+                            `Catatan cepat: masih ada **${Number(d.cp_berjalan_belum_update || 0).toLocaleString('id-ID')} LP** berstatus *Belum Update* dan **${Number(cpR.p21 || 0).toLocaleString('id-ID')} LP** di tahap **P-21** yang bisa segera didorong ke **Tahap II** untuk menaikkan CR.`
+                        );
+                    }
+                } else {
+                    const params: any[] = [`%${targetYear}%`];
+                    const { cte, pred } = buildSatkerCte(params, 'coalesce(lp.unit_satker_id, lp.satker_id)');
+                    const rows = await this.dataSource.query(
+                        `${cte}
+                         SELECT
+                             count(*)::int AS ct,
+                             count(*) filter (where sm.kategori = 'CC')::int AS cc_aktual,
+                             count(*) filter (where sm.code = 'TAHAP_II')::int AS thp2,
+                             count(*) filter (where sm.code = 'SP3')::int AS sp3,
+                             count(*) filter (where sm.code = 'SP2_LID')::int AS sp2lid,
+                             count(*) filter (where sm.code = 'PERMA')::int AS perma,
+                             count(*) filter (where sm.code = 'P21')::int AS p21,
+                             count(*) filter (where coalesce(sm.code, 'LP') = 'LP')::int AS belum_update
+                         FROM bdb_laporan_polisi lp
+                         LEFT JOIN bdb_status_master sm ON sm.id = lp.status_id
+                         WHERE lp.deleted_at IS NULL AND ${pred} AND lp.tgl_laporan LIKE $1`,
+                        params
+                    );
+                    const r = rows?.[0] || {};
+                    const ct = Number(r.ct || 0);
+                    const cc = Number(r.cc_aktual || 0);
+                    const cr = ct > 0 ? ((cc / ct) * 100).toFixed(2) : '0.00';
+                    onStep?.(`Kinerja Satker tahun ${targetYear} berhasil dihitung`, true);
+                    return (
+                        `Siap ${handle}, berikut ringkasan **Kinerja Perkara Tahun ${targetYear}** (${scopeLabel}):\n\n` +
+                        `| Indikator | Jumlah |\n| :--- | ---: |\n` +
+                        `| Total LP (CT) | **${ct.toLocaleString('id-ID')} LP** |\n` +
+                        `| Selesai / CC Aktual | **${cc.toLocaleString('id-ID')} LP** (CR Aktual: **${cr}%**) |\n` +
+                        `| Rincian CC | Tahap II: **${Number(r.thp2 || 0)}** · SP2Lid: **${Number(r.sp2lid || 0)}** · SP3: **${Number(r.sp3 || 0)}** · PERMA: **${Number(r.perma || 0)}** |\n` +
+                        `| Siap Dorong (P-21) / Belum Update | P-21: **${Number(r.p21 || 0)}** · Belum Update: **${Number(r.belum_update || 0).toLocaleString('id-ID')}** |`
+                    );
+                }
+            } catch (e: any) {
+                this.logger.warn(`[LiveIntel] Kinerja error: ${e?.message || e}`);
+            }
+        }
+
+        // 2. Live Kasus Atensi
+        if (/\b(kasus\s+atensi|atensi\s+pimpinan)\b/i.test(text)) {
+            onStep?.(`Mengambil daftar Kasus Atensi aktif (${scopeLabel})...`, false);
+            const params: any[] = [];
+            const { cte, pred } = buildSatkerCte(params, 'ka.satker_id');
+            const rows = await this.dataSource.query(
+                `${cte}
+                 SELECT ka.id, ka.judul, ka.sumber_atensi, ka.level_atensi, ka.status_atensi,
+                        to_char(coalesce(ka.tanggal_atensi, ka.created_at), 'DD-MM-YYYY') AS tgl
+                 FROM bdb_kasus_atensi ka
+                 WHERE ka.deleted_at IS NULL AND ${pred}
+                 ORDER BY ka.is_pinned DESC NULLS LAST, ka.id DESC
+                 LIMIT 15`,
+                params
+            );
+            onStep?.(`Ditemukan ${rows.length} Kasus Atensi`, true);
+            if (!rows.length) {
+                return `Siap ${handle}, saat ini tidak ada **Kasus Atensi** aktif pada ${scopeLabel}.`;
+            }
+            const md = rows
+                .map((r: any, i: number) => `| ${i + 1} | ${cleanCell(r.judul)} | ${cleanCell(r.sumber_atensi)} | **${cleanCell(r.level_atensi).toUpperCase()}** | ${cleanCell(r.status_atensi)} | ${cleanCell(r.tgl)} |`)
+                .join('\n');
+            return `Siap ${handle}, tercatat **${rows.length} Kasus Atensi** (${scopeLabel}):\n\n| No | Judul Kasus Atensi | Sumber | Level | Status | Tanggal |\n| :---: | :--- | :---: | :---: | :---: | :---: |\n${md}`;
+        }
+
+        // 3. Live Kasus Menonjol
+        if (/\bkasus\s+menonjol\b/i.test(text)) {
+            onStep?.(`Mengambil daftar Kasus Menonjol terbaru (${scopeLabel})...`, false);
+            const params: any[] = [];
+            const { cte, pred } = buildSatkerCte(params, 'km.satker_id');
+            const [cntRows, rows] = await Promise.all([
+                this.dataSource.query(`${cte} SELECT count(*)::int AS total FROM bdb_kasus_menonjol km WHERE km.deleted_at IS NULL AND ${pred}`, params),
+                this.dataSource.query(
+                    `${cte}
+                     SELECT km.id, km.judul, km.nomor_lp, km.tindak_pidana, km.skala_viral,
+                            to_char(coalesce(km.tanggal_rilis, km.created_at), 'DD-MM-YYYY') AS tgl
+                     FROM bdb_kasus_menonjol km
+                     WHERE km.deleted_at IS NULL AND ${pred}
+                     ORDER BY km.is_pinned DESC NULLS LAST, km.id DESC
+                     LIMIT 10`,
+                    params
+                )
+            ]);
+            const total = Number(cntRows?.[0]?.total || rows.length);
+            onStep?.(`Ditemukan ${total} Kasus Menonjol aktif`, true);
+            if (!rows.length) {
+                return `Siap ${handle}, belum ada data **Kasus Menonjol** aktif pada ${scopeLabel}.`;
+            }
+            const md = rows
+                .map((r: any, i: number) => `| ${i + 1} | ${cleanCell(r.judul).slice(0, 75)} | \`${cleanCell(r.nomor_lp)}\` | ${cleanCell(r.tindak_pidana)} | ${cleanCell(r.skala_viral)} | ${cleanCell(r.tgl)} |`)
+                .join('\n');
+            return `Siap ${handle}, terdapat **${total.toLocaleString('id-ID')} Kasus Menonjol** aktif (${scopeLabel}). Berikut **${rows.length} terbaru**:\n\n| No | Judul | Nomor LP | Tindak Pidana | Skala | Tanggal |\n| :---: | :--- | :--- | :--- | :---: | :---: |\n${md}`;
+        }
+
+        // 4. Live Susopsgas / Operasi Satgas
+        if (/\b(susopsgas|operasi\s+satgas|satgas\s+aktif|operasi\s+aktif)\b/i.test(text)) {
+            onStep?.(`Mengambil daftar Operasi & Satgas (Susopsgas)...`, false);
+            const rows = await this.dataSource.query(
+                `SELECT id, jenis, nama, nomor_dasar, satker_penyelenggara, pimpinan, is_aktif,
+                        to_char(tanggal_mulai, 'DD-MM-YYYY') AS mulai, to_char(tanggal_selesai, 'DD-MM-YYYY') AS selesai
+                 FROM bdb_operasi_satgas
+                 WHERE deleted_at IS NULL
+                 ORDER BY is_aktif DESC, id DESC
+                 LIMIT 15`
+            );
+            const aktifCount = rows.filter((r: any) => r.is_aktif).length;
+            onStep?.(`Ditemukan ${rows.length} Operasi/Satgas (${aktifCount} aktif)`, true);
+            if (!rows.length) {
+                return `Siap ${handle}, belum ada data **Operasi / Satgas (Susopsgas)** tercatat di CAS.`;
+            }
+            const md = rows
+                .map((r: any, i: number) => `| ${i + 1} | ${cleanCell(r.jenis)} | **${cleanCell(r.nama)}** | ${cleanCell(r.satker_penyelenggara)} | ${cleanCell(r.mulai)} s.d. ${cleanCell(r.selesai)} | ${r.is_aktif ? 'AKTIF' : 'SELESAI'} |`)
+                .join('\n');
+            return `Siap ${handle}, tercatat **${rows.length} Operasi / Satgas** (**${aktifCount} aktif**) di menu **Susopsgas**:\n\n| No | Jenis | Nama Operasi / Satgas | Penyelenggara | Periode | Status |\n| :---: | :---: | :--- | :--- | :---: | :---: |\n${md}`;
+        }
+
+        // 5. Live DPO Aktif
+        if (/\b(dpo\s+aktif|daftar\s+dpo|berapa\s+dpo|cek\s+dpo|buronan\s+aktif)\b/i.test(text)) {
+            onStep?.(`Mengambil data DPO aktif (${scopeLabel})...`, false);
+            const params: any[] = [];
+            const { cte, pred } = buildSatkerCte(params, 'd.satker_id');
+            const [cntRows, rows] = await Promise.all([
+                this.dataSource.query(`${cte} SELECT count(*)::int AS total FROM bdb_dpo d WHERE upper(coalesce(d.status_dpo,'')) = 'AKTIF' AND ${pred}`, params),
+                this.dataSource.query(
+                    `${cte}
+                     SELECT d.nama_dpo, d.nomor_dpo, d.satker_nama, d.nama_kejahatan, d.nomor_lp, d.status_dpo
+                     FROM bdb_dpo d
+                     WHERE upper(coalesce(d.status_dpo,'')) = 'AKTIF' AND ${pred}
+                     ORDER BY d.id DESC
+                     LIMIT 12`,
+                    params
+                )
+            ]);
+            const total = Number(cntRows?.[0]?.total || rows.length);
+            onStep?.(`Ditemukan ${total} DPO aktif`, true);
+            if (!rows.length) {
+                return `Siap ${handle}, tidak ditemukan catatan **DPO aktif** pada ${scopeLabel}.`;
+            }
+            const md = rows
+                .map((r: any, i: number) => `| ${i + 1} | **${cleanCell(r.nama_dpo)}** | \`${cleanCell(r.nomor_dpo)}\` | ${cleanCell(r.nama_kejahatan)} | ${cleanCell(r.satker_nama)} | ${cleanCell(r.status_dpo)} |`)
+                .join('\n');
+            return `Siap ${handle}, tercatat **${total.toLocaleString('id-ID')} DPO aktif** (${scopeLabel}). Berikut **${rows.length} terbaru**:\n\n| No | Nama DPO | Nomor DPO | Kejahatan | Satker | Status |\n| :---: | :--- | :--- | :--- | :--- | :---: |\n${md}`;
+        }
+
+        // 6. Live Peta Kejahatan / Titik Rawan (Hotspots)
+        if (/\b(titik\s+rawan|daerah\s+rawan|wilayah\s+rawan|hotspot|peta\s+kejahatan)\b/i.test(text)) {
+            onStep?.(`Mengambil agregasi titik rawan kejahatan (${scopeLabel})...`, false);
+            const params: any[] = [];
+            const { cte, pred } = buildSatkerCte(params, 'h.satker_id');
+            const rows = await this.dataSource.query(
+                `${cte}
+                 SELECT h.polda_nama, h.satker_nama, h.jenis_kejahatan_nama,
+                        sum(h.ct)::int AS total_ct, sum(h.cc)::int AS total_cc
+                 FROM bdb_peta_kejahatan_hotspots h
+                 WHERE ${pred} AND coalesce(h.is_internal_reserse, true) = true
+                 GROUP BY 1, 2, 3
+                 ORDER BY total_ct DESC
+                 LIMIT 10`,
+                params
+            );
+            onStep?.(`Top ${rows.length} titik rawan berhasil dihitung`, true);
+            if (!rows.length) return null;
+            const md = rows
+                .map((r: any, i: number) => `| ${i + 1} | ${cleanCell(r.polda_nama)} | ${cleanCell(r.satker_nama)} | ${cleanCell(r.jenis_kejahatan_nama)} | **${Number(r.total_ct || 0).toLocaleString('id-ID')}** | ${Number(r.total_cc || 0).toLocaleString('id-ID')} |`)
+                .join('\n');
+            return `Siap ${handle}, berikut **10 klaster wilayah & jenis kejahatan tertinggi** pada **Peta Kejahatan** (${scopeLabel}, domain \`INTERNAL_RESERSE\`):\n\n| No | Polda | Satker | Jenis Kejahatan | Total CT | Total CC |\n| :---: | :--- | :--- | :--- | ---: | ---: |\n${md}`;
+        }
+
+        return null;
+    }
+
     private async tryHandlePendingBatchChatCommand(
         actor: ResolvedActor,
         authUser: any,
@@ -4746,7 +6017,7 @@ export class CoserseService implements OnApplicationBootstrap {
             clientIp
         );
         this.docParser.clearPendingBatchForUser(actor.userId);
-        return res?.assistant_message || `Siap ${handle}, **${toCommit.length} LP** berhasil diperbarui ke database.`;
+        return res?.message || `Siap ${handle}, **${toCommit.length} LP** berhasil diperbarui ke database.`;
     }
 
     /**
@@ -4795,5 +6066,92 @@ export class CoserseService implements OnApplicationBootstrap {
         this.instructionsCache = null;
         const saved = rows[0];
         return `Siap, aturan/kerangka (${saved?.category || category}) #${saved?.id || ''} sudah tersimpan dan aktif untuk seluruh sesi Coserse:\n\n> ${content}`;
+    }
+
+    // ===== Coserse 2.0 Delegation Methods =====
+
+    async getProactiveInsights(authUser: any) {
+        const actor = await this.resolveActor(authUser);
+        if (!this.memoryService) return { status: 1, insights: [] };
+        return this.memoryService.getProactiveInsights(actor);
+    }
+
+    listAgentSkills() {
+        return {
+            status: 1,
+            skills: this.skillLoader ? this.skillLoader.listSkills() : []
+        };
+    }
+
+    async listUserMemory(authUser: any) {
+        const actor = await this.resolveActor(authUser);
+        if (!this.memoryService) return { status: 1, items: [] };
+        return this.memoryService.listUserMemory(actor.userId);
+    }
+
+    async saveUserMemory(authUser: any, key: string, value: string) {
+        const actor = await this.resolveActor(authUser);
+        if (!actor.userId || !this.memoryService) return { status: 0, message: 'Memori belum tersedia.' };
+        return this.memoryService.saveUserMemory(actor.userId, key, value, 'MANUAL_UI');
+    }
+
+    async deleteUserMemory(authUser: any, memoryId: number) {
+        const actor = await this.resolveActor(authUser);
+        if (!actor.userId || !this.memoryService) return { status: 0 };
+        return this.memoryService.deleteUserMemory(actor.userId, memoryId);
+    }
+
+    async listApprovalRequests(authUser: any, statusFilter = 'PENDING') {
+        const actor = await this.resolveActor(authUser);
+        if (!this.policyService) return { status: 1, is_admin: false, items: [] };
+        return this.policyService.listApprovalRequests(actor, statusFilter);
+    }
+
+    async reviewApprovalRequest(
+        authUser: any,
+        id: number,
+        decision: 'APPROVED' | 'REJECTED',
+        note?: string,
+        clientIp?: string
+    ) {
+        const actor = await this.resolveActor(authUser);
+        if (!this.policyService) return { status: 0, message: 'Policy service tidak aktif.' };
+        return this.policyService.reviewApprovalRequest(actor, id, decision, note, clientIp);
+    }
+
+    async submitLearningCandidate(authUser: any, payload: { category?: string; title?: string; content: string }) {
+        const actor = await this.resolveActor(authUser);
+        if (!this.memoryService) return { status: 0 };
+        return this.memoryService.submitLearningCandidate(actor, payload);
+    }
+
+    async listLearningQueue(authUser: any, statusFilter = 'PENDING') {
+        const actor = await this.resolveActor(authUser);
+        if (!this.memoryService) return { status: 1, items: [] };
+        return this.memoryService.listLearningQueue(actor, statusFilter);
+    }
+
+    async promoteLearningCandidate(authUser: any, id: number, approve: boolean) {
+        const actor = await this.resolveActor(authUser);
+        if (!this.memoryService) return { status: 0 };
+        return this.memoryService.promoteLearningCandidate(actor, id, approve);
+    }
+
+    async getKillSwitchStatus() {
+        if (!this.policyService) return { status: 1, enabled: false, reason: '' };
+        const ks = await this.policyService.getKillSwitchStatus();
+        return { status: 1, ...ks };
+    }
+
+    async setKillSwitchStatus(authUser: any, enabled: boolean, reason?: string, clientIp?: string) {
+        const actor = await this.resolveActor(authUser);
+        if (!this.policyService) return { status: 0 };
+        return this.policyService.setKillSwitchStatus(actor, enabled, reason, clientIp);
+    }
+
+    async getAdminAnalytics(authUser: any) {
+        const actor = await this.resolveActor(authUser);
+        if (!this.policyService) return { status: 0 };
+        return this.policyService.getAdminAnalytics(actor);
     }
 }

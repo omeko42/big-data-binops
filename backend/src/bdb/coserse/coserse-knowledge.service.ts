@@ -67,6 +67,11 @@ export class CoserseKnowledgeService implements OnModuleInit {
                 USING gin (search_text gin_trgm_ops)
             `);
             await this.dataSource.query(`
+                CREATE INDEX IF NOT EXISTS idx_coserse_knowledge_fts
+                ON bdb_coserse_knowledge_chunks
+                USING gin (to_tsvector('simple', search_text))
+            `);
+            await this.dataSource.query(`
                 CREATE INDEX IF NOT EXISTS idx_coserse_knowledge_source
                 ON bdb_coserse_knowledge_chunks (source_doc)
             `);
@@ -175,27 +180,31 @@ export class CoserseKnowledgeService implements OnModuleInit {
     shouldRetrieveKnowledge(query: string): boolean {
         const q = String(query || '').trim();
         if (!q || q.length < 4) return false;
-        return /\b(pasal|kuhp|kuhap|perkap|perpol|perkabareskrim|perma|uu\s*1\s*\/\s*2023|uu\s*8\s*\/\s*1981|sop|syarat|mindik|spdp|sp2hp|sp2[\s_-]?lid|sp3|p[\s-]?19|p[\s-]?21|tahap\s*(?:1|2|i|ii)|penangkapan|penahanan|penggeledahan|penyitaan|praperadilan|gelar\s+perkara|tersangka|alat\s+bukti|restorative|keadilan\s+restoratif|\brj\b|penipuan|penggelapan|pencurian|pemalsuan|penganiayaan|pembunuhan|penadahan|batas\s+waktu|penyidikan|penyelidikan|sttlp|sprin|wass?idik|lha|ppatk|pemblokiran|rekening|tipiring|korporasi|barang\s+bukti|register\s+bb|tahti|perpol\s*4\s*\/\s*2025|ite|tppu|tipikor|tpks|sppa|pkdrt|tppo|minerba|migas|184|109|110|138|492|486|476|391|3\/2013|2\/2012|1\/2024|10\/2010|8\/2014|4\/2025)\b/i.test(
+        return /\b(pasal|kuhp|kuhap|perkap|perpol|perkabareskrim|perma|uu\s*1\s*\/\s*2023|uu\s*8\s*\/\s*1981|sop|syarat|mindik|spdp|sp2hp|sp2[\s_-]?lid|sp3|p[\s-]?19|p[\s-]?21|tahap\s*(?:1|2|3|i|ii|iii)|penangkapan|penahanan|penggeledahan|penyitaan|praperadilan|gelar\s+perkara|tersangka|alat\s+bukti|restorative|keadilan\s+restoratif|\brj\b|penipuan|penggelapan|pencurian|pemalsuan|penganiayaan|pembunuhan|penadahan|batas\s+waktu|penyidikan|penyelidikan|sttlp|sprin|wass?idik|lha|ppatk|pemblokiran|rekening|tipiring|korporasi|barang\s+bukti|register\s+bb|tahti|perpol\s*4\s*\/\s*2025|ite|tppu|tipikor|tpks|sppa|pkdrt|tppo|minerba|migas|184|109|110|138|492|486|476|391|3\/2013|2\/2012|1\/2024|10\/2010|8\/2014|4\/2025|clearance|\bcr\b|\bpr\b|\bct\b|\bcc\b|indeks\s+kinerja|crime\s*(?:rate|clock)|tunggakan|overwrite\s+guard|padlock|gembok|belum\s+termapping|lp\s+nyasar|salah\s+kamar|pelimpahan|dors|gap\s+scan|bisection|mapping\s+probe|2fa|totp|passkey|otp|pin\s+keamanan|maintenance|kalender\s+rawan|skor\s+dampak|radar\s+berita|tribratanews|peta\s+kejahatan|hotspot|impor\s+excel|sharese|susopsgas|kasus\s+menonjol|kasus\s+atensi|nota\s+dinas|format\s+surat|template|anev|fitur\s+cas|menu\s+cas|panduan\s+cas|cara\s+pakai)\b/i.test(
             q
         );
     }
 
-    async retrieveRelevantChunks(query: string, limit = 3): Promise<CoserseKnowledgeChunk[]> {
+    async retrieveRelevantChunks(query: string, limit = 4): Promise<CoserseKnowledgeChunk[]> {
         if (!this.shouldRetrieveKnowledge(query)) {
             return [];
         }
         await this.ensureKnowledgeIndex();
 
-        const cleanQuery = String(query || '').replace(/\s+/g, ' ').trim().slice(0, 300);
-        const safeLimit = Math.min(Math.max(Number(limit) || 3, 1), 3);
+        const cleanQuery = String(query || '').replace(/\s+/g, ' ').trim().slice(0, 320);
+        const safeLimit = Math.min(Math.max(Number(limit) || 4, 1), 5);
 
-        // Extract specific tokens like "492", "spdp", "perpol", "8/2021", "6/2019", "1/2022" for exact boost
+        // Extract domain-specific tokens (legal + CAS operational terms) for exact heading & body boost
         const tokens = Array.from(
             new Set(
-                (cleanQuery.toLowerCase().match(/\b(?:pasal\s*\d+|\d+\/\d{4}|\d{2,3}|spdp|sp2hp|sp2lid|sp2-lid|sp3|p19|p21|p-19|p-21|perkap|perpol|perkabareskrim|perma|kuhp|kuhap|restorative|mindik|praperadilan|penangkapan|penahanan|penggeledahan|penyitaan|gelar|tersangka|penipuan|penggelapan|pencurian|pemalsuan|penganiayaan|pembunuhan|lha|ppatk|pemblokiran|rekening|tipiring|korporasi|barang\s+bukti|register\s+bb|tahti|wass?idik|ite|tppu|tipikor|tpks|sppa|pkdrt|tppo|minerba|migas)\b/gi) || [])
+                (cleanQuery
+                    .toLowerCase()
+                    .match(
+                        /\b(?:pasal\s*\d+|\d+\/\d{4}|\d{2,3}|spdp|sp2hp|sp2lid|sp2[\s_-]lid|sp3|p19|p21|p-19|p-21|tahap\s*(?:i|ii|1|2)|perkap|perpol|perkabareskrim|perma|kuhp|kuhap|restorative|mindik|praperadilan|penangkapan|penahanan|penggeledahan|penyitaan|gelar|tersangka|penipuan|penggelapan|pencurian|pemalsuan|penganiayaan|pembunuhan|lha|ppatk|pemblokiran|rekening|tipiring|korporasi|barang\s+bukti|register\s+bb|tahti|wass?idik|ite|tppu|tipikor|tpks|sppa|pkdrt|tppo|minerba|migas|clearance|indeks|tunggakan|crime\s*rate|crime\s*clock|overwrite|pelimpahan|nyasar|dors|bisection|mapping\s+probe|unmapped|termapping|2fa|totp|passkey|otp|maintenance|kalender\s+rawan|skor\s+dampak|tribratanews|peta\s+kejahatan|hotspot|impor\s+excel|sharese|susopsgas|kasus\s+menonjol|kasus\s+atensi|nota\s+dinas|anev|dpo)\b/gi
+                    ) || [])
                     .map((t) => t.trim())
             )
-        ).slice(0, 6);
+        ).slice(0, 8);
 
         try {
             const params: any[] = [cleanQuery, safeLimit];
@@ -203,7 +212,8 @@ export class CoserseKnowledgeService implements OnModuleInit {
             if (tokens.length > 0) {
                 const boostParts = tokens.map((tok) => {
                     params.push(`%${tok}%`);
-                    return `CASE WHEN search_text ILIKE $${params.length} THEN 0.35 ELSE 0 END`;
+                    const pIdx = params.length;
+                    return `(CASE WHEN section_title ILIKE $${pIdx} OR doc_title ILIKE $${pIdx} THEN 0.55 WHEN search_text ILIKE $${pIdx} THEN 0.30 ELSE 0 END)`;
                 });
                 boostSql = `(${boostParts.join(' + ')})`;
             }
@@ -215,14 +225,16 @@ export class CoserseKnowledgeService implements OnModuleInit {
                     doc_title,
                     section_title,
                     pasal_ref,
-                    left(content, 380) AS content,
+                    left(content, 620) AS content,
                     (
-                        coalesce(word_similarity($1, search_text), 0) * 1.6
+                        coalesce(ts_rank_cd(to_tsvector('simple', search_text), plainto_tsquery('simple', $1)), 0) * 2.2
+                        + coalesce(word_similarity($1, search_text), 0) * 1.6
                         + coalesce(similarity($1, search_text), 0)
                         + ${boostSql}
                     ) AS score
                  FROM bdb_coserse_knowledge_chunks
-                 WHERE search_text % $1
+                 WHERE to_tsvector('simple', search_text) @@ plainto_tsquery('simple', $1)
+                    OR search_text % $1
                     OR word_similarity($1, search_text) > 0.18
                     ${tokens.length > 0 ? `OR ${tokens.map((_, idx) => `search_text ILIKE $${idx + 3}`).join(' OR ')}` : ''}
                  ORDER BY score DESC, id ASC
@@ -230,17 +242,19 @@ export class CoserseKnowledgeService implements OnModuleInit {
                 params
             );
 
-            return (rows || []).map((r) => ({
-                id: Number(r.id),
-                source_doc: String(r.source_doc),
-                doc_title: String(r.doc_title),
-                section_title: String(r.section_title),
-                pasal_ref: r.pasal_ref ? String(r.pasal_ref) : null,
-                content: String(r.content || '').trim(),
-                score: Number(r.score || 0)
-            }));
+            return (rows || [])
+                .filter((r) => Number(r.score || 0) > 0.12)
+                .map((r) => ({
+                    id: Number(r.id),
+                    source_doc: String(r.source_doc),
+                    doc_title: String(r.doc_title),
+                    section_title: String(r.section_title),
+                    pasal_ref: r.pasal_ref ? String(r.pasal_ref) : null,
+                    content: String(r.content || '').trim(),
+                    score: Number(r.score || 0)
+                }));
         } catch (err: any) {
-            this.logger.warn(`[MiniRAG] Query pg_trgm gagal: ${err?.message || err}`);
+            this.logger.warn(`[MiniRAG] Query hybrid FTS+pg_trgm gagal: ${err?.message || err}`);
             return [];
         }
     }
