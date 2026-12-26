@@ -769,7 +769,7 @@ var CAS_CRIME_QUICK_FILTERS = [
   { id: "NARKOBA", icon: "💊", label: "Narkoba", shortLabel: "Narkotika & Obat Keras", desc: "Tindak Pidana Narkotika, Psikotropika & Obat Keras", color: "#ca8a04", matchRegex: /narkotika|narkoba|obat keras|psikotropika/i },
   { id: "SIBER", icon: "💻", label: "Siber / ITE", shortLabel: "Kejahatan Siber / ITE", desc: "Kejahatan Informasi & Transaksi Elektronik (ITE)", color: "#b91c1c", matchRegex: /elektronik|siber|ite|pencemaran/i },
   { id: "PENIPUAN", icon: "📄", label: "Penipuan & Penggelapan", shortLabel: "Penipuan & Penggelapan", desc: "Penipuan / Perbuatan Curang & Penggelapan", color: "#b45309", matchRegex: /penipuan|penggelapan|curang/i },
-  { id: "PPA", icon: "🛡️", label: "PPA & KDRT", shortLabel: "Perlindungan Anak & KDRT", desc: "Perlindungan Perempuan & Anak (PPA) serta KDRT", color: "#db2777", matchRegex: /anak|rumah tangga|seksual|cabul|perkosaan/i },
+  { id: "PPA", icon: "🛡️", label: "PPA & KDRT", shortLabel: "Perlindungan Anak & KDRT", desc: "Perlindungan Perempuan & Anak (PPA) serta KDRT", color: "#9f1239", matchRegex: /anak|rumah tangga|seksual|cabul|perkosaan/i },
   { id: "TIPIKOR", icon: "⚖️", label: "Tipikor", shortLabel: "Tindak Pidana Korupsi", desc: "Tindak Pidana Korupsi (Tipikor)", color: "#b45309", matchRegex: /korupsi|suap|gratifikasi/i },
   { id: "JUDI", icon: "🎲", label: "Judi", shortLabel: "Perjudian", desc: "Tindak Pidana Perjudian", color: "#b91c1c", matchRegex: /judi/i },
   { id: "PEMBUNUHAN", icon: "⚠️", label: "Pembunuhan", shortLabel: "Pembunuhan", desc: "Tindak Pidana Pembunuhan", color: "#991b1b", matchRegex: /pembunuhan/i }

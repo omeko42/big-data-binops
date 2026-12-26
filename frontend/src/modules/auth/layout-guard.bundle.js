@@ -1103,149 +1103,8 @@ function initCasExpensivePcHpStandards() {
       ".p-toast .p-toast-message {",
       "  pointer-events: auto !important; border-radius: 16px !important; backdrop-filter: blur(18px) saturate(160%) !important; -webkit-backdrop-filter: blur(18px) saturate(160%) !important; box-shadow: 0 24px 64px rgba(0,0,0,0.48), 0 0 0 1px rgba(202, 138, 4, 0.3) !important; animation: casCenterAlertPop 0.22s cubic-bezier(0.22,1,0.36,1) both !important;",
       "}",
-      "/* === UNIFIED PAGINATION FORMAT & THEME ACROSS ALL CMS MENUS & MODAL POP-UPS === */",
-      ".p-paginator, .cas-unified-paginator, .p-dialog .p-paginator, .p-dialog .cas-unified-paginator {",
-      "  width: 100% !important;",
-      "  margin: 0 !important;",
-      "  box-sizing: border-box !important;",
-      "  background: var(--cas-card-bg, #ffffff) !important;",
-      "  border: 1px solid var(--cas-border, #e2e8f0) !important;",
-      "  border-radius: 12px !important;",
-      "  padding: 0.65rem 1rem !important;",
-      "  display: flex !important;",
-      "  align-items: center !important;",
-      "  justify-content: space-between !important;",
-      "  flex-wrap: wrap !important;",
-      "  gap: 0.55rem !important;",
-      "  color: var(--cas-text-secondary, #334155) !important;",
-      "  font-size: 12px !important;",
-      "  font-weight: 600 !important;",
-      "  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03) !important;",
-      "}",
-      ".p-paginator, .p-dialog .p-paginator {",
-      "  justify-content: space-between !important;",
-      "}",
-      ".p-paginator .p-paginator-current, .p-dialog .p-paginator .p-paginator-current, .cas-unified-paginator > .cas-paginator-info:first-child {",
-      "  margin-right: auto !important;",
-      "}",
-      ".p-paginator > .p-paginator-first:first-child, .p-dialog .p-paginator > .p-paginator-first:first-child {",
-      "  margin-left: auto !important;",
-      "}",
-      ".p-paginator .p-paginator-rpp-options, .p-paginator .p-dropdown, .p-dialog .p-paginator .p-paginator-rpp-options, .p-dialog .p-paginator .p-dropdown, .cas-unified-paginator > .cas-paginator-rpp, .cas-unified-paginator > select:last-child {",
-      "  margin-left: auto !important;",
-      "}",
-      "@media (min-width: 769px) {",
-      "  .p-datatable .p-datatable-wrapper > table, .p-datatable .p-datatable-table, .cms-card table {",
-      "    width: 100% !important;",
-      "    min-width: 100% !important;",
-      "  }",
-      "}",
-      ".p-datatable .p-paginator-bottom, .p-treetable .p-paginator-bottom, .p-dialog .p-datatable .p-paginator-bottom {",
-      "  width: 100% !important;",
-      "  margin: 0 !important;",
-      "  border-top: 1px solid var(--cas-border, #e2e8f0) !important;",
-      "  border-left: none !important; border-right: none !important; border-bottom: none !important;",
-      "  border-radius: 0 0 12px 12px !important;",
-      "}",
-      ".cas-unified-paginator.cas-unified-paginator--compact {",
-      "  padding: 0.35rem 0.5rem !important;",
-      "  margin-top: 0.4rem !important;",
-      "  border-radius: 8px !important;",
-      "  gap: 0.35rem !important;",
-      "  font-size: 11px !important;",
-      "}",
-      ".cas-unified-paginator.cas-unified-paginator--compact .cas-paginator-info {",
-      "  font-size: 11px !important;",
-      "  padding: 0 !important;",
-      "}",
-      ".cas-unified-paginator.cas-unified-paginator--compact .cas-page-btn, .p-dialog .cas-unified-paginator.cas-unified-paginator--compact .cas-page-btn {",
-      "  height: 26px !important;",
-      "  min-width: 26px !important;",
-      "  font-size: 11px !important;",
-      "  border-radius: 6px !important;",
-      "  padding: 0 6px !important;",
-      "  margin: 0 1px !important;",
-      "}",
-      ".p-paginator .p-paginator-current, .cas-unified-paginator .cas-paginator-info, .p-dialog .p-paginator .p-paginator-current, .p-dialog .cas-unified-paginator .cas-paginator-info {",
-      "  font-size: 12px !important;",
-      "  font-weight: 600 !important;",
-      "  color: var(--cas-text-muted, #64748b) !important;",
-      "  background: transparent !important;",
-      "  border: none !important;",
-      "  height: auto !important;",
-      "  line-height: 1.4 !important;",
-      "  padding: 0 0.25rem !important;",
-      "}",
-      ".p-paginator .p-paginator-pages, .cas-unified-paginator .cas-paginator-controls, .p-dialog .p-paginator .p-paginator-pages, .p-dialog .cas-unified-paginator .cas-paginator-controls {",
-      "  display: inline-flex !important;",
-      "  align-items: center !important;",
-      "  gap: 5px !important;",
-      "  flex-wrap: wrap !important;",
-      "}",
-      ".p-paginator .p-paginator-page, .p-paginator .p-paginator-first, .p-paginator .p-paginator-prev, .p-paginator .p-paginator-next, .p-paginator .p-paginator-last, .cas-page-btn, .cas-unified-paginator .cas-page-btn, .p-dialog .p-paginator .p-paginator-page, .p-dialog .p-paginator .p-paginator-first, .p-dialog .p-paginator .p-paginator-prev, .p-dialog .p-paginator .p-paginator-next, .p-dialog .p-paginator .p-paginator-last, .p-dialog .cas-page-btn, .p-dialog .cas-unified-paginator .cas-page-btn {",
-      "  height: 32px !important;",
-      "  min-width: 32px !important;",
-      "  padding: 0 10px !important;",
-      "  margin: 0 2px !important;",
-      "  border-radius: 8px !important;",
-      "  font-size: 12px !important;",
-      "  font-weight: 600 !important;",
-      "  line-height: 1 !important;",
-      "  background: #ffffff !important;",
-      "  border: 1px solid #e2e8f0 !important;",
-      "  color: #334155 !important;",
-      "  display: inline-flex !important;",
-      "  align-items: center !important;",
-      "  justify-content: center !important;",
-      "  gap: 4px !important;",
-      "  cursor: pointer !important;",
-      "  transition: all 0.15s ease !important;",
-      "  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;",
-      "  text-decoration: none !important;",
-      "}",
-      "html[data-theme=\"dark\"] .p-paginator .p-paginator-page:not(.p-highlight):not([aria-current=\"page\"]), html.dark .p-paginator .p-paginator-page:not(.p-highlight):not([aria-current=\"page\"]), html[data-theme=\"dark\"] .p-paginator .p-paginator-first, html[data-theme=\"dark\"] .p-paginator .p-paginator-prev, html[data-theme=\"dark\"] .p-paginator .p-paginator-next, html[data-theme=\"dark\"] .p-paginator .p-paginator-last, html[data-theme=\"dark\"] .cas-page-btn:not(.is-active):not([aria-current=\"page\"]), html.dark .cas-page-btn:not(.is-active):not([aria-current=\"page\"]), html[data-theme=\"dark\"] .cas-unified-paginator .cas-page-btn:not(.is-active):not([aria-current=\"page\"]), html.dark .cas-unified-paginator .cas-page-btn:not(.is-active):not([aria-current=\"page\"]), html[data-theme=\"dark\"] .p-dialog .p-paginator .p-paginator-page:not(.p-highlight):not([aria-current=\"page\"]), html[data-theme=\"dark\"] .p-dialog .cas-page-btn:not(.is-active):not([aria-current=\"page\"]), html[data-theme=\"dark\"] .p-dialog .cas-unified-paginator .cas-page-btn:not(.is-active):not([aria-current=\"page\"]) {",
-      "  background: #181a20 !important;",
-      "  border: 1px solid rgba(148, 163, 184, 0.28) !important;",
-      "  color: #e2e8f0 !important;",
-      "}",
-      ".p-paginator .p-paginator-page:not(.p-highlight):not([aria-current=\"page\"]):not(:disabled):hover, .p-paginator .p-paginator-first:not(:disabled):hover, .p-paginator .p-paginator-prev:not(:disabled):hover, .p-paginator .p-paginator-next:not(:disabled):hover, .p-paginator .p-paginator-last:not(:disabled):hover, .cas-page-btn:not(.is-active):not([aria-current=\"page\"]):not(:disabled):hover, .cas-unified-paginator .cas-page-btn:not(.is-active):not([aria-current=\"page\"]):not(:disabled):hover {",
-      "  background: #f1f5f9 !important;",
-      "  border-color: #cbd5e1 !important;",
-      "  color: #0f172a !important;",
-      "}",
-      "html[data-theme=\"dark\"] .p-paginator .p-paginator-page:not(.p-highlight):not([aria-current=\"page\"]):not(:disabled):hover, html[data-theme=\"dark\"] .cas-page-btn:not(.is-active):not([aria-current=\"page\"]):not(:disabled):hover, html[data-theme=\"dark\"] .cas-unified-paginator .cas-page-btn:not(.is-active):not([aria-current=\"page\"]):not(:disabled):hover {",
-      "  background: #191b20 !important;",
-      "  border-color: #475569 !important;",
-      "  color: #f8fafc !important;",
-      "}",
-      ".p-paginator .p-paginator-pages .p-paginator-page.p-highlight, .p-paginator .p-paginator-page.p-highlight, .p-paginator .p-paginator-page[aria-current=\"page\"], .cas-page-btn.is-active, .cas-page-btn[aria-current=\"page\"], .cas-unified-paginator .cas-page-btn.is-active, .cas-unified-paginator .cas-page-btn[aria-current=\"page\"], .p-dialog .p-paginator .p-paginator-pages .p-paginator-page.p-highlight, .p-dialog .p-paginator .p-paginator-page[aria-current=\"page\"], .p-dialog .cas-page-btn.is-active, .p-dialog .cas-page-btn[aria-current=\"page\"], .p-dialog .cas-unified-paginator .cas-page-btn.is-active, .p-dialog .cas-unified-paginator .cas-page-btn[aria-current=\"page\"] {",
-      "  background: #dc2626 !important;",
-      "  border: 1px solid #b91c1c !important;",
-      "  color: #ffffff !important;",
-      "  font-weight: 700 !important;",
-      "  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.28) !important;",
-      "}",
-      "html[data-theme=\"dark\"] .p-paginator .p-paginator-pages .p-paginator-page.p-highlight, html.dark .p-paginator .p-paginator-pages .p-paginator-page.p-highlight, html[data-theme=\"dark\"] .p-paginator .p-paginator-page[aria-current=\"page\"], html.dark .p-paginator .p-paginator-page[aria-current=\"page\"], html[data-theme=\"dark\"] .cas-page-btn.is-active, html.dark .cas-page-btn.is-active, html[data-theme=\"dark\"] .cas-page-btn[aria-current=\"page\"], html.dark .cas-page-btn[aria-current=\"page\"], html[data-theme=\"dark\"] .cas-unified-paginator .cas-page-btn.is-active, html.dark .cas-unified-paginator .cas-page-btn.is-active, html[data-theme=\"dark\"] .cas-unified-paginator .cas-page-btn[aria-current=\"page\"], html.dark .cas-unified-paginator .cas-page-btn[aria-current=\"page\"], html[data-theme=\"dark\"] .p-dialog .p-paginator .p-paginator-pages .p-paginator-page.p-highlight, html[data-theme=\"dark\"] .p-dialog .p-paginator .p-paginator-page[aria-current=\"page\"], html[data-theme=\"dark\"] .p-dialog .cas-page-btn.is-active, html[data-theme=\"dark\"] .p-dialog .cas-page-btn[aria-current=\"page\"], html[data-theme=\"dark\"] .p-dialog .cas-unified-paginator .cas-page-btn.is-active, html[data-theme=\"dark\"] .p-dialog .cas-unified-paginator .cas-page-btn[aria-current=\"page\"] {",
-      "  background: #dc2626 !important;",
-      "  border: 1px solid #b91c1c !important;",
-      "  color: #ffffff !important;",
-      "  font-weight: 700 !important;",
-      "  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.38) !important;",
-      "}",
-      ".p-paginator .p-paginator-first:disabled, .p-paginator .p-paginator-prev:disabled, .p-paginator .p-paginator-next:disabled, .p-paginator .p-paginator-last:disabled, .p-paginator .p-disabled, .cas-page-btn:disabled, .cas-unified-paginator .cas-page-btn:disabled {",
-      "  opacity: 0.45 !important;",
-      "  cursor: not-allowed !important;",
-      "  box-shadow: none !important;",
-      "}",
-      ".p-paginator .p-dropdown, .cas-unified-paginator select {",
-      "  height: 32px !important;",
-      "  border-radius: 8px !important;",
-      "  border: 1px solid var(--cas-border-strong, #cbd5e1) !important;",
-      "  background: var(--cas-card-bg, #ffffff) !important;",
-      "  font-size: 12px !important;",
-      "  font-weight: 600 !important;",
-      "  align-items: center !important;",
-      "}"
+      "/* === WAVE 20: UNIFIED PAGINATION STYLES MOVED TO theme.modern.css (SINGLE SOURCE OF TRUTH) === */",
+      "@media (min-width: 769px) { .p-datatable .p-datatable-wrapper > table, .p-datatable .p-datatable-table, .cms-card table { width: 100% !important; min-width: 100% !important; } }"
     ].join("\n");
     document.head.appendChild(st);
   }
@@ -1257,57 +1116,113 @@ function initCasExpensivePcHpStandards() {
       if (typeof document === "undefined") return;
       var root = document.body || document.querySelector(".cms-content");
       if (!root) return;
+      var navWordRe = /^(?:[←◀«‹]\s*)?(?:Sebelumnya|Prev|Previous|Berikutnya|Selanjutnya|Next|First|Last)(?:\s*[→▶»›])?$/i;
+      var navGlyphRe = /^(?:«|‹|›|»|←|→|<<|>>|<|>)$/;
+      var navAriaRe = /\b(?:Sebelumnya|Berikutnya|Selanjutnya|Previous|Next|First\s*Page|Last\s*Page|Halaman\s*Pertama|Halaman\s*Terakhir)\b/i;
+
       var btns = root.querySelectorAll("button");
       for (var i = 0; i < btns.length; i++) {
         var b = btns[i];
         var txt = (b.textContent || "").trim();
         var ariaLbl = ((b.getAttribute("aria-label") || "") + " " + (b.getAttribute("title") || "")).trim();
-        var isNavTrigger = /^(?:[←◀«‹]\s*)?(?:Sebelumnya|Prev|Previous)$/i.test(txt) || /^(?:Berikutnya|Selanjutnya|Next)(?:\s*[→▶»›])?$/i.test(txt) || /^(?:«|‹|›|»|←|→)$/.test(txt) || /\b(?:Sebelumnya|Berikutnya|Selanjutnya|Previous|Next|First\s*Page|Last\s*Page|Halaman\s*Pertama|Halaman\s*Terakhir)\b/i.test(ariaLbl);
-        if (isNavTrigger) {
-          var parent = b.parentElement;
-          var bar = parent && parent.parentElement ? parent.parentElement : parent;
-          if (bar && !bar.classList.contains("cas-unified-paginator") && !bar.closest(".p-paginator")) {
-            var barText = (bar.textContent || "");
-            if (/Menampilkan|Halaman|Hal\s*\d|Total|baris|data|personil|postingan|satker|\bLP\b/i.test(barText)) {
-              bar.classList.add("cas-unified-paginator");
-            }
+        var isNavTrigger = navWordRe.test(txt) || navGlyphRe.test(txt) || navAriaRe.test(ariaLbl);
+        if (!isNavTrigger) continue;
+        var parent = b.parentElement;
+        var inPrimePag = !!(b.closest && b.closest(".p-paginator"));
+        var bar = inPrimePag ? b.closest(".p-paginator") : (parent && parent.parentElement ? parent.parentElement : parent);
+        if (!inPrimePag && bar && !bar.classList.contains("cas-unified-paginator") && !bar.classList.contains("p-paginator") && !bar.closest(".p-paginator") && !bar.classList.contains("p-datatable") && !bar.classList.contains("p-treetable") && !bar.classList.contains("cms-card") && !bar.classList.contains("p-dialog") && !bar.classList.contains("p-tabview") && !(bar.querySelector && bar.querySelector("table, .p-paginator, .p-datatable-header"))) {
+          var barText = (bar.textContent || "");
+          if (/Menampilkan|Halaman|Hal\s*\d|Total|baris|data|personil|postingan|satker|\bLP\b/i.test(barText)) {
+            bar.classList.add("cas-unified-paginator");
           }
-          if (parent && (parent.classList.contains("cas-paginator-controls") || (bar && bar.classList.contains("cas-unified-paginator")) || /^(?:[←◀«‹]\s*)?(?:Sebelumnya|Prev|Previous)$/i.test(txt) || /^(?:Berikutnya|Selanjutnya|Next)(?:\s*[→▶»›])?$/i.test(txt))) {
-            var sibs = parent.querySelectorAll("button");
-            for (var j = 0; j < sibs.length; j++) {
-              var sb = sibs[j];
-              var sTxt = (sb.textContent || "").trim();
-              var sAria = ((sb.getAttribute("aria-label") || "") + " " + (sb.getAttribute("title") || "")).trim();
-              if (/^\d+$/.test(sTxt) || /^(?:[←◀«‹]\s*)?(?:Sebelumnya|Prev|Previous|Berikutnya|Selanjutnya|Next|First|Last|«|»|‹|›|←|→)(?:\s*[→▶»›])?$/i.test(sTxt) || /\b(?:Sebelumnya|Berikutnya|Selanjutnya|Previous|Next|First|Last|Halaman)\b/i.test(sAria)) {
-                if (!sb.classList.contains("cas-page-btn")) sb.classList.add("cas-page-btn");
-                var bg = String(sb.style.background || sb.style.backgroundColor || "").toLowerCase();
-                var hasActClass = sb.classList.contains("is-active") || sb.classList.contains("active") || sb.classList.contains("p-highlight") || sb.getAttribute("aria-pressed") === "true";
-                var isAct = sb.getAttribute("aria-current") === "page" || hasActClass || bg.indexOf("#dc2626") !== -1 || bg.indexOf("220, 38, 38") !== -1 || bg.indexOf("#ef4444") !== -1 || bg.indexOf("239, 68, 68") !== -1 || bg.indexOf("#b91c1c") !== -1 || bg.indexOf("37, 99, 235") !== -1 || bg.indexOf("#191b20") !== -1 || bg.indexOf("30, 41, 59") !== -1 || bg.indexOf("#b45309") !== -1;
-                if (isAct && /^\d+$/.test(sTxt)) {
-                  sb.classList.add("is-active");
-                  if (!sb.getAttribute("aria-current")) sb.setAttribute("aria-current", "page");
-                } else if (/^\d+$/.test(sTxt) && !bg && !hasActClass && sb.getAttribute("aria-current") !== "page") {
-                  sb.classList.remove("is-active");
-                }
+        }
+        if (parent && (parent.classList.contains("cas-paginator-controls") || (bar && (bar.classList.contains("cas-unified-paginator") || bar.classList.contains("p-paginator"))) || navWordRe.test(txt))) {
+          var sibs = parent.querySelectorAll("button");
+          for (var j = 0; j < sibs.length; j++) {
+            var sb = sibs[j];
+            var sTxt = (sb.textContent || "").trim();
+            var sAria = ((sb.getAttribute("aria-label") || "") + " " + (sb.getAttribute("title") || "")).trim();
+            var isNum = /^\d+$/.test(sTxt);
+            var isGlyph = navGlyphRe.test(sTxt);
+            var isWord = navWordRe.test(sTxt);
+            var isIconNav = sb.classList.contains("p-paginator-first") || sb.classList.contains("p-paginator-prev") || sb.classList.contains("p-paginator-next") || sb.classList.contains("p-paginator-last") || navAriaRe.test(sAria);
+            if (isNum || isGlyph || isWord || isIconNav) {
+              if (!sb.classList.contains("cas-page-btn") && !sb.classList.contains("p-paginator-element")) sb.classList.add("cas-page-btn");
+              if (isNum) {
+                sb.classList.add("cas-page-num");
+                sb.classList.remove("cas-page-nav");
+              } else if (isGlyph || isIconNav) {
+                sb.classList.add("cas-page-nav");
+              }
+              if (isWord) {
+                sb.classList.add("cas-page-word");
+              }
+              var bg = String(sb.style.background || sb.style.backgroundColor || "").toLowerCase();
+              var hasActClass = sb.classList.contains("is-active") || sb.classList.contains("active") || sb.classList.contains("p-highlight") || sb.getAttribute("aria-pressed") === "true";
+              var isAct = sb.getAttribute("aria-current") === "page" || hasActClass || bg.indexOf("#dc2626") !== -1 || bg.indexOf("220, 38, 38") !== -1 || bg.indexOf("#ef4444") !== -1 || bg.indexOf("239, 68, 68") !== -1 || bg.indexOf("#b91c1c") !== -1 || bg.indexOf("185, 28, 28") !== -1 || bg.indexOf("37, 99, 235") !== -1 || bg.indexOf("#191b20") !== -1 || bg.indexOf("30, 41, 59") !== -1 || bg.indexOf("#b45309") !== -1;
+              if (isAct && isNum) {
+                sb.classList.add("is-active");
+                if (!sb.getAttribute("aria-current")) sb.setAttribute("aria-current", "page");
+              } else if (isNum && !bg && !hasActClass && sb.getAttribute("aria-current") !== "page") {
+                sb.classList.remove("is-active");
+              }
+              // Sync active state when React toggles inline styles on reused button nodes
+              if (isNum && !isAct && (bg.indexOf("255, 255, 255") !== -1 || bg.indexOf("#fff") !== -1 || bg.indexOf("248, 250, 252") !== -1 || bg === "transparent")) {
+                sb.classList.remove("is-active");
+                if (sb.getAttribute("aria-current") === "page") sb.removeAttribute("aria-current");
+              }
+              // Strip stale hardcoded inline chrome whenever present so Wave 20 Light/Dark tokens win cleanly
+              if (sb.style.background || sb.style.backgroundColor || sb.style.color || sb.style.border || sb.style.borderColor || sb.style.opacity) {
+                sb.style.removeProperty("background");
+                sb.style.removeProperty("background-color");
+                sb.style.removeProperty("border");
+                sb.style.removeProperty("border-color");
+                sb.style.removeProperty("color");
+                sb.style.removeProperty("box-shadow");
+                sb.style.removeProperty("opacity");
               }
             }
           }
         }
       }
-      var dtPags = root.querySelectorAll(".p-datatable > .p-paginator-bottom");
-      for (var k = 0; k < dtPags.length; k++) {
-        var dp = dtPags[k];
-        var dtEl = dp.parentElement;
-        if (dtEl) {
-          var dtCs = window.getComputedStyle(dtEl);
-          var pl = parseFloat(dtCs.paddingLeft) || 0;
-          var pr = parseFloat(dtCs.paddingRight) || 0;
-          var pb = parseFloat(dtCs.paddingBottom) || 0;
-          if (pl > 0 || pr > 0) {
-            dp.style.setProperty("margin-left", "-" + pl + "px", "important");
-            dp.style.setProperty("margin-right", "-" + pr + "px", "important");
-            dp.style.setProperty("margin-bottom", "-" + pb + "px", "important");
-            dp.style.setProperty("width", "calc(100% + " + (pl + pr) + "px)", "important");
+
+      // Normalize all paginator containers (.p-paginator & .cas-unified-paginator) cleanly without moving React nodes
+      var bars = root.querySelectorAll(".p-paginator, .cas-unified-paginator");
+      for (var k = 0; k < bars.length; k++) {
+        var el = bars[k];
+        if (el.classList.contains("p-datatable") || el.classList.contains("p-treetable") || (el.querySelector && el.querySelector("table, .p-datatable-header"))) {
+          el.classList.remove("cas-unified-paginator", "cas-pag-v20", "cas-pag-embedded");
+          continue;
+        }
+        if (!el.classList.contains("cas-pag-v20")) el.classList.add("cas-pag-v20");
+        var isEmbedded = !!(el.closest(".p-datatable, .p-treetable, .p-dialog, .cms-card") && !el.classList.contains("cms-card"));
+        el.classList.toggle("cas-pag-embedded", isEmbedded);
+        if (el.dataset.casPagBarClean !== "1") {
+          el.style.removeProperty("background");
+          el.style.removeProperty("background-color");
+          el.style.removeProperty("margin-left");
+          el.style.removeProperty("margin-right");
+          el.style.removeProperty("margin-bottom");
+          el.style.removeProperty("width");
+          el.dataset.casPagBarClean = "1";
+        }
+        // Tag direct children into 3 consistent layout slots (info / controls / rpp)
+        var kids = el.children;
+        for (var c = 0; c < kids.length; c++) {
+          var ch = kids[c];
+          if (ch.classList.contains("p-paginator-current") || (ch.classList.contains("cas-paginator-info") && c === 0)) {
+            ch.setAttribute("data-cas-pag-slot", "info");
+            ch.style.removeProperty("color");
+          } else if (ch.classList.contains("p-paginator-rpp-options") || ch.classList.contains("p-dropdown") || ch.classList.contains("cas-paginator-rpp") || ch.tagName === "SELECT" || (ch.querySelector && ch.querySelector("select, .p-paginator-rpp-options, .p-dropdown") && !ch.querySelector(".p-paginator-pages, .cas-page-btn"))) {
+            ch.setAttribute("data-cas-pag-slot", "rpp");
+            ch.style.removeProperty("color");
+          } else if (ch.classList.contains("cas-paginator-controls") || ch.classList.contains("p-paginator-pages-wrap") || (ch.querySelector && ch.querySelector(".p-paginator-pages, .cas-page-btn, .p-paginator-first"))) {
+            ch.setAttribute("data-cas-pag-slot", "controls");
+          } else if (c === 0 && /Menampilkan|Total|Halaman|Hal\s*\d/i.test(ch.textContent || "")) {
+            ch.setAttribute("data-cas-pag-slot", "info");
+            ch.style.removeProperty("color");
+          } else if (c === kids.length - 1 && ch.classList.contains("cas-paginator-info")) {
+            ch.setAttribute("data-cas-pag-slot", "rpp");
           }
         }
       }
@@ -1321,6 +1236,14 @@ function initCasExpensivePcHpStandards() {
         }
       });
       try { pagObs.observe(document.body, { childList: true, subtree: true }); } catch(_e) {}
+    }
+    if (document.addEventListener) {
+      document.addEventListener("click", function(ev) {
+        var t = ev && ev.target;
+        if (t && t.closest && t.closest(".p-paginator, .cas-unified-paginator")) {
+          setTimeout(function() { if (!pagRaf) { pagRaf = true; requestAnimationFrame(normalizeCmsPaginators); } }, 40);
+        }
+      }, true);
     }
   }
   if (typeof window !== "undefined" && !window.__casTileHarmonyGuard) {
@@ -6440,7 +6363,7 @@ function CasInsightFullPage({user:curUser}){
         {label:"Total Postingan Aktif",val:totPosts.toLocaleString("id-ID"),sub:`${totJukrah} Jukrah Kedinasan`,color:"#ca8a04"},
         {label:"Total Apresiasi Diterima",val:totReactions.toLocaleString("id-ID"),sub:"Reaksi Personil",color:"#059669"},
         {label:"Diskusi & Komentar",val:totComments.toLocaleString("id-ID"),sub:`${totReposts} Kali Diteruskan`,color:"#d97706"},
-        {label:"Estimasi Tayangan & Baca",val:totReads.toLocaleString("id-ID"),sub:`Engagement ${d.engagement_rate||0}%`,color:"#db2777"},
+        {label:"Estimasi Tayangan & Baca",val:totReads.toLocaleString("id-ID"),sub:`Engagement ${d.engagement_rate||0}%`,color:"#b45309"},
         {label:"Jejaring Koneksi Aktif",val:totConns.toLocaleString("id-ID"),sub:`${d.followers_count||totConns} Pengikut Jejaring`,color:"#b91c1c"}
       ].map((k,i)=>(0,a.jsxs)("div",{key:i,style:{padding:"1rem 1.15rem",borderRadius:14,background:"var(--cas-card-bg)",border:"1px solid var(--cas-border)",minWidth:0,overflow:"hidden"},children:[
         (0,a.jsx)("div",{style:{fontSize:"0.73rem",color:"var(--cas-text-muted)",fontWeight:700},children:k.label}),

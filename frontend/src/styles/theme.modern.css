@@ -15732,3 +15732,723 @@ body,
     height: 135px;
   }
 }
+
+
+/* === WAVE 20: EXECUTIVE PRECISION PAGINATOR & SYSTEM-WIDE UI/UX UNIFICATION === */
+
+/* 1. Native Browser Color Scheme (Kills Blinding White OS <select>/Datepickers/Scrollbars in Dark Mode) */
+:root[data-theme="dark"],
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+:root:not([data-theme="dark"]) {
+  color-scheme: light;
+}
+
+/* 2. Global Accessible Reserse Crimson Focus-Visible Ring (Keyboard Nav Without Click Clutter) */
+.cms-layout :is(button, a, input, select, textarea, [tabindex="0"], .p-dropdown, .p-multiselect, .p-paginator-element, .cas-page-btn, .p-tabview-nav-link):focus-visible,
+.p-dialog :is(button, a, input, select, textarea, [tabindex="0"], .p-dropdown, .p-paginator-element, .cas-page-btn):focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 2px var(--cas-bg-surface, #ffffff), 0 0 0 4px rgba(185, 28, 28, 0.5) !important;
+}
+:root[data-theme="dark"] .cms-layout :is(button, a, input, select, textarea, [tabindex="0"], .p-dropdown, .p-multiselect, .p-paginator-element, .cas-page-btn, .p-tabview-nav-link):focus-visible,
+:root[data-theme="dark"] .p-dialog :is(button, a, input, select, textarea, [tabindex="0"], .p-dropdown, .p-paginator-element, .cas-page-btn):focus-visible {
+  box-shadow: 0 0 0 2px #121316, 0 0 0 4px rgba(239, 68, 68, 0.55) !important;
+}
+
+/* 3. UNIFIED EXECUTIVE PAGINATION BAR (All 28+ Modules, PrimeReact, Custom Tables & Modals) */
+.p-paginator,
+.cas-unified-paginator,
+.p-dialog .p-paginator,
+.p-dialog .cas-unified-paginator {
+  width: 100% !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 0.55rem 0.75rem !important;
+  padding: 0.7rem 1rem !important;
+  background: var(--cas-bg-surface, #ffffff) !important;
+  color: var(--cas-text-secondary, #3f3f46) !important;
+  border: 1px solid var(--cas-border-card, #e4e4e7) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* Flush hairline mode when inside a card, DataTable, TreeTable, or Dialog (Zero Double-Box Soup!) */
+.p-datatable .p-paginator-bottom,
+.p-treetable .p-paginator-bottom,
+.p-dialog .p-datatable .p-paginator-bottom,
+.cms-card > .p-paginator,
+.cms-card > .cas-unified-paginator,
+.p-paginator.cas-pag-embedded,
+.cas-unified-paginator.cas-pag-embedded {
+  border-left: none !important;
+  border-right: none !important;
+  border-bottom: none !important;
+  border-top: 1px solid var(--cas-border-card, #e4e4e7) !important;
+  border-radius: 0 0 10px 10px !important;
+  background: var(--cas-bg-subtle, #fafafa) !important;
+}
+
+:root[data-theme="dark"] .p-paginator,
+:root[data-theme="dark"] .cas-unified-paginator,
+:root[data-theme="dark"] .p-dialog .p-paginator,
+:root[data-theme="dark"] .p-dialog .cas-unified-paginator {
+  background: #14161b !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+  color: #d4d4d8 !important;
+}
+
+:root[data-theme="dark"] .p-datatable .p-paginator-bottom,
+:root[data-theme="dark"] .p-treetable .p-paginator-bottom,
+:root[data-theme="dark"] .p-paginator.cas-pag-embedded,
+:root[data-theme="dark"] .cas-unified-paginator.cas-pag-embedded {
+  background: #111317 !important;
+  border-top-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* 3-Zone Canonical Order (Overrides reversed PrimeReact templates automatically!) */
+.p-paginator > .p-paginator-current,
+.p-paginator > [data-cas-pag-slot="info"],
+.cas-unified-paginator > [data-cas-pag-slot="info"],
+.cas-unified-paginator > .cas-paginator-info:first-child {
+  order: 1 !important;
+  margin-right: auto !important;
+  margin-left: 0 !important;
+  padding: 0 !important;
+  height: auto !important;
+  line-height: 1.4 !important;
+  background: transparent !important;
+  border: none !important;
+  color: var(--cas-text-muted, #52525b) !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums !important;
+  white-space: nowrap !important;
+}
+:root[data-theme="dark"] .p-paginator > .p-paginator-current,
+:root[data-theme="dark"] .p-paginator > [data-cas-pag-slot="info"],
+:root[data-theme="dark"] .cas-unified-paginator > [data-cas-pag-slot="info"],
+:root[data-theme="dark"] .cas-unified-paginator > .cas-paginator-info {
+  color: #a1a1aa !important;
+}
+.p-paginator > .p-paginator-current strong,
+.cas-unified-paginator .cas-paginator-info strong,
+[data-cas-pag-slot="info"] strong {
+  color: var(--cas-text-primary, #18181b) !important;
+  font-weight: 700 !important;
+}
+:root[data-theme="dark"] .p-paginator > .p-paginator-current strong,
+:root[data-theme="dark"] .cas-unified-paginator .cas-paginator-info strong,
+:root[data-theme="dark"] [data-cas-pag-slot="info"] strong {
+  color: #f4f4f5 !important;
+}
+
+.p-paginator > .p-paginator-first { order: 2 !important; margin-left: 0 !important; }
+.p-paginator > .p-paginator-prev { order: 3 !important; }
+.p-paginator > .p-paginator-pages,
+.p-paginator > [data-cas-pag-slot="controls"],
+.cas-unified-paginator > [data-cas-pag-slot="controls"],
+.cas-unified-paginator > .cas-paginator-controls,
+.p-paginator > .cas-paginator-controls,
+.p-paginator > .p-paginator-pages-wrap {
+  order: 4 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  flex-wrap: wrap !important;
+  margin: 0 !important;
+}
+.p-paginator > .p-paginator-next { order: 5 !important; }
+.p-paginator > .p-paginator-last { order: 6 !important; }
+
+.p-paginator > .p-paginator-rpp-options,
+.p-paginator > .p-dropdown,
+.p-paginator > [data-cas-pag-slot="rpp"],
+.cas-unified-paginator > [data-cas-pag-slot="rpp"],
+.cas-unified-paginator > .cas-paginator-rpp,
+.cas-unified-paginator > select:last-child {
+  order: 10 !important;
+  margin-left: auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.45rem !important;
+}
+
+/* Uniform Tactile 34px Pagination Buttons (Optical Centering + Crisp Reserse Crimson Active) */
+.p-paginator .p-paginator-page,
+.p-paginator .p-paginator-first,
+.p-paginator .p-paginator-prev,
+.p-paginator .p-paginator-next,
+.p-paginator .p-paginator-last,
+.cas-page-btn,
+.cas-unified-paginator .cas-page-btn,
+.p-dialog .p-paginator .p-paginator-page,
+.p-dialog .p-paginator .p-paginator-first,
+.p-dialog .p-paginator .p-paginator-prev,
+.p-dialog .p-paginator .p-paginator-next,
+.p-dialog .p-paginator .p-paginator-last,
+.p-dialog .cas-page-btn {
+  height: 34px !important;
+  min-width: 34px !important;
+  padding: 0 8px !important;
+  margin: 0 !important;
+  border-radius: 8px !important;
+  font-size: 0.8rem !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums !important;
+  line-height: 1 !important;
+  background: var(--cas-bg-surface, #ffffff) !important;
+  border: 1px solid var(--cas-border-card, #e4e4e7) !important;
+  color: var(--cas-text-secondary, #27272a) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  cursor: pointer !important;
+  user-select: none !important;
+  box-shadow: none !important;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* Optical calibration for arrow/chevron nav buttons vs word buttons */
+.cas-page-btn.cas-page-nav,
+.p-paginator .p-paginator-first,
+.p-paginator .p-paginator-prev,
+.p-paginator .p-paginator-next,
+.p-paginator .p-paginator-last {
+  width: 34px !important;
+  padding: 0 !important;
+  font-size: 0.95rem !important;
+  color: var(--cas-text-muted, #52525b) !important;
+}
+.cas-page-btn.cas-page-word {
+  width: auto !important;
+  padding: 0 12px !important;
+  font-size: 0.78rem !important;
+}
+.p-paginator .p-paginator-icon,
+.p-paginator .p-icon {
+  font-size: 0.78rem !important;
+  width: 0.82rem !important;
+  height: 0.82rem !important;
+}
+
+/* Hover States (Clear Contrast in BOTH Daylight & Obsidian Dark Mode!) */
+.p-paginator .p-paginator-page:not(.p-highlight):not([aria-current="page"]):not(:disabled):hover,
+.p-paginator .p-paginator-first:not(:disabled):hover,
+.p-paginator .p-paginator-prev:not(:disabled):hover,
+.p-paginator .p-paginator-next:not(:disabled):hover,
+.p-paginator .p-paginator-last:not(:disabled):hover,
+.cas-page-btn:not(.is-active):not([aria-current="page"]):not(:disabled):hover {
+  background: #f4f4f5 !important;
+  border-color: #d4d4d8 !important;
+  color: #09090b !important;
+  transform: translateY(-1px);
+}
+
+:root[data-theme="dark"] .p-paginator .p-paginator-page:not(.p-highlight):not([aria-current="page"]),
+:root[data-theme="dark"] .p-paginator .p-paginator-first,
+:root[data-theme="dark"] .p-paginator .p-paginator-prev,
+:root[data-theme="dark"] .p-paginator .p-paginator-next,
+:root[data-theme="dark"] .p-paginator .p-paginator-last,
+:root[data-theme="dark"] .cas-page-btn:not(.is-active):not([aria-current="page"]) {
+  background: #1a1c23 !important;
+  border-color: rgba(255, 255, 255, 0.11) !important;
+  color: #e4e4e7 !important;
+}
+
+:root[data-theme="dark"] .p-paginator .p-paginator-page:not(.p-highlight):not([aria-current="page"]):not(:disabled):hover,
+:root[data-theme="dark"] .p-paginator .p-paginator-first:not(:disabled):hover,
+:root[data-theme="dark"] .p-paginator .p-paginator-prev:not(:disabled):hover,
+:root[data-theme="dark"] .p-paginator .p-paginator-next:not(:disabled):hover,
+:root[data-theme="dark"] .p-paginator .p-paginator-last:not(:disabled):hover,
+:root[data-theme="dark"] .cas-page-btn:not(.is-active):not([aria-current="page"]):not(:disabled):hover {
+  background: #272a35 !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  color: #ffffff !important;
+  transform: translateY(-1px);
+}
+
+/* Tactile Press */
+.p-paginator .p-paginator-element:not(:disabled):active,
+.cas-page-btn:not(:disabled):active {
+  transform: scale(0.94) !important;
+}
+
+/* Active Page: Flat-Crisp Reserse Crimson (#b91c1c — Zero Cheesy Neon Glow!) */
+.p-paginator .p-paginator-pages .p-paginator-page.p-highlight,
+.p-paginator .p-paginator-page.p-highlight,
+.p-paginator .p-paginator-page[aria-current="page"],
+.cas-page-btn.is-active,
+.cas-page-btn[aria-current="page"],
+:root[data-theme="dark"] .p-paginator .p-paginator-pages .p-paginator-page.p-highlight,
+:root[data-theme="dark"] .p-paginator .p-paginator-page[aria-current="page"],
+:root[data-theme="dark"] .cas-page-btn.is-active,
+:root[data-theme="dark"] .cas-page-btn[aria-current="page"] {
+  background: #b91c1c !important;
+  border: 1px solid #991b1b !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(0, 0, 0, 0.16) !important;
+  transform: none !important;
+}
+
+/* Disabled Nav Buttons */
+.p-paginator .p-paginator-first:disabled,
+.p-paginator .p-paginator-prev:disabled,
+.p-paginator .p-paginator-next:disabled,
+.p-paginator .p-paginator-last:disabled,
+.p-paginator .p-disabled,
+.cas-page-btn:disabled {
+  opacity: 0.36 !important;
+  cursor: not-allowed !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* Compact Paginator Variant (Inline Dropdowns / Popovers) */
+.cas-unified-paginator.cas-unified-paginator--compact {
+  padding: 0.42rem 0.65rem !important;
+  gap: 0.4rem !important;
+  font-size: 0.72rem !important;
+  border-radius: 8px !important;
+}
+.cas-unified-paginator.cas-unified-paginator--compact .cas-page-btn {
+  height: 28px !important;
+  min-width: 28px !important;
+  width: auto !important;
+  padding: 0 7px !important;
+  font-size: 0.72rem !important;
+  border-radius: 6px !important;
+}
+.cas-unified-paginator.cas-unified-paginator--compact .cas-page-btn.cas-page-nav {
+  width: 28px !important;
+  padding: 0 !important;
+}
+
+/* Rows-Per-Page Unified Dropdown & Native <select> Inside Paginators (Exact 34px Match) */
+.p-paginator .p-dropdown,
+.p-paginator .p-paginator-rpp-options.p-dropdown,
+.cas-unified-paginator .p-dropdown {
+  height: 34px !important;
+  min-height: 34px !important;
+  min-width: 4.6rem !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--cas-border-card, #d4d4d8) !important;
+  background: var(--cas-bg-surface, #ffffff) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+.p-paginator .p-dropdown .p-dropdown-label {
+  padding: 0 0.55rem !important;
+  line-height: 32px !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+}
+.p-paginator .p-dropdown .p-dropdown-trigger {
+  width: 1.85rem !important;
+}
+:root[data-theme="dark"] .p-paginator .p-dropdown,
+:root[data-theme="dark"] .cas-unified-paginator .p-dropdown {
+  background: #1a1c23 !important;
+  border-color: rgba(255, 255, 255, 0.13) !important;
+  color: #f4f4f5 !important;
+}
+
+/* 4. UNIFIED NATIVE <select> ACROSS ALL 15+ MODULES (Custom Chevron + Exact 34px/38px Height + Dark Safe) */
+.cms-content select,
+.p-dialog select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  height: 38px;
+  min-height: 34px;
+  padding: 0 2rem 0 0.72rem !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--cas-border-card, #d4d4d8) !important;
+  background-color: var(--cas-bg-surface, #ffffff) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.58rem center !important;
+  background-size: 13px 13px !important;
+  color: var(--cas-text-primary, #18181b) !important;
+  font-size: 0.81rem !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.p-paginator select,
+.cas-unified-paginator select {
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 1.85rem 0 0.65rem !important;
+  font-size: 0.78rem !important;
+  font-variant-numeric: tabular-nums !important;
+}
+.cms-content select:hover:not(:disabled),
+.p-dialog select:hover:not(:disabled) {
+  border-color: #a1a1aa !important;
+}
+:root[data-theme="dark"] .cms-content select,
+:root[data-theme="dark"] .p-dialog select {
+  background-color: #1a1c23 !important;
+  border-color: rgba(255, 255, 255, 0.13) !important;
+  color: #f4f4f5 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+}
+:root[data-theme="dark"] .cms-content select option,
+:root[data-theme="dark"] .p-dialog select option {
+  background-color: #16181d;
+  color: #f4f4f5;
+}
+
+/* Mobile Responsive 2-Row Executive Paginator (<= 640px — Clean Touch Targets, Zero Ragged Overflow) */
+@media (max-width: 640px) {
+  .p-paginator,
+  .cas-unified-paginator,
+  .p-dialog .p-paginator,
+  .p-dialog .cas-unified-paginator {
+    padding: 0.72rem 0.75rem !important;
+    gap: 0.55rem 0.35rem !important;
+    justify-content: center !important;
+  }
+  .p-paginator > .p-paginator-first,
+  .p-paginator > .p-paginator-prev,
+  .p-paginator > .p-paginator-pages,
+  .p-paginator > .p-paginator-next,
+  .p-paginator > .p-paginator-last {
+    order: 1 !important;
+    margin: 0 !important;
+  }
+  .p-paginator > [data-cas-pag-slot="controls"],
+  .cas-unified-paginator > [data-cas-pag-slot="controls"],
+  .cas-unified-paginator > .cas-paginator-controls,
+  .p-paginator > .cas-paginator-controls,
+  .p-paginator > .p-paginator-pages-wrap {
+    order: 1 !important;
+    flex: 1 0 100% !important;
+    justify-content: center !important;
+    gap: 5px !important;
+  }
+  .p-paginator > .p-paginator-current,
+  .p-paginator > [data-cas-pag-slot="info"],
+  .cas-unified-paginator > [data-cas-pag-slot="info"],
+  .cas-unified-paginator > .cas-paginator-info:first-child {
+    order: 10 !important;
+    flex: 1 1 auto !important;
+    margin: 0 !important;
+    text-align: left !important;
+    font-size: 0.74rem !important;
+    white-space: normal !important;
+  }
+  .p-paginator > .p-paginator-rpp-options,
+  .p-paginator > .p-dropdown,
+  .p-paginator > [data-cas-pag-slot="rpp"],
+  .cas-unified-paginator > [data-cas-pag-slot="rpp"],
+  .cas-unified-paginator > .cas-paginator-rpp,
+  .cas-unified-paginator > select:last-child {
+    order: 11 !important;
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+  }
+  .p-paginator .p-paginator-page,
+  .p-paginator .p-paginator-first,
+  .p-paginator .p-paginator-prev,
+  .p-paginator .p-paginator-next,
+  .p-paginator .p-paginator-last,
+  .cas-page-btn {
+    height: 36px !important;
+    min-width: 36px !important;
+    font-size: 0.8rem !important;
+  }
+  .cas-page-btn.cas-page-nav,
+  .p-paginator .p-paginator-first,
+  .p-paginator .p-paginator-prev,
+  .p-paginator .p-paginator-next,
+  .p-paginator .p-paginator-last {
+    width: 36px !important;
+  }
+}
+
+/* 5. UNIFIED CUSTOM HTML TABLES (Matches PrimeReact DataTable Density & Dark Obsidian Polish) */
+.cms-card table:not(.p-datatable-table):not(.p-treetable-table):not(.kp-print-table),
+.p-dialog-content table:not(.p-datatable-table):not(.p-treetable-table):not(.kp-print-table) {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.cms-card table:not(.p-datatable-table):not(.p-treetable-table):not(.kp-print-table) thead th,
+.p-dialog-content table:not(.p-datatable-table):not(.p-treetable-table):not(.kp-print-table) thead th {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--cas-border-card, #e4e4e7);
+}
+:root[data-theme="dark"] .cms-card table:not(.p-datatable-table):not(.p-treetable-table):not(.kp-print-table),
+:root[data-theme="dark"] .p-dialog-content table:not(.p-datatable-table):not(.p-treetable-table):not(.kp-print-table) {
+  background: #121316 !important;
+  color: #e4e4e7 !important;
+}
+:root[data-theme="dark"] .cms-card table:not(.p-datatable-table):not(.p-treetable-table):not(.kp-print-table) thead th,
+:root[data-theme="dark"] .p-dialog-content table:not(.p-datatable-table):not(.p-treetable-table):not(.kp-print-table) thead th {
+  background: #17191e !important;
+  color: #a1a1aa !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+:root[data-theme="dark"] .cms-card table:not(.p-datatable-table):not(.p-treetable-table):not(.kp-print-table) tbody td,
+:root[data-theme="dark"] .p-dialog-content table:not(.p-datatable-table):not(.p-treetable-table):not(.kp-print-table) tbody td {
+  border-color: rgba(255, 255, 255, 0.06) !important;
+}
+:root[data-theme="dark"] .cms-card table:not(.p-datatable-table):not(.p-treetable-table):not(.kp-print-table) tbody tr:hover,
+:root[data-theme="dark"] .p-dialog-content table:not(.p-datatable-table):not(.p-treetable-table):not(.kp-print-table) tbody tr:hover {
+  background: rgba(255, 255, 255, 0.035) !important;
+}
+
+/* 6. DARK-MODE INLINE-STYLE LEAK ARMOR (Handles Both Hex & React Serialized rgb() Inline Styles) */
+:root[data-theme="dark"] .cms-content :is([style*="background:#fff"], [style*="background: #fff"], [style*="background: rgb(255, 255, 255)"], [style*="background-color: rgb(255, 255, 255)"]):not(.kp-print-sheet):not(.kp-print-sheet *):not(.cas-qr-box):not(.cas-qr-box *):not(.leaflet-container *),
+:root[data-theme="dark"] .p-dialog-content :is([style*="background:#fff"], [style*="background: #fff"], [style*="background: rgb(255, 255, 255)"], [style*="background-color: rgb(255, 255, 255)"]):not(.kp-print-sheet):not(.kp-print-sheet *):not(.cas-qr-box):not(.cas-qr-box *) {
+  background: #16181e !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+:root[data-theme="dark"] .cms-content :is([style*="background:#f8fafc"], [style*="background: #f8fafc"], [style*="background: rgb(248, 250, 252)"], [style*="background-color: rgb(248, 250, 252)"], [style*="background:#f1f5f9"], [style*="background: #f1f5f9"], [style*="background: rgb(241, 245, 249)"], [style*="background-color: rgb(241, 245, 249)"]):not(.kp-print-sheet *),
+:root[data-theme="dark"] .p-dialog-content :is([style*="background:#f8fafc"], [style*="background: #f8fafc"], [style*="background: rgb(248, 250, 252)"], [style*="background-color: rgb(248, 250, 252)"], [style*="background:#f1f5f9"], [style*="background: #f1f5f9"], [style*="background: rgb(241, 245, 249)"], [style*="background-color: rgb(241, 245, 249)"]):not(.kp-print-sheet *) {
+  background: #1a1d24 !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+:root[data-theme="dark"] .cms-content :is([style*="color:#0f172a"], [style*="color: #0f172a"], [style*="color: rgb(15, 23, 42)"], [style*="color:#1e293b"], [style*="color: #1e293b"], [style*="color: rgb(30, 41, 59)"]):not(.kp-print-sheet *):not([style*="254,"]):not([style*="236,"]):not([style*="220, 252"]):not([style*="255, 251"]):not([style*="239, 246"]):not([style*="240, 253"]):not([style*="219, 234"]):not([style*="fef"]):not([style*="ecfdf"]):not([style*="dcfce"]):not([style*="fffbeb"]),
+:root[data-theme="dark"] .p-dialog-content :is([style*="color:#0f172a"], [style*="color: #0f172a"], [style*="color: rgb(15, 23, 42)"], [style*="color:#1e293b"], [style*="color: #1e293b"], [style*="color: rgb(30, 41, 59)"]):not(.kp-print-sheet *):not([style*="254,"]):not([style*="236,"]):not([style*="220, 252"]):not([style*="255, 251"]):not([style*="239, 246"]):not([style*="240, 253"]):not([style*="219, 234"]):not([style*="fef"]):not([style*="ecfdf"]):not([style*="dcfce"]):not([style*="fffbeb"]) {
+  color: #f4f4f5 !important;
+}
+
+:root[data-theme="dark"] .cms-content :is([style*="color:#334155"], [style*="color: #334155"], [style*="color: rgb(51, 65, 85)"]):not(.kp-print-sheet *):not([style*="254,"]):not([style*="236,"]):not([style*="220, 252"]):not([style*="255, 251"]):not([style*="239, 246"]):not([style*="240, 253"]):not([style*="219, 234"]):not([style*="fef"]):not([style*="ecfdf"]):not([style*="dcfce"]):not([style*="fffbeb"]),
+:root[data-theme="dark"] .p-dialog-content :is([style*="color:#334155"], [style*="color: #334155"], [style*="color: rgb(51, 65, 85)"]):not(.kp-print-sheet *):not([style*="254,"]):not([style*="236,"]):not([style*="220, 252"]):not([style*="255, 251"]):not([style*="239, 246"]):not([style*="240, 253"]):not([style*="219, 234"]):not([style*="fef"]):not([style*="ecfdf"]):not([style*="dcfce"]):not([style*="fffbeb"]) {
+  color: #d4d4d8 !important;
+}
+
+/* 7. DIALOG BACKDROP, TABVIEW ACTIVE RESERSE LINE & CONSISTENT DIALOG FOOTER BUTTONS */
+.p-dialog-mask.p-component-overlay {
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+.p-dialog .p-dialog-footer .p-button {
+  height: 36px !important;
+  min-height: 36px !important;
+  border-radius: 8px !important;
+  font-size: 0.81rem !important;
+  font-weight: 700 !important;
+}
+.p-tabview .p-tabview-nav li.p-highlight .p-tabview-nav-link {
+  border-color: #b91c1c !important;
+  color: #b91c1c !important;
+}
+:root[data-theme="dark"] .p-tabview .p-tabview-nav li.p-highlight .p-tabview-nav-link {
+  border-color: #ef4444 !important;
+  color: #f87171 !important;
+}
+
+
+/* === WAVE 20B: QA VISUAL FIXES (DARK SELECT NO-REPEAT, MOBILE 1-ROW PAGINATOR, DASHBOARD DARK CONTRAST, BROADCASTER SELECT) === */
+
+/* FIX #2: Dark Mode Native <select> Single Crisp Chevron (Explicit no-repeat overrides .p-inputtext shorthand!) */
+:root[data-theme="dark"] .cms-content select,
+[data-theme="dark"] .cms-content select,
+:root[data-theme="dark"] .p-dialog select,
+[data-theme="dark"] .p-dialog select,
+:root[data-theme="dark"] select.p-inputtext,
+[data-theme="dark"] select.p-inputtext {
+  background-color: #1a1c23 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.58rem center !important;
+  background-size: 13px 13px !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #f4f4f5 !important;
+}
+
+/* FIX #6: Sharese Composer Visibilitas Select (#broadcaster-audience-select) Left Globe Icon Clearance */
+select#broadcaster-audience-select,
+.sharese-composer-tools-left select {
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 2rem 0 1.85rem !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.55rem center !important;
+  background-size: 12px 12px !important;
+}
+
+/* FIX #3: Mobile <= 640px Paginator — All 9 Nav+Page Buttons Uniform 30x34px on ONE Clean Row! */
+@media (max-width: 640px) {
+  .p-paginator,
+  .cas-unified-paginator,
+  .p-dialog .p-paginator,
+  .p-dialog .cas-unified-paginator {
+    padding: 0.65rem 0.6rem !important;
+    gap: 0.5rem 3px !important;
+    justify-content: center !important;
+  }
+  .p-paginator .p-paginator-pages {
+    gap: 3px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+  .p-paginator .p-paginator-pages .p-paginator-page,
+  .p-paginator .p-paginator-page,
+  .p-paginator .p-paginator-first,
+  .p-paginator .p-paginator-prev,
+  .p-paginator .p-paginator-next,
+  .p-paginator .p-paginator-last,
+  .cas-page-btn,
+  .cas-unified-paginator .cas-page-btn,
+  .p-dialog .p-paginator .p-paginator-pages .p-paginator-page,
+  .p-dialog .p-paginator .p-paginator-first,
+  .p-dialog .p-paginator .p-paginator-prev,
+  .p-dialog .p-paginator .p-paginator-next,
+  .p-dialog .p-paginator .p-paginator-last,
+  .p-dialog .cas-page-btn {
+    height: 34px !important;
+    min-width: 30px !important;
+    width: auto !important;
+    padding: 0 4px !important;
+    margin: 0 !important;
+    font-size: 0.78rem !important;
+    border-radius: 7px !important;
+  }
+  .p-paginator .p-paginator-first,
+  .p-paginator .p-paginator-prev,
+  .p-paginator .p-paginator-next,
+  .p-paginator .p-paginator-last,
+  .cas-page-btn.cas-page-nav {
+    width: 30px !important;
+    min-width: 30px !important;
+    padding: 0 !important;
+  }
+  .cas-page-btn.cas-page-word {
+    width: auto !important;
+    padding: 0 10px !important;
+  }
+  /* Guarantee counter + RPP drop cleanly onto Row 2 side-by-side */
+  .p-paginator > .p-paginator-current,
+  .p-paginator > [data-cas-pag-slot="info"],
+  .cas-unified-paginator > [data-cas-pag-slot="info"],
+  .cas-unified-paginator > .cas-paginator-info:first-child {
+    order: 10 !important;
+    flex: 1 1 58% !important;
+    min-width: 150px !important;
+    margin: 0 !important;
+    text-align: left !important;
+    font-size: 0.73rem !important;
+    white-space: nowrap !important;
+  }
+  .p-paginator > .p-paginator-rpp-options,
+  .p-paginator > .p-dropdown,
+  .p-paginator > [data-cas-pag-slot="rpp"],
+  .cas-unified-paginator > [data-cas-pag-slot="rpp"],
+  .cas-unified-paginator > .cas-paginator-rpp,
+  .cas-unified-paginator > select:last-child {
+    order: 11 !important;
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+  }
+}
+
+/* FIX #4: Dark Mode Full Contrast on Dashboard Intel Strip, Tabs, Refresh Button, Topbar & Mobile Dropdowns */
+:root[data-theme="dark"] .cas-intel-strip,
+[data-theme="dark"] .cas-intel-strip {
+  background: linear-gradient(90deg, rgba(185, 28, 28, 0.22) 0%, rgba(202, 138, 4, 0.14) 100%), #15171d !important;
+  border-color: rgba(220, 38, 38, 0.38) !important;
+  color: #f4f4f5 !important;
+}
+:root[data-theme="dark"] .cas-intel-strip-main,
+[data-theme="dark"] .cas-intel-strip-main {
+  color: #f4f4f5 !important;
+}
+:root[data-theme="dark"] .cas-intel-strip-btn,
+[data-theme="dark"] .cas-intel-strip-btn {
+  background: #1b1e26 !important;
+  color: #f4f4f5 !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+}
+:root[data-theme="dark"] .cas-intel-strip-btn:hover,
+[data-theme="dark"] .cas-intel-strip-btn:hover {
+  background: #252935 !important;
+  border-color: #ef4444 !important;
+  color: #ffffff !important;
+}
+:root[data-theme="dark"] .cas-dash-tabs,
+[data-theme="dark"] .cas-dash-tabs {
+  background: #15171d !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+:root[data-theme="dark"] .cas-dash-tab-btn:not(.is-active),
+[data-theme="dark"] .cas-dash-tab-btn:not(.is-active) {
+  color: #d4d4d8 !important;
+}
+:root[data-theme="dark"] .dash-refresh-btn,
+[data-theme="dark"] .dash-refresh-btn {
+  background: #181a20 !important;
+  color: #f4f4f5 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+:root[data-theme="dark"] .cms-topbar,
+[data-theme="dark"] .cms-topbar {
+  background: rgba(10, 10, 12, 0.94) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+:root[data-theme="dark"] .cms-topbar .cms-icon-btn,
+:root[data-theme="dark"] .cms-topbar .cms-hamburger,
+:root[data-theme="dark"] .cms-topbar .cms-collapse-btn,
+[data-theme="dark"] .cms-topbar .cms-icon-btn,
+[data-theme="dark"] .cms-topbar .cms-hamburger,
+[data-theme="dark"] .cms-topbar .cms-collapse-btn {
+  background: #181a20 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #e4e4e7 !important;
+}
+:root[data-theme="dark"] .p-dropdown,
+[data-theme="dark"] .p-dropdown {
+  background: #16181d !important;
+  border-color: rgba(255, 255, 255, 0.13) !important;
+  color: #f4f4f5 !important;
+}
+:root[data-theme="dark"] .p-dropdown .p-dropdown-label,
+[data-theme="dark"] .p-dropdown .p-dropdown-label {
+  color: #f4f4f5 !important;
+}
+
+
+/* === WAVE 20C: CLEAN SINGLE-ARROW NATIVE SELECT (ZERO DUPLICATE CHEVRON) === */
+.cms-content select,
+.p-dialog select,
+select.p-inputtext,
+:root[data-theme="dark"] .cms-content select,
+[data-theme="dark"] .cms-content select,
+:root[data-theme="dark"] .p-dialog select,
+[data-theme="dark"] .p-dialog select,
+:root[data-theme="dark"] select.p-inputtext,
+[data-theme="dark"] select.p-inputtext {
+  appearance: auto !important;
+  -webkit-appearance: menulist !important;
+  background-image: none !important;
+  padding: 0 0.65rem !important;
+}
+.p-paginator select,
+.cas-unified-paginator select {
+  padding: 0 0.55rem !important;
+  min-width: 3.8rem !important;
+}
+select#broadcaster-audience-select,
+.sharese-composer-tools-left select {
+  appearance: auto !important;
+  -webkit-appearance: menulist !important;
+  background-image: none !important;
+  padding: 0 0.6rem 0 1.85rem !important;
+}

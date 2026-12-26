@@ -1514,7 +1514,7 @@
                 },
                 children: [
                   jsxs("span", {
-                    className: "p-paginator-rpp-options", style: { display: "inline-flex", alignItems: "center", marginLeft: "auto" },
+                    style: { display: "inline-flex", alignItems: "center", gap: "0.42rem" },
                     children: [
                       jsx("i", { className: tab.iconClass, style: { fontSize: "0.85rem", color: isAct ? "#ffffff" : tab.color } }),
                       jsx("span", { children: tab.label })
@@ -1592,9 +1592,9 @@
                     ]
                   }),
                   jsxs("div", {
-                    className: "p-paginator-rpp-options", style: { display: "inline-flex", alignItems: "center", marginLeft: "auto" },
+                    style: { display: "inline-flex", alignItems: "center", gap: "0.45rem", marginLeft: "auto" },
                     children: [
-                      jsx("span", { style: { fontSize: "0.75rem", fontWeight: 700, color: "#64748b" }, children: "Kategori:" }),
+                      jsx("span", { style: { fontSize: "0.75rem", fontWeight: 700, color: "var(--cas-text-muted, #64748b)" }, children: "Kategori:" }),
                       jsxs("select", {
                         value: curFilter.kategori || "ALL",
                         onChange: function(ev) { updateFilter("ARSIP_HAPUS", { kategori: ev.target.value, page: 1 }); },
@@ -1661,13 +1661,13 @@
                       fontWeight: 800
                     },
                     children: [
-                      jsx("th", { style: { padding: "0.75rem 0.85rem", width: "3rem" }, children: "No" }),
-                      jsx("th", { style: { padding: "0.75rem 0.85rem" }, children: activeTab === "OPS_SATGAS" ? "Nama Operasi / Satgas & Dasar Sprin" : "Judul Kasus & Keterangan" }),
-                      jsx("th", { style: { padding: "0.75rem 0.85rem", width: "11rem" }, children: "Klasifikasi & Status" }),
-                      jsx("th", { style: { padding: "0.75rem 0.85rem", width: "12rem" }, children: "Satker & Tanggal" }),
-                      jsx("th", { style: { padding: "0.75rem 0.85rem", width: "12rem", textAlign: "center" }, children: "LP & Satker yg menangani" }),
-                      jsx("th", { style: { padding: "0.75rem 0.85rem", width: "11rem", textAlign: "center" }, children: "Lampiran Dokumentasi" }),
-                      jsx("th", { style: { padding: "0.75rem 0.85rem", width: "12.5rem", textAlign: "center" }, children: "Aksi Kelola" })
+                      jsx("th", { style: { padding: "0.7rem 0.55rem", width: "2.6rem" }, children: "No" }),
+                      jsx("th", { style: { padding: "0.7rem 0.65rem" }, children: activeTab === "OPS_SATGAS" ? "Nama Operasi / Satgas & Dasar Sprin" : "Judul Kasus & Keterangan" }),
+                      jsx("th", { style: { padding: "0.7rem 0.6rem", width: "8.8rem" }, children: "Klasifikasi & Status" }),
+                      jsx("th", { style: { padding: "0.7rem 0.6rem", width: "9.8rem" }, children: "Satker & Tanggal" }),
+                      jsx("th", { style: { padding: "0.7rem 0.55rem", width: "9.6rem", textAlign: "center" }, children: "LP & Satker yg menangani" }),
+                      jsx("th", { style: { padding: "0.7rem 0.55rem", width: "8.8rem", textAlign: "center" }, children: "Lampiran Dokumentasi" }),
+                      jsx("th", { style: { padding: "0.7rem 0.55rem", width: "10.2rem", textAlign: "center" }, children: "Aksi Kelola" })
                     ]
                   })
                 }),
@@ -1682,9 +1682,9 @@
                     return jsxs("tr", {
                       style: { borderBottom: "1px solid #e2e8f0" },
                       children: [
-                        jsx("td", { style: { padding: "0.7rem 0.85rem", fontWeight: 700, color: "#64748b" }, children: rowOffset + idx + 1 }),
+                        jsx("td", { style: { padding: "0.65rem 0.5rem", fontWeight: 700, color: "#64748b" }, children: rowOffset + idx + 1 }),
                         jsxs("td", {
-                          style: { padding: "0.7rem 0.85rem", maxWidth: "24rem" },
+                          style: { padding: "0.65rem 0.55rem", maxWidth: "21rem" },
                           children: [
                             jsxs("div", {
                               onClick: function() { openDrilldownModal(row, "LP"); },
@@ -1703,7 +1703,7 @@
                           ]
                         }),
                         jsxs("td", {
-                          style: { padding: "0.7rem 0.85rem" },
+                          style: { padding: "0.65rem 0.5rem" },
                           children: [
                             activeTab === "SUSJOL" && jsxs(Fragment, {
                               children: [
@@ -1743,16 +1743,16 @@
                           ]
                         }),
                         jsxs("td", {
-                          style: { padding: "0.7rem 0.85rem", maxWidth: "14rem" },
+                          style: { padding: "0.65rem 0.5rem", maxWidth: "10.5rem" },
                           children: [
-                            jsx("div", { title: inferSatker(row), style: { fontWeight: 700, fontSize: "0.76rem", color: "#0f172a", display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "13rem" }, children: inferSatker(row) }),
-                            jsx("div", { title: periodLabel, style: { fontSize: "0.72rem", color: "#64748b", marginTop: "0.1rem", display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "13rem" }, children: periodLabel })
+                            jsx("div", { title: inferSatker(row), style: { fontWeight: 700, fontSize: "0.76rem", color: "#0f172a", display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "9.8rem" }, children: inferSatker(row) }),
+                            jsx("div", { title: periodLabel, style: { fontSize: "0.72rem", color: "#64748b", marginTop: "0.1rem", display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "9.8rem" }, children: periodLabel })
                           ]
                         }),
-                        jsx("td", { style: { padding: "0.7rem 0.85rem", textAlign: "center" }, children: renderClickableLpAndSatkerCell(row) }),
-                        jsx("td", { style: { padding: "0.7rem 0.85rem", textAlign: "center" }, children: renderSeparatedLampiranBadges(row) }),
+                        jsx("td", { style: { padding: "0.65rem 0.45rem", textAlign: "center" }, children: renderClickableLpAndSatkerCell(row) }),
+                        jsx("td", { style: { padding: "0.65rem 0.45rem", textAlign: "center" }, children: renderSeparatedLampiranBadges(row) }),
                         jsxs("td", {
-                          style: { padding: "0.7rem 0.85rem", textAlign: "center" },
+                          style: { padding: "0.65rem 0.45rem", textAlign: "center" },
                           children: [
                             activeTab === "ARSIP_HAPUS" ? jsxs("div", {
                               style: { display: "inline-flex", gap: "0.3rem", flexWrap: "wrap", justifyContent: "center" },
@@ -2195,7 +2195,7 @@
                             style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.6rem", flexWrap: "wrap" },
                             children: [
                               jsxs("div", {
-                                className: "p-paginator-rpp-options", style: { display: "inline-flex", alignItems: "center", marginLeft: "auto" },
+                                style: { display: "inline-flex", alignItems: "center", gap: "0.45rem" },
                                 children: [
                                   jsx("i", { className: "pi pi-file-pdf", style: { color: "#b45309", fontSize: "0.86rem" } }),
                                   jsx("span", { style: { fontWeight: 800, fontSize: "0.83rem", color: "#1e293b" }, children: "3A. Surat Perintah (Sprin)" }),
@@ -2392,7 +2392,7 @@
                             style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.6rem", flexWrap: "wrap" },
                             children: [
                               jsxs("div", {
-                                className: "p-paginator-rpp-options", style: { display: "inline-flex", alignItems: "center", marginLeft: "auto" },
+                                style: { display: "inline-flex", alignItems: "center", gap: "0.45rem" },
                                 children: [
                                   jsx("i", { className: "pi pi-images", style: { color: "#047857", fontSize: "0.86rem" } }),
                                   jsx("span", { style: { fontWeight: 800, fontSize: "0.83rem", color: "#1e293b" }, children: "3B. Dokumentasi Giat (Maks. 5)" }),
