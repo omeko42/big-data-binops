@@ -672,8 +672,14 @@ export const buildKinerjaRegionalScopePlan = (
 
     const accountRootId = Number(root.id);
     const accountScopeGroup = kinerjaScopeFunctionGroup(scopeNode.deskripsi);
+    const isPolresGeneralReskrim =
+        !isMabesFunction &&
+        scopeType !== 'POLDA' &&
+        nearestPolres != null &&
+        nearestPolsek == null &&
+        accountScopeGroup === 'KRIMUM';
     const isSpecialPolresTipidGroup = isRegionalPolresComparison && (accountScopeGroup === 'TIPIDNARKOBA' || accountScopeGroup === 'TIPIDPPAPPO');
-    const functionGroup = (Number(scopeNode.id) === 1 || Number(scopeNode.id) === 13 || nearestPolsek != null || (isRegionalPolresComparison && !isSpecialPolresTipidGroup)) ? null : accountScopeGroup;
+    const functionGroup = (Number(scopeNode.id) === 1 || Number(scopeNode.id) === 13 || nearestPolsek != null || isPolresGeneralReskrim || (isRegionalPolresComparison && !isSpecialPolresTipidGroup)) ? null : accountScopeGroup;
     const isDescendantOf = (satker: SatkerRow, ancestorId: number): boolean => {
         let current: SatkerRow | undefined = satker;
         const guard = new Set<number>();

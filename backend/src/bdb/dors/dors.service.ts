@@ -34,15 +34,36 @@ const DORS_INTERVAL_NAME = 'dors-lp-sync-interval';
 export class DorsService implements OnModuleInit {
     private readonly logger = new Logger('DorsService');
     private syncing = false; // guard: cegah dua sync jalan bersamaan
+    private lastSyncActivityAt = 0; // watchdog: cegah flag syncing terkunci selamanya jika promise menggantung
     private stopRequested = false; // flag: hentikan proses sync segera bila dibatalkan
+    private gapBackfillLoopRunning = false; // guard: maks 1 loop backfill per worker container
+    private mappingProbeTimer: NodeJS.Timeout | null = null;
+    private configWatcherTimer: NodeJS.Timeout | null = null;
+    private lastConfigUpdatedAt = '';
+    private static readonly MAPPING_PROBE_INTERVAL_MS = 5 * 60_000;
+    private readonly workerInstanceId = `${process.env.HOSTNAME || 'api'}-${process.pid}`;
     private syncLogStore: SyncLogStore | null = null;
     private configSchemaCheck: Promise<void> | null = null;
+
+    private isCronDisabled(): boolean {
+        if (String(process.env.DISABLE_CRON || '').toLowerCase() === 'true') return true;
+        const idx = process.env.NODE_APP_INSTANCE;
+        return idx !== undefined && idx !== '0';
+    }
 
     private get syncLogs(): SyncLogStore {
         return this.syncLogStore ||= new SyncLogStore(this.dataSource, this.logger);
     }
 
     async onModuleDestroy() {
+        if (this.mappingProbeTimer) {
+            clearInterval(this.mappingProbeTimer);
+            this.mappingProbeTimer = null;
+        }
+        if (this.configWatcherTimer) {
+            clearInterval(this.configWatcherTimer);
+            this.configWatcherTimer = null;
+        }
         if (this.syncLogStore) await this.syncLogStore.close();
     }
     private nextIntervalRun: Date | null = null; // perkiraan waktu jalan berikutnya (mode interval)
@@ -71,9 +92,39 @@ export class DorsService implements OnModuleInit {
             this.logger.warn('gagal pasang jadwal DORS saat boot: ' + (e?.message || e));
         }
         this.checkStartupSync().catch((e: any) => this.logger.error('Startup sync DORS error: ' + (e?.message || e)));
+        if (!this.isCronDisabled()) {
+            setTimeout(() => {
+                this.autoResumeGapBackfillIfEnabled().catch((e: any) => this.logger.warn('Auto-resume gap backfill gagal: ' + (e?.message || e)));
+            }, 15_000);
+            this.startConfigWatcher();
+        }
+        this.startMappingProbeScheduler();
+    }
+
+    /** Pantau perubahan bdb_dors_config dari worker lain (multi-container) agar toggle auto-sync langsung aktif di primary. */
+    private startConfigWatcher(): void {
+        if (this.isCronDisabled() || this.configWatcherTimer) return;
+        this.configWatcherTimer = setInterval(async () => {
+            try {
+                const rows = await this.syncLogs.query(`select updated_at from bdb_dors_config where id = 1`);
+                const ts = rows?.[0]?.updated_at ? new Date(rows[0].updated_at).toISOString() : '';
+                if (ts && ts !== this.lastConfigUpdatedAt) {
+                    const firstInit = !this.lastConfigUpdatedAt;
+                    this.lastConfigUpdatedAt = ts;
+                    if (!firstInit) {
+                        this.logger.log('[DorsService] Terdeteksi perubahan konfigurasi DORS dari worker lain, memuat ulang jadwal...');
+                        await this.reloadSchedule();
+                    }
+                }
+            } catch {}
+        }, 30_000);
+        if (typeof (this.configWatcherTimer as any)?.unref === 'function') {
+            (this.configWatcherTimer as any).unref();
+        }
     }
 
     private async checkStartupSync() {
+        if (this.isCronDisabled()) return;
         try {
             const cfg = await this.getConfig();
             if (!cfg.sync_enabled || !cfg.client_id) return;
@@ -105,11 +156,10 @@ export class DorsService implements OnModuleInit {
      */
     private async cleanupOrphanedSyncJobs() {
         await this.ensureConfigTable();
-        // UPDATE ... RETURNING via DataSource.query() balikin tuple [rows[], affectedCount], bukan
-        // array baris langsung -- tanpa destructure ini, rows.length SELALU 2 (panjang tuple-nya),
-        // jadi warning di bawah selalu bunyi "Ditemukan 2 job..." apapun jumlah sebenarnya.
+        // Worker non-primary (DISABLE_CRON=true) tidak boleh mematikan job sync yg sedang jalan di primary saat restart.
+        if (this.isCronDisabled()) return;
         const rows = await this.syncLogs.query(
-            `update bdb_dors_sync_log set status='error', stopped_reason='Proses terhenti (server restart/mati sebelum selesai). Progres sebagian sudah tersimpan (aman, tidak dobel) -- klik "Tarik Sekarang" lagi dgn rentang yg sama utk melanjutkan.', error='Terputus oleh restart server.', finished_at=now()
+            `update bdb_dors_sync_log set status='error', stopped_reason='Proses terhenti (server restart/mati sebelum selesai). Progres sebagian sudah tersimpan (aman, tidak dobel) -- klik "Tarik Sekarang" lagi dgn rentang yg sama utk melanjutkan.', error='Terputus oleh restart server.', finished_at=now(), updated_at=now()
              where status='running' returning id`
         );
         if (rows.length) this.logger.warn(`Ditemukan ${rows.length} job sync DORS nyangkut dari sebelum restart, ditandai error.`);
@@ -118,13 +168,14 @@ export class DorsService implements OnModuleInit {
     private async ensureConfigTable() {
         if (!this.configSchemaCheck) {
             this.configSchemaCheck = (async () => {
+                await this.syncLogs.query(`alter table bdb_dors_sync_log add column if not exists updated_at timestamptz not null default now()`);
                 await this.syncLogs.query(`select id,base_url,client_id,client_header,timeout_ms,
                     sync_enabled,sync_mode,sync_interval_minutes,sync_cron,sync_days_back,data_scope
                     from bdb_dors_config where false`);
                 await this.syncLogs.query(`select id,status,trigger,from_date,to_date,total_fetched,
                     total_upserted,sources_json,error,stopped_reason,started_at,finished_at,duration_ms,
                     attempt,max_attempts,current_source,current_page,current_last_page,
-                    current_chunk_from,current_chunk_to,chunks_done,chunks_total
+                    current_chunk_from,current_chunk_to,chunks_done,chunks_total,updated_at
                     from bdb_dors_sync_log where false`);
             })().catch((error) => { this.configSchemaCheck = null; throw error; });
         }
@@ -269,6 +320,16 @@ export class DorsService implements OnModuleInit {
     async reloadSchedule() {
         const cfg = await this.getConfig();
         this.clearSchedule();
+        try {
+            const tsRows = await this.syncLogs.query(`select updated_at from bdb_dors_config where id = 1`);
+            if (tsRows?.[0]?.updated_at) {
+                this.lastConfigUpdatedAt = new Date(tsRows[0].updated_at).toISOString();
+            }
+        } catch {}
+        if (this.isCronDisabled()) {
+            this.logger.log('Jadwal sync DORS dinonaktifkan pada instance ini (DISABLE_CRON=true).');
+            return;
+        }
         if (!cfg.sync_enabled) {
             this.logger.log('Jadwal sync DORS non-aktif.');
             return;
@@ -453,8 +514,17 @@ export class DorsService implements OnModuleInit {
      * kelihatan di Riwayat Penarikan (bukan cuma "respons DORS tidak valid" generik).
      * Mendukung showby 'updated_at' (default cron) maupun 'tgl_laporan' (backfill data historis).
      */
-    private async fetchPage(cfg: DorsConfig, src: DorsSource, f: string, t: string, page: number, showby: 'updated_at' | 'tgl_laporan' = 'updated_at'): Promise<any> {
-        const url = `${cfg.base_url}/${src.path}?from=${f}&to=${t}&from_hour=00:00:00&to_hour=23:59:59&page=${page}&showby=${showby}&order_by=${showby}`;
+    private async fetchPage(
+        cfg: DorsConfig,
+        src: DorsSource,
+        f: string,
+        t: string,
+        page: number,
+        showby: 'updated_at' | 'tgl_laporan' = 'updated_at',
+        fromHour = '00:00:00',
+        toHour = '23:59:59'
+    ): Promise<any> {
+        const url = `${cfg.base_url}/${src.path}?from=${f}&to=${t}&from_hour=${fromHour}&to_hour=${toHour}&page=${page}&showby=${showby}&order_by=${showby}`;
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), cfg.timeout_ms);
         try {
@@ -485,11 +555,21 @@ export class DorsService implements OnModuleInit {
      * menghajarnya ratusan halaman berturut-turut) -- supaya satu hiccup sesaat tidak
      * menggagalkan seluruh sumber.
      */
-    private async fetchPageWithRetry(cfg: DorsConfig, src: DorsSource, f: string, t: string, page: number, retries = 2, showby: 'updated_at' | 'tgl_laporan' = 'updated_at'): Promise<any> {
+    private async fetchPageWithRetry(
+        cfg: DorsConfig,
+        src: DorsSource,
+        f: string,
+        t: string,
+        page: number,
+        retries = 2,
+        showby: 'updated_at' | 'tgl_laporan' = 'updated_at',
+        fromHour = '00:00:00',
+        toHour = '23:59:59'
+    ): Promise<any> {
         let lastErr: any;
         for (let attempt = 0; attempt <= retries; attempt++) {
             try {
-                return await this.fetchPage(cfg, src, f, t, page, showby);
+                return await this.fetchPage(cfg, src, f, t, page, showby, fromHour, toHour);
             } catch (e: any) {
                 lastErr = e;
                 if (attempt < retries) await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
@@ -743,11 +823,16 @@ export class DorsService implements OnModuleInit {
         states: any[],
         extra: { current_source?: string | null; current_page?: number | null; current_last_page?: number | null; current_chunk_from?: string | null; current_chunk_to?: string | null; attempt: number }
     ) {
+        this.lastSyncActivityAt = Date.now();
         const chunksDone = states.filter((s) => s.status === 'done').length;
-        await this.syncLogs.progress(
-            `update bdb_dors_sync_log set sources_json=$2::jsonb, current_source=$3, current_page=$4, current_last_page=$5, current_chunk_from=$6, current_chunk_to=$7, chunks_done=$8, chunks_total=$9, attempt=$10, total_fetched=$11, total_upserted=$12 where id=$1`,
+        const rows = await this.syncLogs.progress(
+            `update bdb_dors_sync_log set sources_json=$2::jsonb, current_source=$3, current_page=$4, current_last_page=$5, current_chunk_from=$6, current_chunk_to=$7, chunks_done=$8, chunks_total=$9, attempt=$10, total_fetched=$11, total_upserted=$12, updated_at=now() where id=$1 and status='running' returning id`,
             [logId, JSON.stringify(states), extra.current_source ?? null, extra.current_page ?? null, extra.current_last_page ?? null, extra.current_chunk_from ?? null, extra.current_chunk_to ?? null, chunksDone, states.length, extra.attempt, states.reduce((n, s) => n + s.fetched, 0), states.reduce((n, s) => n + s.upserted, 0)]
         );
+        // Bila baris log sudah diubah menjadi 'stopped' oleh cancelSync di container lain, hentikan loop segera.
+        if (Array.isArray(rows) && rows.length === 0) {
+            this.stopRequested = true;
+        }
     }
 
     /**
@@ -794,8 +879,9 @@ export class DorsService implements OnModuleInit {
                 await onPageDone();
                 startPage = 2;
             }
-            const maxSkippedPages = 10;
+            const maxSkippedPages = Math.max(50, Math.ceil((state.pages || 1) * 0.25));
             if (!Array.isArray(state.skipped_pages)) state.skipped_pages = [];
+            if (typeof state.skipped_pages_count !== 'number') state.skipped_pages_count = state.skipped_pages.length;
             for (let p = startPage; p <= state.pages; p++) {
                 if (this.stopRequested) {
                     state.status = 'error';
@@ -808,9 +894,12 @@ export class DorsService implements OnModuleInit {
                 } catch (pageErr: any) {
                     const msg = String(pageErr?.message || '');
                     const isPoisonedPage = /HTTP 501\b|Trailing data/i.test(msg);
-                    if (isPoisonedPage && state.skipped_pages.length < maxSkippedPages) {
-                        state.skipped_pages.push({ page: p, error: msg.slice(0, 220) });
-                        this.logger.warn(`DORS ${src.key} (${f}..${t}) melewati halaman rusak ${p}/${state.pages}: ${msg.slice(0, 180)}`);
+                    if (isPoisonedPage && state.skipped_pages_count < maxSkippedPages) {
+                        state.skipped_pages_count += 1;
+                        if (state.skipped_pages.length < 30) {
+                            state.skipped_pages.push({ page: p, error: msg.slice(0, 220) });
+                        }
+                        this.logger.warn(`DORS ${src.key} (${f}..${t}) melewati halaman rusak ${p}/${state.pages} (${state.skipped_pages_count}/${maxSkippedPages}): ${msg.slice(0, 180)}`);
                         state.last_success_page = p;
                         await onPageDone();
                         continue;
@@ -825,8 +914,10 @@ export class DorsService implements OnModuleInit {
             }
             if (!this.stopRequested) {
                 state.status = 'done';
-                if (state.skipped_pages.length > 0) {
-                    state.error = `Selesai dgn melewati ${state.skipped_pages.length} halaman rusak dari DORS (hal. ${state.skipped_pages.map((x: any) => x.page).join(', ')})`;
+                if (state.skipped_pages_count > 0) {
+                    const samplePages = state.skipped_pages.map((x: any) => x.page).join(', ');
+                    const suffix = state.skipped_pages_count > state.skipped_pages.length ? ', ...' : '';
+                    state.error = `Selesai dgn melewati ${state.skipped_pages_count} halaman rusak dari DORS (hal. ${samplePages}${suffix})`;
                 }
             }
         } catch (e: any) {
@@ -955,11 +1046,48 @@ export class DorsService implements OnModuleInit {
 
     /** Bagian CEPAT (validasi + buat baris log + kunci flag syncing) -- dipisah dari eksekusi lambatnya. */
     private async beginSync(from?: string, to?: string, trigger: 'manual' | 'cron' = 'manual', showby: 'updated_at' | 'tgl_laporan' = 'updated_at') {
+        await this.ensureConfigTable();
         if (this.syncing) {
-            return { ok: false as const, status: 0, message: 'Sinkronisasi lain sedang berjalan, coba lagi sebentar.' };
+            const staleLocalMs = this.lastSyncActivityAt > 0 ? Date.now() - this.lastSyncActivityAt : 0;
+            if (staleLocalMs > 50 * 60_000) {
+                try {
+                    const stillActive = await this.syncLogs.query(
+                        `select id from bdb_dors_sync_log
+                         where status = 'running'
+                           and trigger in ('cron', 'manual', 'gap_rescue')
+                           and coalesce(updated_at, started_at) > now() - interval '45 minutes'
+                         limit 1`
+                    );
+                    if (!stillActive.length) {
+                        this.logger.warn(`[DorsService] Watchdog melepas flag syncing lokal yg macet (${Math.round(staleLocalMs / 60000)}m tanpa progres & tanpa job aktif di DB).`);
+                        this.syncing = false;
+                    }
+                } catch {}
+            }
+            if (this.syncing) {
+                return { ok: false as const, status: 0, message: 'Sinkronisasi lain sedang berjalan, coba lagi sebentar.' };
+            }
         }
+        // Cek lintas-container di DB agar bdb-api & bdb-api-2 tidak menjalankan 2 job sync bersamaan.
+        try {
+            const activeCluster = await this.syncLogs.query(
+                `select id, trigger from bdb_dors_sync_log
+                 where status = 'running'
+                   and trigger in ('cron', 'manual', 'gap_rescue')
+                   and coalesce(updated_at, started_at) > now() - interval '45 minutes'
+                 order by id desc limit 1`
+            );
+            if (activeCluster.length) {
+                return {
+                    ok: false as const,
+                    status: 0,
+                    message: `Sinkronisasi lain sedang berjalan (log #${activeCluster[0].id} / ${activeCluster[0].trigger}), pantau di Riwayat Penarikan atau batalkan dulu jika perlu.`
+                };
+            }
+        } catch {}
         // Claim before the first await so concurrent requests cannot start two jobs.
         this.syncing = true;
+        this.lastSyncActivityAt = Date.now();
         this.stopRequested = false;
         try {
         const cfg = await this.getConfig();
@@ -1005,9 +1133,55 @@ export class DorsService implements OnModuleInit {
     private async finishSyncJob(logId: number, cfg: DorsConfig, f: string, t: string, batch: string, started: number, showby: 'updated_at' | 'tgl_laporan' = 'updated_at') {
         try {
             const result = await this.runSyncJob(logId, cfg, f, t, cfg.data_scope, batch, showby);
+            // Bila selama sync ada halaman rusak (HTTP 501 Trailing data) yg dilewati atau bikin macet,
+            // jalankan Time-Window Bisection otomatis utk menyelamatkan LP valid di halaman yg terlewati.
+            const poisonedStates = result.states.filter(
+                (s) =>
+                    s.key !== 'history_delete' &&
+                    ((Number(s.skipped_pages_count || 0) > 0) ||
+                        (Array.isArray(s.skipped_pages) && s.skipped_pages.length > 0) ||
+                        (s.status !== 'done' && /HTTP 501\b|Trailing data/i.test(String(s.error || ''))))
+            );
+            const spanDays = Math.max(
+                1,
+                Math.round((new Date(`${t}T00:00:00`).getTime() - new Date(`${f}T00:00:00`).getTime()) / 86400000) + 1
+            );
+            if (poisonedStates.length > 0 && !this.stopRequested && spanDays <= 31) {
+                try {
+                    this.logger.log(
+                        `[DORS-AutoBisection] Terdeteksi halaman HTTP 501 pada ${poisonedStates.map((s) => s.key).join(', ')} (${f}..${t}); menjalankan Time-Window Bisection otomatis...`
+                    );
+                    const rescue = await this.rescueDorsGaps(
+                        { role_bdb: 'superadmin' },
+                        { from: f, to: t, max_days: spanDays, skipRoleCheck: true, nestedInSync: true }
+                    );
+                    const rescuedNew = Number(rescue?.total_upserted_new || 0);
+                    const rescuedFetched = Number(rescue?.total_fetched || 0);
+                    const corruptCount = Array.isArray(rescue?.isolated_corrupt_slices) ? rescue.isolated_corrupt_slices.length : 0;
+                    result.totalNew += rescuedNew;
+                    result.totalFetched += rescuedFetched;
+                    for (const ps of poisonedStates) {
+                        if (rescue?.status === 1 && ps.status !== 'done' && /HTTP 501\b|Trailing data/i.test(String(ps.error || ''))) {
+                            ps.status = 'done';
+                        }
+                        ps.auto_bisection = {
+                            rescued_new: rescuedNew,
+                            rescued_fetched: rescuedFetched,
+                            isolated_corrupt: corruptCount
+                        };
+                    }
+                    result.allDone = result.states.every((s) => s.status === 'done');
+                    if (result.allDone) result.stoppedReason = null;
+                    this.logger.log(
+                        `[DORS-AutoBisection] Selesai (${f}..${t}): +${rescuedNew} LP terselamatkan, ${corruptCount} slice corrupt DORS terisolasi.`
+                    );
+                } catch (rescueErr: any) {
+                    this.logger.warn(`[DORS-AutoBisection] Gagal jalankan bisection pasca-sync: ${rescueErr?.message || rescueErr}`);
+                }
+            }
             const status = result.allDone ? 'success' : result.totalNew > 0 ? 'partial' : 'error';
             await this.syncLogs.terminal(
-                `update bdb_dors_sync_log set status=$2, total_fetched=$3, total_upserted=$4, sources_json=$5::jsonb, error=$6, stopped_reason=$6, finished_at=now(), duration_ms=$7, attempt=$8 where id=$1`,
+                `update bdb_dors_sync_log set status=$2, total_fetched=$3, total_upserted=$4, sources_json=$5::jsonb, error=$6, stopped_reason=$6, finished_at=now(), updated_at=now(), duration_ms=$7, attempt=$8 where id=$1`,
                 [logId, status, result.totalFetched, result.totalNew, JSON.stringify(result.states), result.stoppedReason, Date.now() - started, result.attempt]
             );
             this.logger.log(`Sync DORS (${showby}) ${f}..${t}: ${result.totalNew} baru, status=${status}, percobaan=${result.attempt}${result.stoppedReason ? ', ' + result.stoppedReason : ''}`);
@@ -1212,7 +1386,7 @@ export class DorsService implements OnModuleInit {
             [logId]
         );
         if (!rows.length) throw new NotFoundException('Log sinkronisasi tidak ditemukan.');
-        return { status: 1, data: { ...rows[0], running: this.syncing } };
+        return { status: 1, data: { ...rows[0], running: rows[0].status === 'running' } };
     }
 
     /** Dipanggil oleh jadwal: rentang otomatis dari config (mundur N hari s/d hari ini). */
@@ -1261,12 +1435,25 @@ export class DorsService implements OnModuleInit {
     ) {
         this.assertAdmin(authUser);
         await this.ensureConfigTable();
-        if (!this.syncing) {
-            await this.syncLogs.query(
-                `update bdb_dors_sync_log set status='error', stopped_reason='Proses terhenti di latar belakang.', error='Terputus.', finished_at=now()
-                 where status='running'`
-            );
-        }
+        // Cluster-safe stale cleanup: jangan matikan job yg masih hidup di container lain!
+        // Hanya tandai error bila heartbeat updated_at sudah mati > 45 menit (dan bukan probe yg leasenya masih aktif).
+        await this.syncLogs.query(
+            `update bdb_dors_sync_log
+                set status='error',
+                    stopped_reason='Proses terhenti di latar belakang (tidak ada pembaruan > 45 menit).',
+                    error='Terputus.',
+                    finished_at=now(),
+                    updated_at=now()
+              where status='running'
+                and coalesce(updated_at, started_at) < now() - interval '45 minutes'
+                and not (
+                    trigger = 'mapping_probe'
+                    and exists (
+                        select 1 from bdb_dors_mapping_probe_state
+                         where id = 1 and running = true and locked_until > now()
+                    )
+                )`
+        );
         const page = Math.max(1, Number(opts?.page) || 1);
         const row = Math.max(1, Math.min(500, Number(opts?.row || limit) || 25));
         const offset = (page - 1) * row;
@@ -1345,7 +1532,7 @@ export class DorsService implements OnModuleInit {
             partial_logs: Number(rawSummary.total_partial || 0),
             failed_logs: Number(rawSummary.total_error || 0)
         };
-        const isRunning = Boolean(this.syncing && (Number(summary.total_running || 0) > 0 || enrichedRows?.[0]?.status === 'running'));
+        const isRunning = Boolean(this.syncing || Number(summary.total_running || 0) > 0 || enrichedRows?.[0]?.status === 'running');
         return {
             status: 1,
             data: enrichedRows,
@@ -1781,11 +1968,10 @@ export class DorsService implements OnModuleInit {
     }
 
 
-    /** Batalkan sinkronisasi DORS yang sedang berjalan. */
+    /** Batalkan sinkronisasi DORS yang sedang berjalan (cluster-safe lintas bdb-api & bdb-api-2). */
     async cancelSync(authUser: any, logId?: number) {
         this.assertAdmin(authUser);
         this.stopRequested = true;
-        this.syncing = false;
 
         let targetLogId = logId;
         if (!targetLogId) {
@@ -1797,9 +1983,12 @@ export class DorsService implements OnModuleInit {
 
         if (targetLogId) {
             await this.syncLogs.terminal(
-                `update bdb_dors_sync_log set status='stopped', stopped_reason='Dibatalkan manual oleh pengguna.', error='Dibatalkan manual.', finished_at=now() where id=$1 and status='running'`,
+                `update bdb_dors_sync_log set status='stopped', stopped_reason='Dibatalkan manual oleh pengguna.', error='Dibatalkan manual.', finished_at=now(), updated_at=now() where id=$1 and status='running'`,
                 [targetLogId]
             );
+        } else {
+            // Tidak ada baris running di DB — pastikan flag memori lokal ikut bersih.
+            this.syncing = false;
         }
         return { status: 1, message: 'Proses sinkronisasi DORS berhasil dihentikan.' };
     }
@@ -1850,6 +2039,15 @@ export class DorsService implements OnModuleInit {
              order by id desc limit 1`
         );
 
+        // 6. Auto-Mapping Probe status
+        let mappingProbe: any = null;
+        try {
+            const mp = await this.getMappingProbeStatus(authUser, { skipRoleCheck: true });
+            mappingProbe = mp?.data || null;
+        } catch {
+            mappingProbe = null;
+        }
+
         return {
             status: 1,
             data: {
@@ -1863,6 +2061,7 @@ export class DorsService implements OnModuleInit {
                     soft_deleted: lpCountRow[0]?.soft_deleted || 0,
                 },
                 unmapped_count: unmappedRow[0]?.unmapped || 0,
+                mapping_probe: mappingProbe,
                 history_delete: {
                     total: hdRow[0]?.total || 0,
                     applied: hdRow[0]?.applied || 0,
@@ -1870,7 +2069,7 @@ export class DorsService implements OnModuleInit {
                     last_fetched: hdRow[0]?.last_fetched || null,
                 },
                 current_sync: {
-                    is_running: this.syncing,
+                    is_running: Boolean(this.syncing || lastLog?.[0]?.status === 'running'),
                     last_job: lastLog[0] || null,
                 },
                 scheduler: {
@@ -2111,6 +2310,1215 @@ export class DorsService implements OnModuleInit {
             row,
             total_page: Math.ceil(total / row)
         };
+    }
+
+    // ===== DORS GAP SCANNER & TIME-WINDOW BISECTION AUTO-RESCUE =====
+
+    private secToHms(sec: number): string {
+        const clamped = Math.max(0, Math.min(86399, Math.floor(sec)));
+        const hh = String(Math.floor(clamped / 3600)).padStart(2, '0');
+        const mm = String(Math.floor((clamped % 3600) / 60)).padStart(2, '0');
+        const ss = String(clamped % 60).padStart(2, '0');
+        return `${hh}:${mm}:${ss}`;
+    }
+
+    private enumerateDates(from: string, to: string, maxDays = 62): string[] {
+        const out: string[] = [];
+        const cur = new Date(`${from}T00:00:00`);
+        const end = new Date(`${to}T00:00:00`);
+        while (cur.getTime() <= end.getTime() && out.length < maxDays) {
+            out.push(this.ymd(cur));
+            cur.setDate(cur.getDate() + 1);
+        }
+        return out;
+    }
+
+    /**
+     * Memindai GAP per tanggal antara jumlah LP di API DORS (showby=tgl_laporan) vs DB CAS (bdb_laporan_polisi).
+     * Juga mendeteksi halaman rusak (HTTP 501 Trailing data) yang menyebabkan ~50 LP/halaman terlewati saat sync rutin.
+     */
+    async scanDorsDateGaps(
+        authUser: any,
+        from?: string,
+        to?: string,
+        opts?: { skipRoleCheck?: boolean }
+    ) {
+        if (!opts?.skipRoleCheck) {
+            this.assertAdmin(authUser);
+        }
+        const cfg = await this.getConfig();
+        const today = this.ymd(new Date());
+        const dTo = to && /^\d{4}-\d{2}-\d{2}$/.test(to) ? to : today;
+        const defaultFromDate = new Date(`${dTo}T00:00:00`);
+        defaultFromDate.setDate(defaultFromDate.getDate() - 13);
+        const dFrom = from && /^\d{4}-\d{2}-\d{2}$/.test(from) ? from : this.ymd(defaultFromDate);
+        if (dFrom > dTo) {
+            throw new BadRequestException(`Tanggal awal (${dFrom}) tidak boleh melebihi tanggal akhir (${dTo}).`);
+        }
+
+        const dates = this.enumerateDates(dFrom, dTo, 62);
+        const srcs = this.sources();
+        const srcA = srcs.find((s) => s.key === 'lp_a');
+        const srcB = srcs.find((s) => s.key === 'lp_b');
+
+        // 1. Hitung jumlah LP di DB CAS per tanggal & model (termasuk cek format DD-MM-YYYY dan YYYY-MM-DD)
+        const casRows: any[] = await this.dataSource.query(
+            `WITH parsed AS (
+                SELECT
+                    CASE
+                        WHEN tgl_laporan ~ '^[0-9]{2}-[0-9]{2}-[0-9]{4}' THEN to_date(left(tgl_laporan, 10), 'DD-MM-YYYY')
+                        WHEN tgl_laporan ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}' THEN left(tgl_laporan, 10)::date
+                        ELSE NULL
+                    END AS d,
+                    model_lp
+                FROM bdb_laporan_polisi
+                WHERE deleted_at IS NULL
+                  AND tgl_laporan IS NOT NULL
+             )
+             SELECT d::text AS tanggal,
+                    count(*) filter (where model_lp = 'lp_model_a')::int AS cas_a,
+                    count(*) filter (where model_lp = 'lp_model_b')::int AS cas_b,
+                    count(*)::int AS cas_total
+             FROM parsed
+             WHERE d >= $1::date AND d <= $2::date
+             GROUP BY 1`,
+            [dates[0], dates[dates.length - 1]]
+        );
+        const casMap = new Map<string, { cas_a: number; cas_b: number; cas_total: number }>();
+        for (const r of casRows || []) {
+            casMap.set(String(r.tanggal), {
+                cas_a: Number(r.cas_a || 0),
+                cas_b: Number(r.cas_b || 0),
+                cas_total: Number(r.cas_total || 0)
+            });
+        }
+
+        // 2. Hitung LP yang memang dihapus di DORS (bdb_dors_history_delete) agar tidak dianggap hilang palsu
+        const delMap = new Map<string, number>();
+        try {
+            const delRows: any[] = await this.dataSource.query(
+                `WITH parsed AS (
+                    SELECT CASE
+                        WHEN tgl_laporan ~ '^[0-9]{2}-[0-9]{2}-[0-9]{4}' THEN to_date(left(tgl_laporan, 10), 'DD-MM-YYYY')
+                        WHEN tgl_laporan ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}' THEN left(tgl_laporan, 10)::date
+                        ELSE NULL
+                    END AS d
+                    FROM bdb_dors_history_delete
+                    WHERE tgl_laporan IS NOT NULL
+                 )
+                 SELECT d::text AS tanggal, count(*)::int AS cnt
+                 FROM parsed
+                 WHERE d >= $1::date AND d <= $2::date
+                 GROUP BY 1`,
+                [dates[0], dates[dates.length - 1]]
+            );
+            for (const r of delRows || []) delMap.set(String(r.tanggal), Number(r.cnt || 0));
+        } catch {
+            // ignore if table empty/unavailable
+        }
+
+        const probeSourceDay = async (src: DorsSource | undefined, d: string): Promise<{ total: number | null; poisoned: boolean; error: string | null }> => {
+            if (!src) return { total: 0, poisoned: false, error: null };
+            try {
+                const j = await this.fetchPageWithRetry(cfg, src, d, d, 1, 1, 'tgl_laporan');
+                return { total: typeof j?.total === 'number' ? j.total : (Array.isArray(j?.data) ? j.data.length : 0), poisoned: false, error: null };
+            } catch (err: any) {
+                const msg = String(err?.message || '');
+                if (/HTTP 501\b|Trailing data/i.test(msg)) {
+                    // Coba estimasi total dari 2 paruh hari bila halaman 1 kena poisoned record
+                    let sum = 0;
+                    let anyOk = false;
+                    for (const [fh, th] of [['00:00:00', '11:59:59'], ['12:00:00', '23:59:59']]) {
+                        try {
+                            const half = await this.fetchPage(cfg, src, d, d, 1, 'tgl_laporan', fh, th);
+                            if (typeof half?.total === 'number') {
+                                sum += half.total;
+                                anyOk = true;
+                            }
+                        } catch {
+                            // half also poisoned
+                        }
+                    }
+                    return { total: anyOk ? sum : null, poisoned: true, error: 'HTTP 501 Trailing data' };
+                }
+                return { total: null, poisoned: false, error: msg.slice(0, 120) };
+            }
+        };
+
+        // 3. Probe per tanggal secara terkontrol (concurrency 3)
+        const results: any[] = [];
+        for (let i = 0; i < dates.length; i += 3) {
+            const slice = dates.slice(i, i + 3);
+            const batchRes = await Promise.all(
+                slice.map(async (d) => {
+                    const [pA, pB] = await Promise.all([probeSourceDay(srcA, d), probeSourceDay(srcB, d)]);
+                    const cas = casMap.get(d) || { cas_a: 0, cas_b: 0, cas_total: 0 };
+                    const deletedInDors = delMap.get(d) || 0;
+                    const gapA = pA.total !== null ? Math.max(0, pA.total - cas.cas_a) : 0;
+                    const gapB = pB.total !== null ? Math.max(0, pB.total - cas.cas_b) : 0;
+                    const rawGap = gapA + gapB;
+                    const netGap = Math.max(0, rawGap - deletedInDors);
+                    const hasPoison = pA.poisoned || pB.poisoned;
+                    const status =
+                        (pA.total === null && !pA.poisoned) || (pB.total === null && !pB.poisoned)
+                            ? 'DORS_ERROR'
+                            : netGap > 0 || hasPoison
+                              ? 'GAP'
+                              : 'SYNCED';
+                    return {
+                        tanggal: d,
+                        lp_a_dors: pA.total,
+                        lp_a_cas: cas.cas_a,
+                        lp_a_gap: gapA,
+                        lp_a_poisoned: pA.poisoned,
+                        lp_b_dors: pB.total,
+                        lp_b_cas: cas.cas_b,
+                        lp_b_gap: gapB,
+                        lp_b_poisoned: pB.poisoned,
+                        deleted_in_dors: deletedInDors,
+                        total_gap: netGap,
+                        status,
+                        note: [pA.error ? `LP-A: ${pA.error}` : null, pB.error ? `LP-B: ${pB.error}` : null]
+                            .filter(Boolean)
+                            .join('; ') || null
+                    };
+                })
+            );
+            results.push(...batchRes);
+        }
+
+        const gapRows = results.filter((r) => r.status === 'GAP');
+        const totalMissing = results.reduce((acc, r) => acc + Number(r.total_gap || 0), 0);
+        const totalDors = results.reduce((acc, r) => acc + Number(r.lp_a_dors || 0) + Number(r.lp_b_dors || 0), 0);
+        const totalCas = results.reduce((acc, r) => acc + Number(r.lp_a_cas || 0) + Number(r.lp_b_cas || 0), 0);
+
+        return {
+            status: 1,
+            from: dates[0],
+            to: dates[dates.length - 1],
+            days_scanned: results.length,
+            gap_days_count: gapRows.length,
+            total_missing_lp: totalMissing,
+            total_dors_lp: totalDors,
+            total_cas_lp: totalCas,
+            rows: results
+        };
+    }
+
+    /**
+     * Rekursif Time-Window Bisection:
+     * Jika penarikan suatu rentang jam di tanggal tertentu kena HTTP 501 (Trailing data),
+     * rentang jam otomatis dibelah 2 (24j -> 12j -> 6j -> 3j -> 1j -> 30m -> 10m -> 2m -> 1m)
+     * sehingga ~98% LP sehat di halaman yang tadinya dilewati tetap terselamatkan ke DB CAS.
+     */
+    private async rescueTimeSliceWithBisection(params: {
+        cfg: DorsConfig;
+        src: DorsSource;
+        model: string;
+        dateStr: string;
+        scope: string;
+        batch: string;
+        fromSec: number;
+        toSec: number;
+        depth: number;
+        stats: { fetched: number; upserted: number; bisections: number; isolated: Array<{ date: string; source: string; window: string; error: string }> };
+    }): Promise<void> {
+        const { cfg, src, model, dateStr, scope, batch, fromSec, toSec, depth, stats } = params;
+        const fromHour = this.secToHms(fromSec);
+        const toHour = this.secToHms(toSec);
+
+        const splitAndRecurse = async (errMsg: string) => {
+            if (toSec - fromSec >= 120 && depth < 9) {
+                stats.bisections++;
+                const mid = Math.floor((fromSec + toSec) / 2);
+                await this.rescueTimeSliceWithBisection({ ...params, fromSec, toSec: mid, depth: depth + 1 });
+                await this.rescueTimeSliceWithBisection({ ...params, fromSec: mid + 1, toSec, depth: depth + 1 });
+            } else {
+                stats.isolated.push({
+                    date: dateStr,
+                    source: src.key,
+                    window: `${fromHour}..${toHour}`,
+                    error: errMsg.slice(0, 180)
+                });
+                this.logger.warn(`[DORS-Rescue] Isolasi 1 record corrupt pada ${src.key} ${dateStr} (${fromHour}..${toHour}): ${errMsg.slice(0, 140)}`);
+            }
+        };
+
+        let first: any;
+        try {
+            first = await this.fetchPageWithRetry(cfg, src, dateStr, dateStr, 1, 1, 'tgl_laporan', fromHour, toHour);
+        } catch (err: any) {
+            const msg = String(err?.message || '');
+            if (/HTTP 501\b|Trailing data/i.test(msg)) {
+                await splitAndRecurse(msg);
+                return;
+            }
+            throw err;
+        }
+
+        const lastPage = Number(first?.last_page) || 1;
+        const firstRows = Array.isArray(first?.data) ? first.data : [];
+        if (firstRows.length) {
+            stats.upserted += await this.insertNewRows(firstRows, model, scope, batch);
+            stats.fetched += firstRows.length;
+        }
+
+        let hitPoisonInMiddle = false;
+        let poisonErrMsg = '';
+        for (let p = 2; p <= lastPage; p++) {
+            try {
+                const j = await this.fetchPageWithRetry(cfg, src, dateStr, dateStr, p, 1, 'tgl_laporan', fromHour, toHour);
+                const rows = Array.isArray(j?.data) ? j.data : [];
+                if (rows.length) {
+                    stats.upserted += await this.insertNewRows(rows, model, scope, batch);
+                    stats.fetched += rows.length;
+                }
+            } catch (err: any) {
+                const msg = String(err?.message || '');
+                if (/HTTP 501\b|Trailing data/i.test(msg)) {
+                    hitPoisonInMiddle = true;
+                    poisonErrMsg = msg;
+                    break;
+                }
+                throw err;
+            }
+        }
+
+        if (hitPoisonInMiddle) {
+            // Belah rentang jam ini agar semua halaman yang melewati/kena 501 tetap terselamatkan secara idempotent
+            await splitAndRecurse(poisonErrMsg);
+        }
+    }
+
+    /**
+     * Menyelamatkan & menarik ulang LP yang bolong pada tanggal/rentang tertentu
+     * memakai showby=tgl_laporan + Time-Window Bisection otomatis terhadap halaman HTTP 501.
+     */
+    async rescueDorsGaps(
+        authUser: any,
+        opts: {
+            from?: string;
+            to?: string;
+            date?: string;
+            max_days?: number;
+            skipRoleCheck?: boolean;
+            nestedInSync?: boolean;
+            onProgress?: (msg: string) => void;
+        }
+    ) {
+        if (!opts?.skipRoleCheck) {
+            this.assertAdmin(authUser);
+        }
+        await this.ensureConfigTable();
+        const rescueStarted = Date.now();
+        const cfg = await this.getConfig();
+        const scope = cfg.data_scope || 'OPERASIONAL';
+        const batch = `gap_rescue_${Date.now()}`;
+        const srcs = this.sources();
+        const srcA = srcs.find((s) => s.key === 'lp_a');
+        const srcB = srcs.find((s) => s.key === 'lp_b');
+        const maxDays = Math.max(1, Math.min(31, Number(opts?.max_days || 10)));
+
+        let targets: Array<{ tanggal: string; doA: boolean; doB: boolean }> = [];
+        let scanReport: any = null;
+
+        if (opts?.date && /^\d{4}-\d{2}-\d{2}$/.test(opts.date)) {
+            targets = [{ tanggal: opts.date, doA: true, doB: true }];
+        } else {
+            opts?.onProgress?.(`Memindai selisih LP DORS vs CAS (${opts?.from || 'auto'} s.d. ${opts?.to || 'hari ini'})...`);
+            scanReport = await this.scanDorsDateGaps(authUser, opts?.from, opts?.to, { skipRoleCheck: true });
+            targets = (scanReport.rows || [])
+                .filter((r: any) => r.status === 'GAP')
+                .slice(0, maxDays)
+                .map((r: any) => ({
+                    tanggal: r.tanggal,
+                    doA: Number(r.lp_a_gap || 0) > 0 || Boolean(r.lp_a_poisoned),
+                    doB: Number(r.lp_b_gap || 0) > 0 || Boolean(r.lp_b_poisoned)
+                }));
+        }
+
+        // Catat eksekusi Gap Rescue mandiri ke Riwayat Penarikan (bdb_dors_sync_log) agar selalu terlihat di UI.
+        let rescueLogId: number | null = null;
+        const fromLogDate = opts?.date || targets[0]?.tanggal || opts?.from || this.ymd(new Date());
+        const toLogDate = opts?.date || targets[targets.length - 1]?.tanggal || opts?.to || fromLogDate;
+        if (!opts?.nestedInSync && targets.length > 0) {
+            try {
+                const ins = await this.syncLogs.query(
+                    `insert into bdb_dors_sync_log (trigger, from_date, to_date, status, current_source, current_page, current_last_page, chunks_done, chunks_total, sources_json, started_at, updated_at)
+                     values ('gap_rescue', $1::date, $2::date, 'running', 'gap_rescue', 0, $3, 0, $3, $4::jsonb, now(), now())
+                     returning id`,
+                    [
+                        fromLogDate,
+                        toLogDate,
+                        targets.length,
+                        JSON.stringify([{ key: 'gap_rescue', label: 'Gap Rescue (Time-Window Bisection)', model: 'gap_rescue', status: 'running', fetched: 0, upserted: 0 }])
+                    ],
+                    false
+                );
+                rescueLogId = Number(ins?.[0]?.id || 0) || null;
+            } catch (logErr: any) {
+                this.logger.warn(`[DORS-Rescue] Gagal tulis log awal gap_rescue: ${logErr?.message || logErr}`);
+            }
+        }
+
+        const details: any[] = [];
+        let totalFetched = 0;
+        let totalUpserted = 0;
+        let totalBisections = 0;
+        const allIsolated: Array<{ date: string; source: string; window: string; error: string }> = [];
+
+        try {
+        for (const t of targets) {
+            opts?.onProgress?.(`Menyelamatkan LP tanggal ${t.tanggal} (Time-Window Bisection)...`);
+            const stats = { fetched: 0, upserted: 0, bisections: 0, isolated: [] as Array<{ date: string; source: string; window: string; error: string }> };
+            if (t.doA && srcA) {
+                await this.rescueTimeSliceWithBisection({
+                    cfg,
+                    src: srcA,
+                    model: 'lp_model_a',
+                    dateStr: t.tanggal,
+                    scope,
+                    batch,
+                    fromSec: 0,
+                    toSec: 86399,
+                    depth: 0,
+                    stats
+                });
+            }
+            if (t.doB && srcB) {
+                await this.rescueTimeSliceWithBisection({
+                    cfg,
+                    src: srcB,
+                    model: 'lp_model_b',
+                    dateStr: t.tanggal,
+                    scope,
+                    batch,
+                    fromSec: 0,
+                    toSec: 86399,
+                    depth: 0,
+                    stats
+                });
+            }
+            totalFetched += stats.fetched;
+            totalUpserted += stats.upserted;
+            totalBisections += stats.bisections;
+            allIsolated.push(...stats.isolated);
+            details.push({
+                tanggal: t.tanggal,
+                fetched: stats.fetched,
+                upserted_new: stats.upserted,
+                bisections: stats.bisections,
+                isolated_corrupt_count: stats.isolated.length
+            });
+            if (rescueLogId) {
+                await this.syncLogs.progress(
+                    `update bdb_dors_sync_log set total_fetched=$2, total_upserted=$3, current_page=$4, chunks_done=$4, updated_at=now() where id=$1`,
+                    [rescueLogId, totalFetched, totalUpserted, details.length]
+                ).catch(() => {});
+            }
+        }
+
+        let mappingProbeRes: any = null;
+        if (totalUpserted > 0) {
+            opts?.onProgress?.(`Memetakan ${totalUpserted} LP baru dari staging DORS ke CAS...`);
+            try {
+                mappingProbeRes = await this.runMappingProbeOnce('gap_rescue', true);
+            } catch (e: any) {
+                this.logger.warn(`[DORS-Rescue] Auto-mapping pasca rescue gagal: ${e?.message || e}`);
+            }
+        }
+
+        if (rescueLogId) {
+            const ms = Date.now() - rescueStarted;
+            const summaryJson = JSON.stringify([
+                {
+                    key: 'gap_rescue',
+                    label: 'Gap Rescue (Time-Window Bisection)',
+                    model: 'gap_rescue',
+                    status: 'done',
+                    fetched: totalFetched,
+                    upserted: totalUpserted,
+                    mapped_to_cas: Number(mappingProbeRes?.mapped_baru || 0),
+                    bisections: totalBisections,
+                    isolated_corrupt: allIsolated.length,
+                    ms
+                }
+            ]);
+            await this.syncLogs.terminal(
+                `update bdb_dors_sync_log set status='success', total_fetched=$2, total_upserted=$3, current_page=$4, chunks_done=$4, sources_json=$5::jsonb, finished_at=now(), updated_at=now(), duration_ms=$6 where id=$1`,
+                [rescueLogId, totalFetched, totalUpserted, details.length, summaryJson, ms]
+            ).catch(() => {});
+        }
+
+        return {
+            status: 1,
+            from: opts?.date || scanReport?.from || opts?.from,
+            to: opts?.date || scanReport?.to || opts?.to,
+            rescued_days: details.length,
+            total_fetched: totalFetched,
+            total_upserted_new: totalUpserted,
+            mapped_to_cas: Number(mappingProbeRes?.mapped_baru || 0),
+            unmapped_remaining: mappingProbeRes?.unmapped_after ?? null,
+            total_bisections: totalBisections,
+            isolated_corrupt_slices: allIsolated,
+            details
+        };
+        } catch (err: any) {
+            if (rescueLogId) {
+                const msg = String(err?.message || err).slice(0, 400);
+                await this.syncLogs.terminal(
+                    `update bdb_dors_sync_log set status='error', error=$2, stopped_reason=$2, finished_at=now(), updated_at=now(), duration_ms=$3 where id=$1`,
+                    [rescueLogId, msg, Date.now() - rescueStarted]
+                ).catch(() => {});
+            }
+            throw err;
+        }
+    }
+
+    // ===== PERSISTENT RESUMABLE BACKWARDS GAP BACKFILL WORKER (2026 -> 2002) =====
+
+    private async ensureGapBackfillTables(): Promise<void> {
+        await this.dataSource.query(`
+            CREATE TABLE IF NOT EXISTS bdb_dors_gap_backfill_meta (
+                id INT PRIMARY KEY DEFAULT 1,
+                running BOOLEAN NOT NULL DEFAULT FALSE,
+                from_date DATE NOT NULL DEFAULT '2002-01-01',
+                to_date DATE NOT NULL DEFAULT CURRENT_DATE,
+                updated_by TEXT,
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            );
+        `);
+        await this.dataSource.query(`
+            CREATE TABLE IF NOT EXISTS bdb_dors_gap_backfill_state (
+                chunk_key TEXT PRIMARY KEY,
+                from_date DATE NOT NULL,
+                to_date DATE NOT NULL,
+                granularity TEXT NOT NULL DEFAULT 'WEEK',
+                status TEXT NOT NULL DEFAULT 'PENDING',
+                dors_total INT NOT NULL DEFAULT 0,
+                cas_total INT NOT NULL DEFAULT 0,
+                gap_detected INT NOT NULL DEFAULT 0,
+                upserted_new INT NOT NULL DEFAULT 0,
+                bisections INT NOT NULL DEFAULT 0,
+                isolated_corrupt INT NOT NULL DEFAULT 0,
+                error_msg TEXT,
+                started_at TIMESTAMPTZ,
+                finished_at TIMESTAMPTZ
+            );
+        `);
+        await this.dataSource.query(`
+            CREATE INDEX IF NOT EXISTS idx_dors_gap_backfill_status_to
+            ON bdb_dors_gap_backfill_state (status, to_date DESC);
+        `);
+    }
+
+    /**
+     * Pecah mundur dari toDate ke fromDate:
+     * - 2021..2026: per minggu (7 hari) agar granular & cepat rescue.
+     * - 2002..2020: per bulan kalender (<= 31 hari, sesuai batas DORS API) agar efisien.
+     */
+    private generateBackwardsAdaptiveChunks(fromStr: string, toStr: string): Array<{ key: string; from: string; to: string; granularity: string }> {
+        const out: Array<{ key: string; from: string; to: string; granularity: string }> = [];
+        const minDate = new Date(`${fromStr}T00:00:00`);
+        let curEnd = new Date(`${toStr}T00:00:00`);
+        while (curEnd.getTime() >= minDate.getTime()) {
+            const yr = curEnd.getFullYear();
+            let curStart: Date;
+            let gran: string;
+            if (yr >= 2021) {
+                curStart = new Date(curEnd);
+                curStart.setDate(curStart.getDate() - 6);
+                gran = 'WEEK';
+            } else {
+                curStart = new Date(yr, curEnd.getMonth(), 1);
+                gran = 'MONTH';
+            }
+            if (curStart.getTime() < minDate.getTime()) {
+                curStart = new Date(minDate);
+            }
+            const f = this.ymd(curStart);
+            const t = this.ymd(curEnd);
+            out.push({ key: `${f}..${t}`, from: f, to: t, granularity: gran });
+            curEnd = new Date(curStart);
+            curEnd.setDate(curEnd.getDate() - 1);
+        }
+        return out;
+    }
+
+    async startGapBackfill(
+        authUser: any,
+        opts?: { from?: string; to?: string; reset_errors?: boolean; skipRoleCheck?: boolean }
+    ) {
+        if (!opts?.skipRoleCheck) {
+            this.assertAdmin(authUser);
+        }
+        await this.ensureGapBackfillTables();
+        const today = this.ymd(new Date());
+        const fromStr = opts?.from && /^\d{4}-\d{2}-\d{2}$/.test(opts.from) ? opts.from : '2002-01-01';
+        const toStr = opts?.to && /^\d{4}-\d{2}-\d{2}$/.test(opts.to) ? opts.to : today;
+        const chunks = this.generateBackwardsAdaptiveChunks(fromStr, toStr);
+
+        // Seed chunks idempotently (chunk yang sudah DONE tidak diulang)
+        for (let i = 0; i < chunks.length; i += 100) {
+            const slice = chunks.slice(i, i + 100);
+            const params: any[] = [];
+            const vals = slice
+                .map((c) => {
+                    const p1 = params.push(c.key);
+                    const p2 = params.push(c.from);
+                    const p3 = params.push(c.to);
+                    const p4 = params.push(c.granularity);
+                    return `($${p1}, $${p2}::date, $${p3}::date, $${p4}, 'PENDING')`;
+                })
+                .join(', ');
+            await this.dataSource.query(
+                `INSERT INTO bdb_dors_gap_backfill_state (chunk_key, from_date, to_date, granularity, status)
+                 VALUES ${vals}
+                 ON CONFLICT (chunk_key) DO NOTHING`,
+                params
+            );
+        }
+
+        if (opts?.reset_errors) {
+            await this.dataSource.query(
+                `UPDATE bdb_dors_gap_backfill_state SET status = 'PENDING', error_msg = NULL WHERE status = 'ERROR'`
+            );
+        }
+
+        const actorName = String(authUser?.username || authUser?.email || 'system');
+        await this.dataSource.query(
+            `INSERT INTO bdb_dors_gap_backfill_meta (id, running, from_date, to_date, updated_by, updated_at)
+             VALUES (1, TRUE, $1::date, $2::date, $3, NOW())
+             ON CONFLICT (id) DO UPDATE
+             SET running = TRUE, from_date = EXCLUDED.from_date, to_date = EXCLUDED.to_date, updated_by = EXCLUDED.updated_by, updated_at = NOW()`,
+            [fromStr, toStr, actorName]
+        );
+
+        this.spawnGapBackfillLoop();
+        return this.getGapBackfillStatus(authUser, { skipRoleCheck: true });
+    }
+
+    async pauseGapBackfill(authUser: any, opts?: { skipRoleCheck?: boolean }) {
+        if (!opts?.skipRoleCheck) {
+            this.assertAdmin(authUser);
+        }
+        await this.ensureGapBackfillTables();
+        const actorName = String(authUser?.username || authUser?.email || 'system');
+        await this.dataSource.query(
+            `INSERT INTO bdb_dors_gap_backfill_meta (id, running, updated_by, updated_at)
+             VALUES (1, FALSE, $1, NOW())
+             ON CONFLICT (id) DO UPDATE SET running = FALSE, updated_by = EXCLUDED.updated_by, updated_at = NOW()`,
+            [actorName]
+        );
+        return this.getGapBackfillStatus(authUser, { skipRoleCheck: true });
+    }
+
+    async getGapBackfillStatus(authUser: any, opts?: { skipRoleCheck?: boolean }) {
+        if (!opts?.skipRoleCheck) {
+            this.assertAdmin(authUser);
+        }
+        await this.ensureGapBackfillTables();
+        const [metaRows, aggRows, activeRows, recentRows] = await Promise.all([
+            this.dataSource.query(`SELECT running, from_date::text, to_date::text, updated_by, updated_at FROM bdb_dors_gap_backfill_meta WHERE id = 1`),
+            this.dataSource.query(`
+                SELECT
+                    count(*)::int AS total_chunks,
+                    count(*) filter (where status = 'DONE')::int AS done_chunks,
+                    count(*) filter (where status = 'EMPTY_DORS')::int AS empty_chunks,
+                    count(*) filter (where status = 'PENDING')::int AS pending_chunks,
+                    count(*) filter (where status IN ('SCANNING', 'RESCUING'))::int AS active_chunks,
+                    count(*) filter (where status = 'ERROR')::int AS error_chunks,
+                    coalesce(sum(gap_detected), 0)::int AS total_gap_detected,
+                    coalesce(sum(upserted_new), 0)::int AS total_upserted_new,
+                    coalesce(sum(bisections), 0)::int AS total_bisections,
+                    coalesce(sum(isolated_corrupt), 0)::int AS total_isolated_corrupt
+                FROM bdb_dors_gap_backfill_state
+            `),
+            this.dataSource.query(`SELECT chunk_key, status, started_at FROM bdb_dors_gap_backfill_state WHERE status IN ('SCANNING', 'RESCUING') ORDER BY started_at DESC LIMIT 2`),
+            this.dataSource.query(`
+                SELECT chunk_key, granularity, status, dors_total, cas_total, gap_detected, upserted_new, bisections, isolated_corrupt, error_msg, finished_at
+                FROM bdb_dors_gap_backfill_state
+                WHERE status IN ('DONE', 'EMPTY_DORS', 'ERROR')
+                ORDER BY finished_at DESC NULLS LAST, to_date DESC
+                LIMIT 10
+            `)
+        ]);
+        const meta = metaRows?.[0] || { running: false, from_date: '2002-01-01', to_date: this.ymd(new Date()) };
+        const agg = aggRows?.[0] || {};
+        const completed = Number(agg.done_chunks || 0) + Number(agg.empty_chunks || 0);
+        const total = Number(agg.total_chunks || 0);
+        const pct = total > 0 ? Math.round((completed / total) * 1000) / 10 : 0;
+
+        return {
+            status: 1,
+            running: Boolean(meta.running),
+            worker_active_here: this.gapBackfillLoopRunning,
+            from_date: meta.from_date,
+            to_date: meta.to_date,
+            progress_pct: pct,
+            total_chunks: total,
+            completed_chunks: completed,
+            done_chunks: Number(agg.done_chunks || 0),
+            empty_chunks: Number(agg.empty_chunks || 0),
+            pending_chunks: Number(agg.pending_chunks || 0),
+            error_chunks: Number(agg.error_chunks || 0),
+            total_gap_detected: Number(agg.total_gap_detected || 0),
+            total_upserted_new: Number(agg.total_upserted_new || 0),
+            total_bisections: Number(agg.total_bisections || 0),
+            total_isolated_corrupt: Number(agg.total_isolated_corrupt || 0),
+            active_chunks: activeRows || [],
+            recent_chunks: recentRows || []
+        };
+    }
+
+    private async autoResumeGapBackfillIfEnabled(): Promise<void> {
+        await this.ensureGapBackfillTables();
+        // Reset any stale active chunks from crashed/restarted worker (> 15 min)
+        await this.dataSource.query(`
+            UPDATE bdb_dors_gap_backfill_state
+               SET status = 'PENDING', error_msg = NULL
+             WHERE status IN ('SCANNING', 'RESCUING')
+               AND (started_at IS NULL OR started_at < NOW() - INTERVAL '15 minutes')
+        `);
+        const meta = await this.dataSource.query(`SELECT running FROM bdb_dors_gap_backfill_meta WHERE id = 1`);
+        if (meta?.[0]?.running) {
+            this.logger.log('[DORS-Backfill] Melanjutkan antrean penarikan mundur GAP DORS secara otomatis...');
+            this.spawnGapBackfillLoop();
+        }
+    }
+
+    private spawnGapBackfillLoop(): void {
+        if (this.gapBackfillLoopRunning) return;
+        this.gapBackfillLoopRunning = true;
+        this.runGapBackfillLoop()
+            .catch((e: any) => this.logger.error(`[DORS-Backfill] Loop error: ${e?.message || e}`))
+            .finally(() => {
+                this.gapBackfillLoopRunning = false;
+            });
+    }
+
+    private async runGapBackfillLoop(): Promise<void> {
+        const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+        while (true) {
+            const meta = await this.dataSource.query(`SELECT running FROM bdb_dors_gap_backfill_meta WHERE id = 1`);
+            if (!meta?.[0]?.running) {
+                this.logger.log('[DORS-Backfill] Dijeda (running=false).');
+                break;
+            }
+            // Hormati Emergency Read-Only Kill-Switch jika diaktifkan Superadmin
+            try {
+                const ks = await this.dataSource.query(`SELECT value_json FROM coserse_system_policy WHERE key = 'emergency_read_only' LIMIT 1`);
+                if (ks?.[0]?.value_json?.enabled) {
+                    await sleep(10_000);
+                    continue;
+                }
+            } catch {
+                // ignore if policy table not yet initialized
+            }
+            // Hormati scheduled cron sync agar tidak bentrok
+            if (this.syncing) {
+                await sleep(5_000);
+                continue;
+            }
+
+            // Auto-heal: reset chunk SCANNING/RESCUING yang nyangkut > 15 menit (akibat restart/crash container)
+            try {
+                await this.dataSource.query(`
+                    UPDATE bdb_dors_gap_backfill_state
+                       SET status = 'PENDING', error_msg = 'auto-reset: worker timeout/restart'
+                     WHERE status IN ('SCANNING', 'RESCUING')
+                       AND (started_at IS NULL OR started_at < NOW() - INTERVAL '15 minutes')
+                `);
+            } catch {
+                // ignore transient lock contention
+            }
+
+            // Klaim 1 chunk PENDING terbaru (mundur dari 2026 -> 2002) secara atomik lintas container
+            const claimedRaw = await this.dataSource.query(`
+                WITH next_chunk AS (
+                    SELECT chunk_key
+                      FROM bdb_dors_gap_backfill_state
+                     WHERE status = 'PENDING'
+                     ORDER BY to_date DESC
+                     LIMIT 1
+                     FOR UPDATE SKIP LOCKED
+                )
+                UPDATE bdb_dors_gap_backfill_state s
+                   SET status = 'SCANNING', started_at = NOW(), error_msg = NULL
+                  FROM next_chunk nc
+                 WHERE s.chunk_key = nc.chunk_key
+                 RETURNING s.chunk_key, s.from_date::text, s.to_date::text, s.granularity
+            `);
+            const claimedRows = Array.isArray(claimedRaw?.[0]) ? claimedRaw[0] : claimedRaw;
+            const chunk = claimedRows?.[0];
+
+            if (!chunk || !chunk.chunk_key) {
+                await this.dataSource.query(`UPDATE bdb_dors_gap_backfill_meta SET running = FALSE, updated_at = NOW() WHERE id = 1`);
+                this.logger.log('[DORS-Backfill] SELURUH chunk 2026..2002 selesai diproses!');
+                break;
+            }
+            try {
+                const cfg = await this.getConfig();
+                const srcs = this.sources();
+                const srcA = srcs.find((s) => s.key === 'lp_a');
+                const srcB = srcs.find((s) => s.key === 'lp_b');
+
+                // 1. Cek cepat level-chunk (hanya 2 request ke DORS) + hitung CAS
+                const probeChunk = async (src: DorsSource | undefined) => {
+                    if (!src) return { total: 0, poisoned: false };
+                    try {
+                        const j = await this.fetchPageWithRetry(cfg, src, chunk.from_date, chunk.to_date, 1, 1, 'tgl_laporan');
+                        return { total: typeof j?.total === 'number' ? j.total : (Array.isArray(j?.data) ? j.data.length : 0), poisoned: false };
+                    } catch (err: any) {
+                        if (/HTTP 501\b|Trailing data/i.test(String(err?.message || ''))) {
+                            return { total: -1, poisoned: true };
+                        }
+                        throw err;
+                    }
+                };
+
+                const [pA, pB, casAgg] = await Promise.all([
+                    probeChunk(srcA),
+                    probeChunk(srcB),
+                    this.dataSource.query(
+                        `WITH parsed AS (
+                            SELECT CASE
+                                WHEN tgl_laporan ~ '^[0-9]{2}-[0-9]{2}-[0-9]{4}' THEN to_date(left(tgl_laporan, 10), 'DD-MM-YYYY')
+                                WHEN tgl_laporan ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}' THEN left(tgl_laporan, 10)::date
+                                ELSE NULL
+                            END AS d, model_lp
+                            FROM bdb_laporan_polisi
+                            WHERE deleted_at IS NULL AND tgl_laporan IS NOT NULL
+                         )
+                         SELECT count(*) filter (where model_lp = 'lp_model_a')::int AS cas_a,
+                                count(*) filter (where model_lp = 'lp_model_b')::int AS cas_b,
+                                count(*)::int AS cas_tot
+                         FROM parsed
+                         WHERE d >= $1::date AND d <= $2::date`,
+                        [chunk.from_date, chunk.to_date]
+                    )
+                ]);
+
+                const casA = Number(casAgg?.[0]?.cas_a || 0);
+                const casB = Number(casAgg?.[0]?.cas_b || 0);
+                const casTot = Number(casAgg?.[0]?.cas_tot || 0);
+                const poisoned = pA.poisoned || pB.poisoned;
+                const dorsA = pA.total >= 0 ? pA.total : 0;
+                const dorsB = pB.total >= 0 ? pB.total : 0;
+                const dorsTot = dorsA + dorsB;
+
+                if (!poisoned && dorsTot === 0) {
+                    await this.dataSource.query(
+                        `UPDATE bdb_dors_gap_backfill_state
+                            SET status = 'EMPTY_DORS', dors_total = 0, cas_total = $2, gap_detected = 0, finished_at = NOW()
+                          WHERE chunk_key = $1`,
+                        [chunk.chunk_key, casTot]
+                    );
+                    await sleep(400);
+                    continue;
+                }
+
+                const gapEst = Math.max(0, dorsA - casA) + Math.max(0, dorsB - casB);
+                if (!poisoned && gapEst === 0) {
+                    await this.dataSource.query(
+                        `UPDATE bdb_dors_gap_backfill_state
+                            SET status = 'DONE', dors_total = $2, cas_total = $3, gap_detected = 0, upserted_new = 0, finished_at = NOW()
+                          WHERE chunk_key = $1`,
+                        [chunk.chunk_key, dorsTot, casTot]
+                    );
+                    this.logger.log(`[DORS-Backfill] ${chunk.chunk_key} SYNCED (${dorsTot} DORS vs ${casTot} CAS)`);
+                    await sleep(500);
+                    continue;
+                }
+
+                // 2. Ada GAP nyata atau halaman poisoned -> jalankan Rescue dengan Time-Window Bisection!
+                await this.dataSource.query(
+                    `UPDATE bdb_dors_gap_backfill_state SET status = 'RESCUING', started_at = NOW(), dors_total = $2, cas_total = $3, gap_detected = $4 WHERE chunk_key = $1`,
+                    [chunk.chunk_key, dorsTot, casTot, gapEst]
+                );
+                const rescued = await this.rescueDorsGaps(null, {
+                    from: chunk.from_date,
+                    to: chunk.to_date,
+                    max_days: 31,
+                    skipRoleCheck: true,
+                    onProgress: () => {
+                        this.dataSource
+                            .query(`UPDATE bdb_dors_gap_backfill_state SET started_at = NOW() WHERE chunk_key = $1 AND status = 'RESCUING'`, [chunk.chunk_key])
+                            .catch(() => {});
+                    }
+                });
+
+                await this.dataSource.query(
+                    `UPDATE bdb_dors_gap_backfill_state
+                        SET status = 'DONE',
+                            dors_total = $2,
+                            cas_total = $3,
+                            gap_detected = $4,
+                            upserted_new = $5,
+                            bisections = $6,
+                            isolated_corrupt = $7,
+                            finished_at = NOW()
+                      WHERE chunk_key = $1`,
+                    [
+                        chunk.chunk_key,
+                        dorsTot,
+                        casTot + Number(rescued.total_upserted_new || 0),
+                        gapEst,
+                        Number(rescued.total_upserted_new || 0),
+                        Number(rescued.total_bisections || 0),
+                        Array.isArray(rescued.isolated_corrupt_slices) ? rescued.isolated_corrupt_slices.length : 0
+                    ]
+                );
+                this.logger.log(
+                    `[DORS-Backfill] ${chunk.chunk_key} RESCUED: +${rescued.total_upserted_new} LP baru (gap=${gapEst}, bisections=${rescued.total_bisections}, isolated=${rescued.isolated_corrupt_slices?.length || 0})`
+                );
+                await sleep(1000);
+            } catch (err: any) {
+                const msg = String(err?.message || err).slice(0, 300);
+                await this.dataSource.query(
+                    `UPDATE bdb_dors_gap_backfill_state SET status = 'ERROR', error_msg = $2, finished_at = NOW() WHERE chunk_key = $1`,
+                    [chunk.chunk_key, msg]
+                );
+                this.logger.warn(`[DORS-Backfill] ${chunk.chunk_key} ERROR: ${msg}`);
+                await sleep(2000);
+            }
+        }
+    }
+
+    // ===== CLUSTER-SAFE AUTO-MAPPING PROBE (bdb_dors_raw_lp -> bdb_laporan_polisi) =====
+
+    private async ensureMappingProbeTable(): Promise<void> {
+        await this.dataSource.query(`
+            CREATE TABLE IF NOT EXISTS bdb_dors_mapping_probe_state (
+                id INT PRIMARY KEY DEFAULT 1,
+                enabled BOOLEAN NOT NULL DEFAULT TRUE,
+                running BOOLEAN NOT NULL DEFAULT FALSE,
+                locked_by TEXT,
+                locked_until TIMESTAMPTZ,
+                interval_seconds INT NOT NULL DEFAULT 300,
+                last_trigger TEXT,
+                last_checked_at TIMESTAMPTZ,
+                last_started_at TIMESTAMPTZ,
+                last_finished_at TIMESTAMPTZ,
+                last_duration_ms INT NOT NULL DEFAULT 0,
+                last_unmapped_before INT NOT NULL DEFAULT 0,
+                last_unmapped_after INT NOT NULL DEFAULT 0,
+                last_mapped_baru INT NOT NULL DEFAULT 0,
+                last_raw_max_id BIGINT NOT NULL DEFAULT 0,
+                last_master_ts TIMESTAMPTZ,
+                total_mapped_lifetime BIGINT NOT NULL DEFAULT 0,
+                runs_count INT NOT NULL DEFAULT 0,
+                last_error TEXT
+            );
+        `);
+        await this.dataSource.query(`
+            INSERT INTO bdb_dors_mapping_probe_state (id) VALUES (1) ON CONFLICT (id) DO NOTHING
+        `);
+    }
+
+    private startMappingProbeScheduler(): void {
+        if (String(process.env.DISABLE_CRON || '').toLowerCase() === 'true') return;
+        const idx = process.env.NODE_APP_INSTANCE;
+        if (idx !== undefined && idx !== '0') return;
+        if (this.mappingProbeTimer) return;
+
+        // Sapuan perdana 25 detik pasca boot (langsung bersihkan antrean staging bila ada)
+        setTimeout(() => {
+            this.runMappingProbeOnce('startup', false).catch((e: any) =>
+                this.logger.warn(`[DORS-MappingProbe] Startup check gagal: ${e?.message || e}`)
+            );
+        }, 25_000);
+
+        this.mappingProbeTimer = setInterval(() => {
+            this.runMappingProbeOnce('timer', false).catch((e: any) =>
+                this.logger.warn(`[DORS-MappingProbe] Timer check gagal: ${e?.message || e}`)
+            );
+        }, DorsService.MAPPING_PROBE_INTERVAL_MS);
+        if (typeof (this.mappingProbeTimer as any)?.unref === 'function') {
+            (this.mappingProbeTimer as any).unref();
+        }
+        this.logger.log(`[DORS-MappingProbe] Probe auto-mapping LP aktif (interval ${DorsService.MAPPING_PROBE_INTERVAL_MS / 1000}s, cluster-safe via DB lease).`);
+    }
+
+    private async getMappingChangeSignals(): Promise<{ rawMaxId: string; masterTs: string }> {
+        const rows = await this.dataSource.query(`
+            SELECT
+                COALESCE((SELECT MAX(id) FROM bdb_dors_raw_lp), 0)::bigint::text AS raw_max_id,
+                GREATEST(
+                    COALESCE((SELECT MAX(updated_at) FROM bdb_satker), '1970-01-01'::timestamp),
+                    COALESCE((SELECT MAX(updated_at) FROM bdb_dors_satker_map), '1970-01-01'::timestamp)
+                ) AS master_ts
+        `);
+        const rawMaxId = String(rows?.[0]?.raw_max_id || '0');
+        const masterTs = rows?.[0]?.master_ts ? new Date(rows[0].master_ts).toISOString() : '1970-01-01T00:00:00.000Z';
+        return { rawMaxId, masterTs };
+    }
+
+    async runMappingProbeOnce(trigger: 'timer' | 'startup' | 'gap_rescue' | 'manual' = 'timer', force = false) {
+        await this.ensureMappingProbeTable();
+
+        // Hormati Emergency Read-Only Kill-Switch jika aktif
+        if (!force) {
+            try {
+                const ks = await this.dataSource.query(`SELECT value_json FROM coserse_system_policy WHERE key = 'emergency_read_only' LIMIT 1`);
+                if (ks?.[0]?.value_json?.enabled) {
+                    return { status: 0, skipped: true, reason: 'emergency_read_only', mapped_baru: 0, unmapped_after: null };
+                }
+            } catch {
+                // ignore if policy table not initialized
+            }
+        }
+
+        if (trigger === 'timer') {
+            if (this.syncing && (!this.lastSyncActivityAt || Date.now() - this.lastSyncActivityAt <= 50 * 60_000)) {
+                return { status: 1, skipped: true, reason: 'sync_in_progress', mapped_baru: 0, unmapped_after: null };
+            }
+            try {
+                const activeSync = await this.syncLogs.query(
+                    `select id from bdb_dors_sync_log
+                     where status = 'running'
+                       and trigger in ('cron', 'manual', 'gap_rescue')
+                       and coalesce(updated_at, started_at) > now() - interval '45 minutes'
+                     limit 1`
+                );
+                if (activeSync.length) {
+                    return { status: 1, skipped: true, reason: 'sync_in_progress', mapped_baru: 0, unmapped_after: null };
+                }
+            } catch {}
+        }
+
+        const stateRows = await this.dataSource.query(`SELECT * FROM bdb_dors_mapping_probe_state WHERE id = 1`);
+        const state = stateRows?.[0];
+        if (trigger === 'timer' && state && state.enabled === false) {
+            return { status: 1, skipped: true, reason: 'probe_disabled', mapped_baru: 0, unmapped_after: null };
+        }
+
+        // Pre-check cepat sebelum klaim lease (hemat lock DB saat antrean bersih / residu tidak berubah)
+        if (!force) {
+            const preUnmapped = await this.laporanPolisi.unmappedCount();
+            if (preUnmapped === 0) {
+                await this.dataSource.query(
+                    `UPDATE bdb_dors_mapping_probe_state SET last_checked_at = NOW(), last_unmapped_before = 0, last_unmapped_after = 0, last_error = NULL WHERE id = 1 AND running = FALSE`
+                );
+                return { status: 1, skipped: true, reason: 'no_unmapped', mapped_baru: 0, unmapped_before: 0, unmapped_after: 0 };
+            }
+            if (trigger === 'timer' && state) {
+                const { rawMaxId, masterTs } = await this.getMappingChangeSignals();
+                const prevRawMax = BigInt(String(state.last_raw_max_id || '0'));
+                const curRawMax = BigInt(rawMaxId);
+                const prevMasterMs = state.last_master_ts ? new Date(state.last_master_ts).getTime() : 0;
+                const curMasterMs = new Date(masterTs).getTime();
+                const lastFinishMs = state.last_finished_at ? new Date(state.last_finished_at).getTime() : 0;
+                const ageMs = Date.now() - lastFinishMs;
+                if (
+                    Number(state.last_mapped_baru || 0) === 0 &&
+                    curRawMax <= prevRawMax &&
+                    curMasterMs <= prevMasterMs &&
+                    ageMs < 60 * 60_000
+                ) {
+                    await this.dataSource.query(
+                        `UPDATE bdb_dors_mapping_probe_state SET last_checked_at = NOW(), last_unmapped_after = $1 WHERE id = 1 AND running = FALSE`,
+                        [preUnmapped]
+                    );
+                    return {
+                        status: 1,
+                        skipped: true,
+                        reason: 'unchanged_residual_backoff',
+                        mapped_baru: 0,
+                        unmapped_before: preUnmapped,
+                        unmapped_after: preUnmapped
+                    };
+                }
+            }
+        }
+
+        // Klaim lease atomik lintas container (45 menit agar tidak overlap dengan mapFromDors yg butuh ~20-26 menit)
+        const claimRaw = await this.dataSource.query(
+            `UPDATE bdb_dors_mapping_probe_state
+                SET running = TRUE,
+                    locked_by = $1,
+                    locked_until = NOW() + INTERVAL '45 minutes',
+                    last_trigger = $2,
+                    last_started_at = NOW(),
+                    last_checked_at = NOW(),
+                    last_error = NULL
+              WHERE id = 1
+                AND (running = FALSE OR locked_until IS NULL OR locked_until < NOW())
+             RETURNING id`,
+            [this.workerInstanceId, trigger]
+        );
+        const claimed = Array.isArray(claimRaw?.[0]) ? claimRaw[0] : claimRaw;
+        if (!claimed || !claimed.length) {
+            return { status: 1, skipped: true, reason: 'locked_by_another_worker', mapped_baru: 0, unmapped_after: null };
+        }
+
+        const started = Date.now();
+        let probeLogId: number | null = null;
+        try {
+            const unmappedBefore = await this.laporanPolisi.unmappedCount();
+            const { rawMaxId, masterTs } = await this.getMappingChangeSignals();
+            if (unmappedBefore === 0) {
+                const ms = Date.now() - started;
+                await this.dataSource.query(
+                    `UPDATE bdb_dors_mapping_probe_state
+                        SET running = FALSE, locked_until = NULL, last_finished_at = NOW(),
+                            last_duration_ms = $1, last_unmapped_before = 0, last_unmapped_after = 0,
+                            last_mapped_baru = 0, last_raw_max_id = $2::bigint, last_master_ts = $3::timestamptz,
+                            last_error = NULL
+                      WHERE id = 1`,
+                    [ms, rawMaxId, masterTs]
+                );
+                if (trigger === 'manual') {
+                    await this.ensureConfigTable();
+                    await this.syncLogs.query(
+                        `insert into bdb_dors_sync_log (trigger, from_date, to_date, status, total_fetched, total_upserted, current_source, current_page, current_last_page, chunks_done, chunks_total, sources_json, started_at, finished_at, updated_at, duration_ms)
+                         values ('mapping_probe', current_date, current_date, 'success', 0, 0, 'mapping_probe', 0, 0, 1, 1, $1::jsonb, now(), now(), now(), $2)`,
+                        [JSON.stringify([{ key: 'mapping_probe', label: 'Auto-Mapping Probe (DORS -> CAS)', model: 'mapping_probe', trigger_source: trigger, status: 'done', fetched: 0, upserted: 0, unmapped_before: 0, unmapped_after: 0, ms }]), ms],
+                        false
+                    ).catch(() => {});
+                }
+                return { status: 1, skipped: true, reason: 'no_unmapped', mapped_baru: 0, unmapped_before: 0, unmapped_after: 0, duration_ms: ms };
+            }
+
+            // Catat eksekusi Auto-Mapping Probe ke Riwayat Penarikan (bdb_dors_sync_log) agar terpantau transparan.
+            try {
+                await this.ensureConfigTable();
+                const insLog = await this.syncLogs.query(
+                    `insert into bdb_dors_sync_log (trigger, from_date, to_date, status, total_fetched, total_upserted, current_source, current_page, current_last_page, chunks_done, chunks_total, sources_json, started_at, updated_at)
+                     values ('mapping_probe', current_date, current_date, 'running', $1, 0, 'mapping_probe', 0, $1, 0, 1, $2::jsonb, now(), now())
+                     returning id`,
+                    [
+                        unmappedBefore,
+                        JSON.stringify([{ key: 'mapping_probe', label: 'Auto-Mapping Probe (DORS -> CAS)', model: 'mapping_probe', trigger_source: trigger, status: 'running', fetched: unmappedBefore, upserted: 0 }])
+                    ],
+                    false
+                );
+                probeLogId = Number(insLog?.[0]?.id || 0) || null;
+            } catch (logErr: any) {
+                this.logger.warn(`[DORS-MappingProbe] Gagal tulis log awal ke bdb_dors_sync_log: ${logErr?.message || logErr}`);
+            }
+
+            const mapRes = await this.laporanPolisi.mapFromDors();
+            const mappedBaru = Number(mapRes?.data?.mapped_baru || 0);
+            const unmappedAfter =
+                typeof mapRes?.data?.belum_termapping === 'number'
+                    ? mapRes.data.belum_termapping
+                    : await this.laporanPolisi.unmappedCount();
+            const ms = Date.now() - started;
+
+            await this.dataSource.query(
+                `UPDATE bdb_dors_mapping_probe_state
+                    SET running = FALSE,
+                        locked_until = NULL,
+                        last_finished_at = NOW(),
+                        last_duration_ms = $1::int,
+                        last_unmapped_before = $2::int,
+                        last_unmapped_after = $3::int,
+                        last_mapped_baru = $4::int,
+                        last_raw_max_id = $5::bigint,
+                        last_master_ts = $6::timestamptz,
+                        total_mapped_lifetime = total_mapped_lifetime + $7::bigint,
+                        runs_count = runs_count + 1,
+                        last_error = NULL
+                  WHERE id = 1`,
+                [ms, unmappedBefore, unmappedAfter, mappedBaru, rawMaxId, masterTs, mappedBaru]
+            );
+            if (probeLogId) {
+                await this.syncLogs.terminal(
+                    `update bdb_dors_sync_log
+                        set status='success', total_fetched=$2, total_upserted=$3,
+                            current_page=$3, current_last_page=$2, chunks_done=1, chunks_total=1,
+                            sources_json=$4::jsonb, finished_at=now(), updated_at=now(), duration_ms=$5
+                      where id=$1`,
+                    [
+                        probeLogId,
+                        unmappedBefore,
+                        mappedBaru,
+                        JSON.stringify([{ key: 'mapping_probe', label: 'Auto-Mapping Probe (DORS -> CAS)', model: 'mapping_probe', trigger_source: trigger, status: 'done', fetched: unmappedBefore, upserted: mappedBaru, unmapped_before: unmappedBefore, unmapped_after: unmappedAfter, ms }]),
+                        ms
+                    ]
+                ).catch(() => {});
+            }
+            this.logger.log(
+                `[DORS-MappingProbe] (${trigger}) ${unmappedBefore} -> ${unmappedAfter} unmapped (+${mappedBaru} dipetakan ke CAS dalam ${ms}ms)`
+            );
+            return {
+                status: 1,
+                skipped: false,
+                trigger,
+                log_id: probeLogId,
+                mapped_baru: mappedBaru,
+                unmapped_before: unmappedBefore,
+                unmapped_after: unmappedAfter,
+                duration_ms: ms,
+                detail: mapRes?.data || null
+            };
+        } catch (err: any) {
+            const msg = String(err?.message || err).slice(0, 400);
+            const ms = Date.now() - started;
+            await this.dataSource
+                .query(
+                    `UPDATE bdb_dors_mapping_probe_state
+                        SET running = FALSE, locked_until = NULL, last_finished_at = NOW(),
+                            last_duration_ms = $1, last_error = $2
+                      WHERE id = 1`,
+                    [ms, msg]
+                )
+                .catch(() => {});
+            if (probeLogId) {
+                await this.syncLogs.terminal(
+                    `update bdb_dors_sync_log set status='error', error=$2, stopped_reason=$2, finished_at=now(), updated_at=now(), duration_ms=$3 where id=$1`,
+                    [probeLogId, msg, ms]
+                ).catch(() => {});
+            }
+            this.logger.warn(`[DORS-MappingProbe] (${trigger}) gagal: ${msg}`);
+            return { status: 0, skipped: false, trigger, log_id: probeLogId, error: msg, mapped_baru: 0, unmapped_after: null, duration_ms: ms };
+        }
+    }
+
+    async getMappingProbeStatus(authUser: any, opts?: { skipRoleCheck?: boolean }) {
+        if (!opts?.skipRoleCheck) {
+            this.assertAdmin(authUser);
+        }
+        await this.ensureMappingProbeTable();
+        const [rows, liveUnmapped] = await Promise.all([
+            this.dataSource.query(`SELECT * FROM bdb_dors_mapping_probe_state WHERE id = 1`),
+            this.laporanPolisi.unmappedCount()
+        ]);
+        const s = rows?.[0] || {};
+        return {
+            status: 1,
+            data: {
+                enabled: s.enabled !== false,
+                running: Boolean(s.running),
+                locked_by: s.locked_by || null,
+                locked_until: s.locked_until || null,
+                interval_seconds: Number(s.interval_seconds || 300),
+                live_unmapped_count: liveUnmapped,
+                last_trigger: s.last_trigger || null,
+                last_checked_at: s.last_checked_at || null,
+                last_started_at: s.last_started_at || null,
+                last_finished_at: s.last_finished_at || null,
+                last_duration_ms: Number(s.last_duration_ms || 0),
+                last_unmapped_before: Number(s.last_unmapped_before || 0),
+                last_unmapped_after: Number(s.last_unmapped_after || 0),
+                last_mapped_baru: Number(s.last_mapped_baru || 0),
+                total_mapped_lifetime: Number(s.total_mapped_lifetime || 0),
+                runs_count: Number(s.runs_count || 0),
+                last_error: s.last_error || null
+            }
+        };
+    }
+
+    async triggerMappingProbe(authUser: any, opts?: { force?: boolean; enabled?: boolean; skipRoleCheck?: boolean }) {
+        if (!opts?.skipRoleCheck) {
+            this.assertAdmin(authUser);
+        }
+        await this.ensureMappingProbeTable();
+        if (typeof opts?.enabled === 'boolean') {
+            await this.dataSource.query(`UPDATE bdb_dors_mapping_probe_state SET enabled = $1 WHERE id = 1`, [opts.enabled]);
+        }
+        return this.runMappingProbeOnce('manual', opts?.force !== false);
     }
 
 }

@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Post, Put, Query, Req, UseGuards, UseInterceptors } from '@nestjs/common';
-import { AuthGuard } from '@app_core/auth/auth.guard';
-import { CurrentUserInterceptor } from '@app_core/helper/interceptor/current-user.interceptor';
+import { AuthGuard } from '../../app_core/auth/auth.guard';
+import { CurrentUserInterceptor } from '../../app_core/helper/interceptor/current-user.interceptor';
 import { DorsService } from './dors.service';
 
 // Seluruh endpoint di sini khusus superadmin/admin_binops/operator (sama seperti gate menu "Integrasi" di
@@ -212,5 +212,47 @@ export class DorsController {
             page: page ? parseInt(page, 10) : 1,
             row: row ? parseInt(row, 10) : 25
         });
+    }
+
+    /** Pindai GAP LP per tanggal antara API DORS (showby=tgl_laporan) vs DB CAS. */
+    @Get('gap-scan')
+    gapScan(@Req() req: any, @Query('from') from?: string, @Query('to') to?: string) {
+        return this.service.scanDorsDateGaps(req.user, from, to);
+    }
+
+    /** Tarik ulang & selamatkan LP bolong (termasuk halaman HTTP 501) memakai Time-Window Bisection. */
+    @Post('gap-rescue')
+    gapRescue(@Req() req: any, @Body() body: { from?: string; to?: string; date?: string; max_days?: number }) {
+        return this.service.rescueDorsGaps(req.user, body || {});
+    }
+
+    /** Mulai / lanjutkan penarikan mundur GAP DORS otomatis (per minggu 2026..2021, per bulan 2020..2002). */
+    @Post('gap-backfill/start')
+    gapBackfillStart(@Req() req: any, @Body() body: { from?: string; to?: string; reset_errors?: boolean }) {
+        return this.service.startGapBackfill(req.user, body || {});
+    }
+
+    /** Jeda penarikan mundur GAP DORS. */
+    @Post('gap-backfill/pause')
+    gapBackfillPause(@Req() req: any) {
+        return this.service.pauseGapBackfill(req.user);
+    }
+
+    /** Pantau progres live penarikan mundur GAP DORS. */
+    @Get('gap-backfill/status')
+    gapBackfillStatus(@Req() req: any) {
+        return this.service.getGapBackfillStatus(req.user);
+    }
+
+    /** Pantau status Auto-Mapping Probe (bdb_dors_raw_lp -> bdb_laporan_polisi). */
+    @Get('mapping-probe/status')
+    mappingProbeStatus(@Req() req: any) {
+        return this.service.getMappingProbeStatus(req.user);
+    }
+
+    /** Picu Auto-Mapping Probe on-demand (atau toggle enabled). */
+    @Post('mapping-probe/run')
+    mappingProbeRun(@Req() req: any, @Body() body?: { force?: boolean; enabled?: boolean }) {
+        return this.service.triggerMappingProbe(req.user, body || {});
     }
 }
