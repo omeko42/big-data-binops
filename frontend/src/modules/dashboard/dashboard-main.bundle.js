@@ -8944,7 +8944,32 @@ const CasShareseSlider = (0, a.memo)(function CasShareseSlider({ items, loading,
                           (0, t.jsxs)("div", {
                             className: "cas-sharese-meta-row",
                             children: [
-                              Boolean(item.total_reactions > 0) && (0, t.jsx)("span", { style: { color: "#ca8a04", fontWeight: 800 }, children: `♥ ${item.total_reactions}` }),
+                              (() => {
+                                let reactCnt = Number(item.total_reactions ?? item.likes_count ?? 0);
+                                let commentCnt = Number(item.comments_count ?? item.total_comments ?? item.comment_count ?? (Array.isArray(item.comments) ? item.comments.length : 0));
+                                return (0, t.jsxs)("span", {
+                                  "data-cas-sharese-stats": "1",
+                                  style: { display: "inline-flex", alignItems: "center", gap: "0.52rem", fontVariantNumeric: "tabular-nums" },
+                                  children: [
+                                    (0, t.jsxs)("span", {
+                                      title: `${reactCnt} reaksi`,
+                                      style: { display: "inline-flex", alignItems: "center", gap: "0.22rem", color: reactCnt > 0 ? "#dc2626" : "var(--cas-text-muted, #64748b)", fontWeight: reactCnt > 0 ? 800 : 600, whiteSpace: "nowrap" },
+                                      children: [
+                                        (0, t.jsx)("svg", { width: 13, height: 13, viewBox: "0 0 24 24", fill: reactCnt > 0 ? "currentColor" : "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: (0, t.jsx)("path", { d: "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" }) }),
+                                        (0, t.jsx)("span", { children: reactCnt })
+                                      ]
+                                    }),
+                                    (0, t.jsxs)("span", {
+                                      title: `${commentCnt} komentar`,
+                                      style: { display: "inline-flex", alignItems: "center", gap: "0.22rem", color: commentCnt > 0 ? "#ca8a04" : "var(--cas-text-muted, #64748b)", fontWeight: commentCnt > 0 ? 800 : 600, whiteSpace: "nowrap" },
+                                      children: [
+                                        (0, t.jsx)("svg", { width: 13, height: 13, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: (0, t.jsx)("path", { d: "M7.9 20A9 9 0 1 0 4 16.1L2 22Z" }) }),
+                                        (0, t.jsx)("span", { children: commentCnt })
+                                      ]
+                                    })
+                                  ]
+                                });
+                              })(),
                               (0, t.jsx)("span", { style: { whiteSpace: "nowrap" }, children: timeStr }),
                               (0, t.jsx)("button", {
                                 type: "button",
