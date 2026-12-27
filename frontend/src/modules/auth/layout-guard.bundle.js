@@ -8794,7 +8794,7 @@ function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,rout
                 (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.65rem",flexWrap:"wrap"},children:[
                   (0,a.jsxs)("div",{style:{minWidth:0,flex:"1 1 14rem"},children:[
                     (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.4rem",flexWrap:"wrap"},children:[
-                      (0,a.jsx)("span",{style:{fontSize:"0.79rem",fontWeight:800,color:"var(--cas-text-primary, #0f172a)"},children:"Telegram Bot OTP (@"+(tgChan.bot_username||"CasBareskrimOtpBot")+")"}),
+                      (0,a.jsx)("span",{style:{fontSize:"0.79rem",fontWeight:800,color:"var(--cas-text-primary, #0f172a)"},children:"Bot Telegram Resmi (@"+(tgChan.bot_username||"CasOfficialBot")+")"}),
                       (0,a.jsx)("span",{style:{fontSize:"0.64rem",fontWeight:800,padding:"0.1rem 0.42rem",borderRadius:"6px",background:tgChan.linked?"rgba(5,150,105,0.16)":"rgba(2,132,199,0.15)",color:tgChan.linked?"#059669":"#0284c7"},children:tgChan.linked?"✓ Terhubung":"Gratis · <1 Detik"})
                     ]}),
                     (0,a.jsx)("div",{style:{fontSize:"0.71rem",color:"var(--cas-text-muted, #64748b)",marginTop:"0.14rem",lineHeight:1.38},children:tgChan.linked?("OTP lupa password instan aktif ke "+(tgChan.username||"Telegram terhubung")+"."):"Tautkan 1-klik agar saat lupa sandi kode OTP langsung masuk ke Telegram tanpa tunggu email Zimbra."})
