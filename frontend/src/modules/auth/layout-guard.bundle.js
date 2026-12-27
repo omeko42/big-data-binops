@@ -6574,18 +6574,25 @@ function CasRecoveryChannelsBox({setMsg}){
       (0,a.jsxs)("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:"0.5rem"},children:[
         (0,a.jsxs)("div",{children:[
           (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.45rem",flexWrap:"wrap"},children:[
-            (0,a.jsx)("span",{style:{fontWeight:800,fontSize:"0.83rem",color:"var(--cas-text-primary)"},children:"Telegram Bot OTP"}),
+            (0,a.jsx)("span",{style:{fontWeight:800,fontSize:"0.83rem",color:"var(--cas-text-primary)"},children:"Bot Telegram Resmi CAS"}),
             badge(tg.linked,tg.username?"Terhubung ("+tg.username+")":"Terhubung",tg.system_ready?"Belum Terhubung":"Menunggu Aktivasi Admin")
           ]}),
-          (0,a.jsx)("div",{style:{fontSize:"0.72rem",color:"var(--cas-text-muted)",marginTop:"0.15rem"},children:tg.system_ready?"Klik Hubungkan lalu tekan Start di bot @"+tg.bot_username+" untuk menerima OTP instan (<1 detik).":"Bot Telegram CAS sedang menunggu konfigurasi token oleh Admin Pusat."})
+          (0,a.jsx)("div",{style:{fontSize:"0.72rem",color:"var(--cas-text-muted)",marginTop:"0.15rem"},children:tg.system_ready?"Klik Hubungkan lalu tekan Start di bot @"+tg.bot_username+" untuk menerima OTP & notifikasi keamanan instan (<1 detik).":"Bot Telegram CAS sedang menunggu konfigurasi token oleh Admin Pusat."})
         ]}),
         (0,a.jsxs)("div",{style:{display:"flex",gap:"0.45rem",alignItems:"center"},children:[
           tg.linked?(0,a.jsx)("button",{type:"button",disabled:busy==="tg",onClick:unlinkTg,style:{fontSize:"0.74rem",fontWeight:700,color:"#dc2626",background:"none",border:"none",cursor:"pointer"},children:"Putuskan"}):(0,a.jsx)("button",{type:"button",disabled:busy==="tg"||!tg.system_ready,onClick:startTg,style:{fontSize:"0.74rem",fontWeight:800,color:tg.system_ready?"#ffffff":"#64748b",background:tg.system_ready?"#0284c7":"rgba(148,163,184,0.2)",border:"none",padding:"0.36rem 0.78rem",borderRadius:8,cursor:tg.system_ready?"pointer":"not-allowed"},children:busy==="tg"?"Memproses…":"Hubungkan Telegram"})
         ]})
       ]}),
-      tgLink?.link_url&&!tg.linked&&(0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.5rem",flexWrap:"wrap",fontSize:"0.74rem"},children:[
-        (0,a.jsx)("a",{href:tgLink.link_url,target:"_blank",rel:"noopener noreferrer",style:{color:"#0284c7",fontWeight:700,textDecoration:"underline"},children:"Buka Bot @"+tgLink.bot_username+" & Klik Start ↗"}),
-        (0,a.jsx)("button",{type:"button",onClick:loadChannels,style:{fontSize:"0.72rem",fontWeight:700,padding:"0.24rem 0.6rem",borderRadius:6,border:"1px solid var(--cas-border)",background:"var(--cas-card-bg)",color:"var(--cas-text-primary)",cursor:"pointer"},children:"Cek Status Tautan"})
+      tgLink?.link_url&&!tg.linked&&(0,a.jsxs)("div",{style:{display:"grid",gap:"0.42rem",padding:"0.58rem 0.72rem",borderRadius:8,background:"rgba(2,132,199,0.06)",border:"1px solid rgba(2,132,199,0.22)",fontSize:"0.74rem"},children:[
+        (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.5rem",flexWrap:"wrap"},children:[
+          (0,a.jsx)("a",{href:tgLink.link_url,target:"_blank",rel:"noopener noreferrer",style:{color:"#0284c7",fontWeight:800,textDecoration:"underline"},children:"Buka Bot @"+tgLink.bot_username+" & Klik Start ↗"}),
+          (0,a.jsx)("button",{type:"button",onClick:loadChannels,style:{fontSize:"0.72rem",fontWeight:700,padding:"0.24rem 0.6rem",borderRadius:6,border:"1px solid var(--cas-border)",background:"var(--cas-card-bg)",color:"var(--cas-text-primary)",cursor:"pointer"},children:"Cek Status Tautan"})
+        ]}),
+        tgLink?.token&&(0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.45rem",flexWrap:"wrap",fontSize:"0.71rem",color:"var(--cas-text-muted)"},children:[
+          (0,a.jsx)("span",{children:"Atau kirim manual ke @"+tgLink.bot_username+" di aplikasi Telegram:"}),
+          (0,a.jsx)("code",{style:{padding:"0.16rem 0.44rem",borderRadius:5,background:"var(--cas-card-bg)",border:"1px solid var(--cas-border)",color:"var(--cas-text-primary)",fontWeight:800,fontFamily:"monospace",userSelect:"all"},children:"/start "+tgLink.token}),
+          (0,a.jsx)("button",{type:"button",onClick:()=>{try{navigator.clipboard.writeText("/start "+tgLink.token);setMsg?.({type:"ok",text:"Perintah /start "+tgLink.token+" disalin. Tempel & kirim ke @"+tgLink.bot_username+" di aplikasi Telegram Anda."});}catch{}},style:{fontSize:"0.7rem",fontWeight:700,padding:"0.2rem 0.52rem",borderRadius:6,border:"1px solid rgba(2,132,199,0.35)",background:"rgba(2,132,199,0.1)",color:"#0369a1",cursor:"pointer"},children:"Salin Perintah"})
+        ]})
       ]})
     ]}),
 
@@ -8812,9 +8819,16 @@ function CasMandatory2faNudgeModal({user:curUser,pathname:curPath,searchStr,rout
                   })
                 ]}),
                 tgErr&&(0,a.jsx)("div",{style:{fontSize:"0.71rem",color:"#dc2626",fontWeight:700},children:"⚠️ "+tgErr}),
-                tgLinkUrl&&!tgChan.linked&&(0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.55rem",flexWrap:"wrap",fontSize:"0.72rem"},children:[
-                  (0,a.jsx)("a",{href:tgLinkUrl,target:"_blank",rel:"noopener noreferrer",style:{color:"#0284c7",fontWeight:800,textDecoration:"underline"},children:"Buka Bot & Tekan START ↗"}),
-                  (0,a.jsx)("button",{type:"button",onClick:loadTgChan,style:{padding:"0.24rem 0.58rem",borderRadius:"6px",border:"1px solid var(--cas-border-strong)",background:"var(--cas-card-bg)",color:"var(--cas-text-primary)",fontSize:"0.7rem",fontWeight:700,cursor:"pointer"},children:"Cek Status Tautan"})
+                tgLinkUrl&&!tgChan.linked&&(0,a.jsxs)("div",{style:{display:"grid",gap:"0.35rem",fontSize:"0.72rem"},children:[
+                  (0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.55rem",flexWrap:"wrap"},children:[
+                    (0,a.jsx)("a",{href:tgLinkUrl,target:"_blank",rel:"noopener noreferrer",style:{color:"#0284c7",fontWeight:800,textDecoration:"underline"},children:"Buka Bot & Tekan START ↗"}),
+                    (0,a.jsx)("button",{type:"button",onClick:loadTgChan,style:{padding:"0.24rem 0.58rem",borderRadius:"6px",border:"1px solid var(--cas-border-strong)",background:"var(--cas-card-bg)",color:"var(--cas-text-primary)",fontSize:"0.7rem",fontWeight:700,cursor:"pointer"},children:"Cek Status Tautan"})
+                  ]}),
+                  tgLinkUrl.includes("start=")&&(0,a.jsxs)("div",{style:{display:"flex",alignItems:"center",gap:"0.4rem",flexWrap:"wrap",fontSize:"0.69rem",color:"var(--cas-text-muted)"},children:[
+                    (0,a.jsx)("span",{children:"Manual via aplikasi Telegram:"}),
+                    (0,a.jsx)("code",{style:{padding:"0.12rem 0.38rem",borderRadius:4,background:"var(--cas-card-bg)",border:"1px solid var(--cas-border)",color:"var(--cas-text-primary)",fontWeight:800,fontFamily:"monospace",userSelect:"all"},children:"/start "+tgLinkUrl.split("start=")[1]}),
+                    (0,a.jsx)("button",{type:"button",onClick:()=>{try{navigator.clipboard.writeText("/start "+tgLinkUrl.split("start=")[1]);}catch{}},style:{padding:"0.15rem 0.45rem",borderRadius:5,border:"1px solid rgba(2,132,199,0.35)",background:"rgba(2,132,199,0.1)",color:"#0369a1",fontSize:"0.68rem",fontWeight:700,cursor:"pointer"},children:"Salin"})
+                  ]})
                 ]})
               ]
             })
