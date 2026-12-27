@@ -35,10 +35,27 @@ export class AuthController {
         return res.sendSuccess(await this.systemSetting.getPublicMaintenanceStatus());
     }
 
-    /** Kontak Pusat Bantuan publik (tanpa auth) -- dipakai halaman login/OTP/PIN/TOTP/forgot-password. */
+    /** Kontak Pusat Bantuan publik (tanpa auth) -- email asli disembunyikan untuk anti-scraping/spam. */
     @Get('pusat-bantuan')
     async pusatBantuan(@Res() res) {
-        return res.sendSuccess(await this.systemSetting.getPusatBantuan());
+        return res.sendSuccess(await this.systemSetting.getPublicPusatBantuan());
+    }
+
+    /** Challenge anti-spam stateless untuk form Hubungi Pusat Bantuan di halaman login/auth. */
+    @Get('pusat-bantuan/challenge')
+    async pusatBantuanChallenge(@Res() res) {
+        return res.sendSuccess(this.authService.createPublicHelpChallenge());
+    }
+
+    /** Kirim laporan kendala akses dari halaman login/auth ke email admin secara tertutup di server. */
+    @Post('pusat-bantuan/kirim')
+    async pusatBantuanKirim(
+        @Body() body: { nama?: string; satker?: string; kontak?: string; kategori?: string; pesan?: string; challenge_token?: string; challenge_answer?: string; website?: string },
+        @Headers('user-agent') userAgent: string,
+        @Req() req: any,
+        @Res() res
+    ) {
+        return res.sendSuccess(await this.authService.submitPublicHelpRequest(body || {}, extractClientIp(req), userAgent));
     }
 
     @Post('register')

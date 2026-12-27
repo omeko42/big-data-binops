@@ -199,7 +199,7 @@ export class MailService {
         subject: string,
         text: string,
         htmlContent: string,
-        opts?: { senderName?: string; noReply?: boolean }
+        opts?: { senderName?: string; noReply?: boolean; replyTo?: string }
     ) {
         const sendOnce = async (c: SmtpConfig) => {
             const client = this.buildSmtpClient(c);
@@ -222,7 +222,10 @@ export class MailService {
                     }
                 ]
             };
-            if (!isNoReply && c.user && c.user.includes('@')) {
+            const safeReplyTo = String(opts?.replyTo || '').replace(/[\r\n<>"]/g, '').trim();
+            if (safeReplyTo && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(safeReplyTo)) {
+                msgHeaders['reply-to'] = safeReplyTo;
+            } else if (!isNoReply && c.user && c.user.includes('@')) {
                 msgHeaders['reply-to'] = c.user;
             }
             if (isNoReply) {
@@ -246,7 +249,7 @@ export class MailService {
         }
     }
 
-    async sendEmail(to: string, subject: string, text: string, htmlContent: string, opts?: { senderName?: string; noReply?: boolean }) {
+    async sendEmail(to: string, subject: string, text: string, htmlContent: string, opts?: { senderName?: string; noReply?: boolean; replyTo?: string }) {
         const { primary, secondary, failoverMode } = await this.resolveConfigs();
 
         if (failoverMode === 'PARALLEL' && primary && secondary) {

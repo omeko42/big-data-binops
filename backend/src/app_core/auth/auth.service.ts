@@ -3456,4 +3456,172 @@ export class AuthService {
 
         return this.createLoginSession(userEntity, userAgentResult, 'PASSKEY_BIOMETRIC');
     }
+
+    /** Buat challenge hitungan sederhana bertanda-tangan HMAC (stateless, aman lintas replika bdb-api). */
+    createPublicHelpChallenge() {
+        const a = 2 + crypto.randomInt(0, 8);
+        const b = 1 + crypto.randomInt(0, 8);
+        const exp = Date.now() + 10 * 60 * 1000;
+        const nonce = crypto.randomBytes(6).toString('hex');
+        const payload = `${a + b}.${exp}.${nonce}`;
+        const sig = crypto
+            .createHmac('sha256', `cas-help-v1:${jwtConstants.secret}`)
+            .update(payload)
+            .digest('hex')
+            .slice(0, 32);
+        return {
+            question: `${a} + ${b} = ?`,
+            token: Buffer.from(`${payload}.${sig}`).toString('base64url')
+        };
+    }
+
+    private verifyPublicHelpChallenge(token: string, answer: string): boolean {
+        try {
+            const raw = Buffer.from(String(token || '').trim(), 'base64url').toString('utf8');
+            const parts = raw.split('.');
+            if (parts.length !== 4) return false;
+            const [expectedAns, expStr, nonce, sig] = parts;
+            const exp = Number(expStr);
+            if (!Number.isFinite(exp) || Date.now() > exp) return false;
+            const expectedSig = crypto
+                .createHmac('sha256', `cas-help-v1:${jwtConstants.secret}`)
+                .update(`${expectedAns}.${expStr}.${nonce}`)
+                .digest('hex')
+                .slice(0, 32);
+            const aBuf = Buffer.from(sig);
+            const bBuf = Buffer.from(expectedSig);
+            if (aBuf.length !== bBuf.length || !crypto.timingSafeEqual(aBuf, bBuf)) return false;
+            return String(answer || '').trim() === expectedAns;
+        } catch {
+            return false;
+        }
+    }
+
+    /** Terima pesan bantuan dari halaman login/auth lalu teruskan ke email Pusat Bantuan di sisi server tanpa mengekspos email ke publik. */
+    async submitPublicHelpRequest(
+        body: {
+            nama?: string;
+            satker?: string;
+            kontak?: string;
+            kategori?: string;
+            pesan?: string;
+            challenge_token?: string;
+            challenge_answer?: string;
+            website?: string;
+        },
+        clientIp?: string,
+        userAgent?: string
+    ) {
+        // Honeypot senyap untuk bot spam
+        if (String(body?.website || '').trim().length > 0) {
+            return { sent: true, ticket_ref: `HLP-${Date.now().toString(36).toUpperCase().slice(-6)}` };
+        }
+
+        const nama = String(body?.nama || '').trim().slice(0, 120);
+        const satker = String(body?.satker || '').trim().slice(0, 160);
+        const kontak = String(body?.kontak || '').trim().slice(0, 120);
+        const kategori = String(body?.kategori || 'Kendala Akses / Login').trim().slice(0, 80);
+        const pesan = String(body?.pesan || '').trim().slice(0, 1500);
+
+        if (nama.length < 3) throw new BadRequestException('Isi Nama & Pangkat / NRP minimal 3 karakter.');
+        if (satker.length < 2) throw new BadRequestException('Isi asal Satker (Polda / Polres / Polsek).');
+        if (kontak.length < 5) throw new BadRequestException('Isi Email atau No. WhatsApp balasan yang aktif.');
+        if (pesan.length < 10) throw new BadRequestException('Jelaskan kendala yang dialami minimal 10 karakter.');
+
+        if (!this.verifyPublicHelpChallenge(body?.challenge_token || '', body?.challenge_answer || '')) {
+            throw new BadRequestException('Jawaban verifikasi hitungan salah atau sudah kedaluwarsa. Muat ulang hitungan dan coba lagi.');
+        }
+
+        const ip = String(clientIp || 'unknown').trim().slice(0, 64);
+        const recentRows = await this.dataSource
+            .query(
+                `SELECT count(*)::int AS cnt FROM bdb_audit_log WHERE action = 'HELP_REQUEST' AND entity = 'pusat_bantuan' AND ip = $1 AND created_at > NOW() - INTERVAL '15 minutes'`,
+                [ip]
+            )
+            .catch(() => [{ cnt: 0 }]);
+        if (Number(recentRows?.[0]?.cnt || 0) >= 3) {
+            throw new BadRequestException('Batas pengiriman pesan bantuan tercapai (maks. 3 kali per 15 menit). Silakan tunggu sebentar.');
+        }
+
+        const helpCfg = await this.systemSetting.getPusatBantuan();
+        let targetEmail = String(helpCfg?.email || '').trim();
+        if (!targetEmail || !targetEmail.includes('@')) {
+            const smtpCfg = await this.systemSetting.getSmtpConfigInternal().catch(() => null as any);
+            targetEmail = String(smtpCfg?.user || '').trim();
+        }
+        if (!targetEmail || !targetEmail.includes('@')) {
+            throw new BadRequestException('Email tujuan Pusat Bantuan belum dikonfigurasi oleh Superadmin.');
+        }
+
+        const ticketRef = `HLP-${new Date().toISOString().slice(2, 10).replace(/-/g, '')}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+        const escHtml = (v: string) =>
+            String(v || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        const waktuWib = new Intl.DateTimeFormat('id-ID', {
+            timeZone: 'Asia/Jakarta',
+            dateStyle: 'medium',
+            timeStyle: 'short'
+        }).format(new Date());
+
+        const subject = `[${ticketRef}] Bantuan Login CAS - ${kategori} (${satker})`;
+        const text = [
+            `Permintaan Bantuan Akses CAS Bareskrim Polri`,
+            `Nomor Tiket : ${ticketRef}`,
+            `Waktu (WIB) : ${waktuWib}`,
+            `Kategori    : ${kategori}`,
+            `Nama / NRP  : ${nama}`,
+            `Satker      : ${satker}`,
+            `Kontak      : ${kontak}`,
+            `IP Pengirim : ${ip}`,
+            ``,
+            `Uraian Kendala:`,
+            pesan
+        ].join('\n');
+
+        const html = `
+<div style="font-family:Segoe UI,Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;color:#0f172a;">
+  <div style="background:#991b1b;color:#ffffff;padding:14px 18px;">
+    <div style="font-size:11px;letter-spacing:0.06em;opacity:0.85;text-transform:uppercase;">Pusat Bantuan CAS Bareskrim Polri</div>
+    <div style="font-size:16px;font-weight:700;margin-top:3px;">Tiket ${escHtml(ticketRef)} · ${escHtml(kategori)}</div>
+  </div>
+  <div style="padding:16px 18px;font-size:13px;line-height:1.55;">
+    <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
+      <tr><td style="padding:4px 0;color:#64748b;width:130px;">Nama / NRP</td><td style="padding:4px 0;font-weight:700;">${escHtml(nama)}</td></tr>
+      <tr><td style="padding:4px 0;color:#64748b;">Satker</td><td style="padding:4px 0;font-weight:600;">${escHtml(satker)}</td></tr>
+      <tr><td style="padding:4px 0;color:#64748b;">Kontak Balasan</td><td style="padding:4px 0;font-weight:700;color:#b91c1c;">${escHtml(kontak)}</td></tr>
+      <tr><td style="padding:4px 0;color:#64748b;">Waktu / IP</td><td style="padding:4px 0;">${escHtml(waktuWib)} WIB · ${escHtml(ip)}</td></tr>
+    </table>
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;white-space:pre-wrap;">${escHtml(pesan)}</div>
+    <p style="font-size:11px;color:#64748b;margin:12px 0 0;">Pesan ini dikirim melalui formulir Pusat Bantuan halaman login CAS tanpa menampilkan alamat email dinas di publik. Balas langsung ke kontak pengirim di atas.</p>
+  </div>
+</div>`.trim();
+
+        const replyTo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(kontak) ? kontak : undefined;
+        await this.mailService.sendEmail(targetEmail, subject, text, html, {
+            senderName: 'Pusat Bantuan CAS Bareskrim',
+            noReply: false,
+            replyTo
+        });
+
+        await this.audit.log({
+            userName: nama,
+            action: 'HELP_REQUEST',
+            entity: 'pusat_bantuan',
+            entityId: ticketRef,
+            ip,
+            meta: {
+                ticket_ref: ticketRef,
+                kategori,
+                satker,
+                kontak_masked: kontak.length > 4 ? `${kontak.slice(0, 3)}***${kontak.slice(-2)}` : '***',
+                ua: String(userAgent || '').slice(0, 180)
+            },
+            outcome: 'SUCCESS'
+        });
+
+        return { sent: true, ticket_ref: ticketRef };
+    }
 }

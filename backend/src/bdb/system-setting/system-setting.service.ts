@@ -291,10 +291,34 @@ export class SystemSettingService {
         return { purged_count: expected };
     }
 
-    /** Publik (tanpa auth) -- dipakai footer bantuan di halaman login/OTP/PIN/TOTP/forgot-password. */
+    /** Admin (ber-auth) -- dipakai halaman /cms/pengaturan/pusat-bantuan dan routing internal backend. */
     async getPusatBantuan() {
         const [telp1, telp2, email] = await Promise.all([this.getValue(HELP_TELP1_KEY), this.getValue(HELP_TELP2_KEY), this.getValue(HELP_EMAIL_KEY)]);
         return { telp1: telp1 || '', telp2: telp2 || '', email: email || '' };
+    }
+
+    /** Publik (tanpa auth) -- dipakai halaman login/OTP/PIN/TOTP/forgot-password; TIDAK pernah memampangkan alamat email mentah. */
+    async getPublicPusatBantuan() {
+        const [telp1, telp2, email, smtpUser, tgEnabled, tgBotUser] = await Promise.all([
+            this.getValue(HELP_TELP1_KEY),
+            this.getValue(HELP_TELP2_KEY),
+            this.getValue(HELP_EMAIL_KEY),
+            this.getValue(SMTP_USER_KEY),
+            this.getValue(OTP_TG_ENABLED_KEY),
+            this.getValue(OTP_TG_BOT_USERNAME_KEY)
+        ]);
+        const cleanEmail = String(email || smtpUser || '').trim();
+        const cleanTg = String(tgEnabled || '').toLowerCase() === 'true'
+            ? String(tgBotUser || '').trim().replace(/^@/, '')
+            : '';
+        return {
+            telp1: telp1 || '',
+            telp2: telp2 || '',
+            // Sengaja kosong di endpoint publik agar alamat email dinas tidak bisa di-scrape dari halaman login
+            email: '',
+            has_email: Boolean(cleanEmail && cleanEmail.includes('@')),
+            telegram_bot_username: cleanTg || null
+        };
     }
 
     async setPusatBantuan(authUser: any, data: { telp1?: string; telp2?: string; email?: string }) {
