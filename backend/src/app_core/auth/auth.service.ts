@@ -1,4 +1,5 @@
-import { Injectable, UnauthorizedException, ConflictException, BadRequestException, Inject, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, OnModuleInit, OnModuleDestroy, UnauthorizedException, ConflictException, BadRequestException, Inject, NotFoundException, ForbiddenException } from '@nestjs/common';
+import * as os from 'os';
 import { JwtService } from '@nestjs/jwt';
 import { UserService } from './user/user.service';
 import { DeviceService } from './device/device.service'; // Pastikan path sesuai
@@ -28,7 +29,12 @@ import { AuditService } from 'src/bdb/audit/audit.service';
 import { SystemSettingService } from 'src/bdb/system-setting/system-setting.service';
 import { resolveIpGeoLocation } from '@app_core/helper/util/client-ip.util';
 @Injectable()
-export class AuthService {
+export class AuthService implements OnModuleInit, OnModuleDestroy {
+    private tgPollerStopped = false;
+    private tgPollerStarted = false;
+    private tgPollerLeaseTableReady = false;
+    private readonly tgPollerHolder = `${os.hostname()}-${process.pid}-${crypto.randomBytes(3).toString('hex')}`;
+
     constructor(
         private usersService: UserService,
         private jwtService: JwtService,
@@ -41,6 +47,20 @@ export class AuthService {
         private readonly systemSetting: SystemSettingService,
         @Inject(CACHE_MANAGER) private cacheManager: Cache
     ) {}
+
+    onModuleInit() {
+        if (process.env.DISABLE_TELEGRAM_POLLER === 'true') return;
+        if (!this.tgPollerStarted) {
+            this.tgPollerStarted = true;
+            setTimeout(() => {
+                void this.runTelegramPollerLoop();
+            }, 3000);
+        }
+    }
+
+    onModuleDestroy() {
+        this.tgPollerStopped = true;
+    }
 
     private normalizeEmail(email?: string): string {
         return String(email || '').trim().toLowerCase();
@@ -1796,7 +1816,11 @@ export class AuthService {
             signal: AbortSignal.timeout(12000)
         });
         const json: any = await res.json().catch(() => null);
-        return Boolean(res.ok && json?.ok);
+        if (!res.ok || !json?.ok) {
+            console.warn(`[Telegram] sendMessage failed chat_id=${chatId} status=${res.status} desc=${json?.description || 'unknown'}`);
+            return false;
+        }
+        return true;
     }
 
     private formatWibNow(): string {
@@ -2336,6 +2360,106 @@ export class AuthService {
     // PUBLIC WEBHOOKS: TELEGRAM BOT & META WHATSAPP CLOUD API (RP 0 USER-INITIATED)
     // ==========================================
 
+    /** Cluster-safe outbound long-polling (getUpdates) agar bot tetap instan di balik firewall/WAF Polri yang memblokir webhook inbound. */
+    private async runTelegramPollerLoop() {
+        const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+        while (!this.tgPollerStopped) {
+            try {
+                const sys = await this.systemSetting.getOtpChannelsConfigInternal().catch(() => null);
+                if (!sys?.telegram?.ready || !sys.telegram.bot_token) {
+                    await sleep(20000);
+                    continue;
+                }
+                const botToken = sys.telegram.bot_token;
+                if (!this.tgPollerLeaseTableReady) {
+                    await this.dataSource.query(`
+                        CREATE TABLE IF NOT EXISTS bdb_telegram_poller_lease (
+                            id INT PRIMARY KEY,
+                            holder TEXT NOT NULL,
+                            leased_until TIMESTAMPTZ NOT NULL,
+                            last_update_id BIGINT NOT NULL DEFAULT 0,
+                            webhook_cleared_for TEXT
+                        )
+                    `);
+                    this.tgPollerLeaseTableReady = true;
+                }
+
+                // Atomic PgBouncer-safe lease: hanya 1 replika (bdb-api atau bdb-api-2) yang melakukan getUpdates
+                const leaseRows = await this.dataSource.query(
+                    `INSERT INTO bdb_telegram_poller_lease (id, holder, leased_until, last_update_id)
+                     VALUES (1, $1, NOW() + INTERVAL '55 seconds', 0)
+                     ON CONFLICT (id) DO UPDATE
+                       SET holder = EXCLUDED.holder, leased_until = EXCLUDED.leased_until
+                       WHERE bdb_telegram_poller_lease.holder = $1
+                          OR bdb_telegram_poller_lease.leased_until < NOW()
+                     RETURNING holder, last_update_id, webhook_cleared_for`,
+                    [this.tgPollerHolder]
+                );
+                if (!leaseRows?.length) {
+                    await sleep(15000);
+                    continue;
+                }
+
+                const lease = leaseRows[0];
+                const tokenHash = crypto.createHash('sha256').update(botToken).digest('hex').slice(0, 16);
+                if (lease.webhook_cleared_for !== tokenHash) {
+                    const delRes = await fetch(`https://api.telegram.org/bot${botToken}/deleteWebhook`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ drop_pending_updates: false }),
+                        signal: AbortSignal.timeout(10000)
+                    }).then((r) => r.json()).catch(() => null);
+                    if (delRes?.ok) {
+                        await this.dataSource.query(
+                            `UPDATE bdb_telegram_poller_lease SET webhook_cleared_for = $1 WHERE id = 1`,
+                            [tokenHash]
+                        );
+                        console.log(`[TelegramPoller] Active on ${this.tgPollerHolder} (webhook switched to outbound getUpdates)`);
+                    }
+                }
+
+                const offset = Number(lease.last_update_id || 0) > 0 ? Number(lease.last_update_id) + 1 : 0;
+                const qs = `timeout=20&allowed_updates=${encodeURIComponent(JSON.stringify(['message']))}${offset ? `&offset=${offset}` : ''}`;
+                const resp = await fetch(`https://api.telegram.org/bot${botToken}/getUpdates?${qs}`, {
+                    method: 'GET',
+                    signal: AbortSignal.timeout(28000)
+                });
+                const json: any = await resp.json().catch(() => null);
+                if (!resp.ok || !json?.ok) {
+                    const desc = String(json?.description || resp.status);
+                    console.warn(`[TelegramPoller] getUpdates error (${resp.status}): ${desc}`);
+                    await sleep(resp.status === 409 ? 15000 : 5000);
+                    continue;
+                }
+
+                const updates = Array.isArray(json.result) ? json.result : [];
+                if (updates.length > 0) {
+                    let maxId = Number(lease.last_update_id || 0);
+                    for (const upd of updates) {
+                        const uidNum = Number(upd?.update_id || 0);
+                        if (uidNum > maxId) maxId = uidNum;
+                    }
+                    await this.dataSource.query(
+                        `UPDATE bdb_telegram_poller_lease SET last_update_id = GREATEST(last_update_id, $1::bigint), leased_until = NOW() + INTERVAL '55 seconds' WHERE id = 1 AND holder = $2`,
+                        [maxId, this.tgPollerHolder]
+                    );
+                    for (const upd of updates) {
+                        try {
+                            await this.processTelegramUpdate(botToken, upd);
+                        } catch (e: any) {
+                            console.warn(`[TelegramPoller] processUpdate failed: ${e?.message || e}`);
+                        }
+                    }
+                }
+            } catch (err: any) {
+                if (!this.tgPollerStopped) {
+                    console.warn(`[TelegramPoller] loop error: ${err?.message || err}`);
+                    await sleep(6000);
+                }
+            }
+        }
+    }
+
     async handleTelegramWebhook(secretHeader: string | undefined, body: any) {
         await this.ensureOtpChannelSchema();
         const sys = await this.systemSetting.getOtpChannelsConfigInternal();
@@ -2349,6 +2473,11 @@ export class AuthService {
             }
         }
 
+        return this.processTelegramUpdate(sys.telegram.bot_token, body);
+    }
+
+    private async processTelegramUpdate(botToken: string, body: any) {
+        await this.ensureOtpChannelSchema();
         const msg = body?.message;
         const chatId = msg?.chat?.id ? String(msg.chat.id) : '';
         const username = msg?.from?.username ? String(msg.from.username) : '';
@@ -2358,20 +2487,31 @@ export class AuthService {
         const startMatch = text.match(/^\/start(?:\s+([A-Za-z0-9_-]+))?/i);
         if (!startMatch) {
             await this.sendTelegramText(
-                sys.telegram.bot_token,
+                botToken,
                 chatId,
-                'Halo! Bot resmi CAS Bareskrim Polri hanya digunakan untuk menautkan akun & pengiriman OTP keamanan. Buka menu Keamanan Akun di CAS untuk menautkan Telegram Anda.'
+                'Halo! Bot resmi CAS Bareskrim Polri hanya digunakan untuk menautkan akun, pengiriman OTP keamanan, dan notifikasi kedinasan.\n\nBuka menu Keamanan Akun di CAS lalu klik "Hubungkan Telegram" (atau kirim perintah /start LINK_... yang disalin dari CAS).'
             ).catch(() => {});
             return { ok: true };
         }
 
         const param = (startMatch[1] || '').trim();
         if (!param) {
-            await this.sendTelegramText(
-                sys.telegram.bot_token,
-                chatId,
-                '✅ Bot CAS Bareskrim Polri aktif.\nUntuk menautkan akun Anda, klik tombol "Hubungkan Telegram" di halaman Keamanan Akun pada aplikasi CAS.'
-            ).catch(() => {});
+            const existing = await this.dataSource
+                .query(`SELECT username FROM auth_users WHERE telegram_chat_id = $1 LIMIT 1`, [chatId])
+                .catch(() => []);
+            if (existing?.[0]?.username) {
+                await this.sendTelegramText(
+                    botToken,
+                    chatId,
+                    `✅ Bot CAS Bareskrim Polri aktif.\nTelegram Anda sudah terhubung dengan akun CAS (@${existing[0].username}). OTP lupa password & peringatan keamanan otomatis dikirim ke sini.`
+                ).catch(() => {});
+            } else {
+                await this.sendTelegramText(
+                    botToken,
+                    chatId,
+                    '✅ Bot CAS Bareskrim Polri aktif!\n\nUntuk menautkan akun Anda:\n1. Buka menu Keamanan Akun di aplikasi CAS\n2. Klik "Hubungkan Telegram"\n3. Klik "Salin Perintah" lalu kirim kode /start LINK_... ke chat ini.'
+                ).catch(() => {});
+            }
             return { ok: true };
         }
 
@@ -2382,9 +2522,9 @@ export class AuthService {
         const rec = rows?.[0];
         if (!rec || rec.status === 'USED' || new Date(rec.expires_at) < new Date()) {
             await this.sendTelegramText(
-                sys.telegram.bot_token,
+                botToken,
                 chatId,
-                '⚠️ Tautan verifikasi sudah kedaluwarsa atau sudah dipakai. Silakan ulangi dari aplikasi CAS.'
+                '⚠️ Tautan verifikasi sudah kedaluwarsa atau sudah dipakai. Silakan klik "Hubungkan Telegram" ulang di aplikasi CAS.'
             ).catch(() => {});
             return { ok: true };
         }
@@ -2395,10 +2535,11 @@ export class AuthService {
                 [chatId, username || null, Number(rec.user_id)]
             );
             await this.dataSource.query(`UPDATE bdb_otp_channel_tokens SET status = 'USED' WHERE token = $1`, [rec.token]);
+            console.log(`[Telegram] Linked user_id=${rec.user_id} chat_id=${chatId} username=${username || '-'}`);
             await this.sendTelegramText(
-                sys.telegram.bot_token,
+                botToken,
                 chatId,
-                '✅ Telegram Anda berhasil terhubung dengan akun BIG DATA BINOPS (CAS Bareskrim Polri)!\nKini Anda dapat menerima kode OTP reset password secara instan di sini.'
+                '✅ Telegram Anda berhasil terhubung dengan akun BIG DATA BINOPS (CAS Bareskrim Polri)!\nKini Anda akan menerima kode OTP reset password dan notifikasi keamanan secara instan di sini.'
             ).catch(() => {});
             return { ok: true, linked: true };
         }
